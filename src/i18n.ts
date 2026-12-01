@@ -178,6 +178,7 @@ export interface UiStrings {
   copyTokenBtn: string;
   downloadTokenBtn: string;
   toggleSeriesHint: string;
+  cachedMs: string;
   deleteCorpusBtn: string;
   importedTokenLabel: string;
   unknownUrnsNote: string;
@@ -381,6 +382,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     copyTokenBtn: 'Kopier Roaring-token',
     downloadTokenBtn: 'Last ned token',
     toggleSeriesHint: 'Klikk for å skjule eller vise kurven',
+    cachedMs: 'cache',
     deleteCorpusBtn: 'Slett korpus',
     importedTokenLabel: 'Importert token',
     unknownUrnsNote: 'URN-er ikke i samlingen',
@@ -587,6 +589,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     copyTokenBtn: 'Copy Roaring token',
     downloadTokenBtn: 'Download token',
     toggleSeriesHint: 'Click to hide or show the line',
+    cachedMs: 'cached',
     deleteCorpusBtn: 'Delete corpus',
     importedTokenLabel: 'Imported token',
     unknownUrnsNote: 'URNs not in the collection',

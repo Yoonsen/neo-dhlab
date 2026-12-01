@@ -6,6 +6,7 @@ import {
   fetchNearCount,
   NearQueryResponse,
   ParsedQuery,
+  formatClientMs,
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
@@ -232,7 +233,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <div className="metric-block">
               <span className="metric-label">{t.responseTimeLabel}</span>
               <strong className="metric-value speed-value">
-                {clientMs !== null ? `${clientMs} ms` : '–'}
+                {clientMs !== null ? formatClientMs(clientMs, t.cachedMs) : '–'}
               </strong>
               <span className="metric-sub">
                 <code>{result.countMode}</code> ({result._engine || 'arena'})
@@ -392,7 +393,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                       </td>
                       <td>{perBook}</td>
                       <td>
-                        <span className="speed-pill">{item.clientMs} ms</span>
+                        <span className="speed-pill">{formatClientMs(item.clientMs, t.cachedMs)}</span>
                       </td>
                       <td>
                         <button

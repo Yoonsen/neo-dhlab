@@ -1402,6 +1402,54 @@ export function formatFriendlyError(status: number, detail: string): string {
   return `Feil fra server (${status}): ${detail}`;
 }
 
+/**
+ * In-memory response cache for the session. Every POST endpoint is deterministic for a
+ * given body (checked 2026-12-01: only `timingMs` varies), so the same corpus + query
+ * never needs a second round trip. Keyed by a hash of URL + body, so 100 kB corpus
+ * tokens do not end up as Map keys. LRU-evicted above a byte budget; gone on reload.
+ * A hit is reported as clientMs = 0 (see formatClientMs) so timings stay honest.
+ */
+const RESPONSE_CACHE = new Map<string, string>();
+const RESPONSE_CACHE_MAX_CHARS = 20_000_000; // ~40 MB as UTF-16
+let responseCacheChars = 0;
+
+function cyrb53(str: string, seed: number): number {
+  let h1 = 0xdeadbeef ^ seed;
+  let h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+
+function responseCacheKey(url: string, bodyJson: string): string {
+  const s = url + '\n' + bodyJson;
+  return `${s.length}:${cyrb53(s, 1)}:${cyrb53(s, 2)}`;
+}
+
+function rememberResponse(key: string, text: string): void {
+  if (text.length > RESPONSE_CACHE_MAX_CHARS / 4) return;
+  const old = RESPONSE_CACHE.get(key);
+  if (old !== undefined) responseCacheChars -= old.length;
+  RESPONSE_CACHE.delete(key);
+  RESPONSE_CACHE.set(key, text);
+  responseCacheChars += text.length;
+  for (const [k, v] of RESPONSE_CACHE) {
+    if (responseCacheChars <= RESPONSE_CACHE_MAX_CHARS) break;
+    RESPONSE_CACHE.delete(k);
+    responseCacheChars -= v.length;
+  }
+}
+
+/** Shows a request time, or the cache label for answers served from the session cache. */
+export function formatClientMs(ms: number, cachedLabel: string): string {
+  return ms === 0 ? cachedLabel : `${ms} ms`;
+}
+
 async function timedPost<T>(
   baseUrl: string,
   path: string,
@@ -1409,11 +1457,22 @@ async function timedPost<T>(
   signal?: AbortSignal
 ): Promise<{ data: T; clientMs: number }> {
   const cleanBase = baseUrl.replace(/\/+$/, '');
+  const url = `${cleanBase}${path}`;
+  const bodyJson = JSON.stringify(body);
+  const key = responseCacheKey(url, bodyJson);
+  const hit = RESPONSE_CACHE.get(key);
+  if (hit !== undefined) {
+    // Refresh LRU position; parse a fresh copy so callers may mutate it.
+    RESPONSE_CACHE.delete(key);
+    RESPONSE_CACHE.set(key, hit);
+    return { data: JSON.parse(hit) as T, clientMs: 0 };
+  }
+
   const t0 = performance.now();
-  const res = await fetch(`${cleanBase}${path}`, {
+  const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: bodyJson,
     signal,
   });
   const clientMs = Math.round(performance.now() - t0);
@@ -1433,8 +1492,10 @@ async function timedPost<T>(
     throw new Error(formatFriendlyError(res.status, detail));
   }
 
-  const data = (await res.json()) as T;
-  return { data, clientMs };
+  const text = await res.text();
+  const data = JSON.parse(text) as T;
+  rememberResponse(key, text);
+  return { data, clientMs: Math.max(clientMs, 1) };
 }
 
 export async function checkHealth(

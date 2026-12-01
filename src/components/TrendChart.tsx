@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { YearCountRow } from '../api';
+import { formatClientMs, YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 
@@ -946,7 +946,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   {s.totalDocs.toLocaleString('nb-NO')} bøker (
                   {s.overallConcentration.toFixed(1)} treff/bok)
                 </span>
-                <span className="speed-pill">{s.clientMs} ms</span>
+                <span className="speed-pill">{formatClientMs(s.clientMs, t.cachedMs)}</span>
               </button>
             ))}
 

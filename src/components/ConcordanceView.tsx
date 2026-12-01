@@ -5,6 +5,7 @@ import {
   ConcordanceResponse,
   normalizeAuthorName,
   ParsedQuery,
+  formatClientMs,
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
@@ -366,7 +367,7 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
         {data && (
           <div className="muted" style={{ fontSize: '0.85rem' }}>
             {t.linesFromBooks(data.lines, data.books)} ·{' '}
-            <strong className="speed-highlight">{clientMs} ms</strong>
+            <strong className="speed-highlight">{clientMs !== null ? formatClientMs(clientMs, t.cachedMs) : '–'}</strong>
           </div>
         )}
       </div>
