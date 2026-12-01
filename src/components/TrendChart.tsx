@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
@@ -26,6 +26,44 @@ type MetricType =
   | 'docShare'
   | 'total';
 
+const METRICS: readonly MetricType[] = ['perMillion', 'cohort', 'concentration', 'docShare', 'total'];
+
+/** Chart look the user chose last time (metric, smoothing, line style), kept per browser. */
+const TREND_STYLE_KEY = 'neo_dhlab_trend_style_v1';
+
+interface TrendStyle {
+  metric: MetricType;
+  smoothing: number;
+  lineWidth: number;
+  lineAlpha: number;
+  fillArea: boolean;
+}
+
+const DEFAULT_TREND_STYLE: TrendStyle = {
+  metric: 'perMillion',
+  smoothing: 5,
+  lineWidth: 2.4,
+  lineAlpha: 0.92,
+  fillArea: false,
+};
+
+function loadTrendStyle(): TrendStyle {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TREND_STYLE_KEY) ?? '{}');
+    const num = (v: unknown, lo: number, hi: number, d: number) =>
+      typeof v === 'number' && v >= lo && v <= hi ? v : d;
+    return {
+      metric: METRICS.includes(raw.metric) ? raw.metric : DEFAULT_TREND_STYLE.metric,
+      smoothing: num(raw.smoothing, 0, 100, DEFAULT_TREND_STYLE.smoothing),
+      lineWidth: num(raw.lineWidth, 0.1, 20, DEFAULT_TREND_STYLE.lineWidth),
+      lineAlpha: num(raw.lineAlpha, 0, 1, DEFAULT_TREND_STYLE.lineAlpha),
+      fillArea: typeof raw.fillArea === 'boolean' ? raw.fillArea : DEFAULT_TREND_STYLE.fillArea,
+    };
+  } catch {
+    return DEFAULT_TREND_STYLE;
+  }
+}
+
 export const SERIES_COLORS = [
   '#4d2857', // NB Plomme / Aubergine
   '#c0392b', // Varm karminrød
@@ -49,15 +87,25 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const strokeWidthSliderId = useId();
   const strokeAlphaSliderId = useId();
 
-  const [metric, setMetric] = useState<MetricType>('perMillion');
-  const [smoothing, setSmoothing] = useState<number>(5);
+  const [initialStyle] = useState(loadTrendStyle);
+  const [metric, setMetric] = useState<MetricType>(initialStyle.metric);
+  const [smoothing, setSmoothing] = useState<number>(initialStyle.smoothing);
   const [yearFromInput, setYearFromInput] = useState<string>('');
   const [yearToInput, setYearToInput] = useState<string>('');
   const [showNumbers, setShowNumbers] = useState<boolean>(false);
   const [showStyleBox, setShowStyleBox] = useState<boolean>(false);
-  const [lineWidth, setLineWidth] = useState<number>(2.4);
-  const [lineAlpha, setLineAlpha] = useState<number>(0.92);
-  const [fillArea, setFillArea] = useState<boolean>(false);
+  const [lineWidth, setLineWidth] = useState<number>(initialStyle.lineWidth);
+  const [lineAlpha, setLineAlpha] = useState<number>(initialStyle.lineAlpha);
+  const [fillArea, setFillArea] = useState<boolean>(initialStyle.fillArea);
+
+  useEffect(() => {
+    try {
+      const style: TrendStyle = { metric, smoothing, lineWidth, lineAlpha, fillArea };
+      localStorage.setItem(TREND_STYLE_KEY, JSON.stringify(style));
+    } catch {
+      // storage unavailable (private mode etc.): the chart still works with defaults
+    }
+  }, [metric, smoothing, lineWidth, lineAlpha, fillArea]);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
   const dataBounds = useMemo(() => {
@@ -188,6 +236,20 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     return base;
   }, [seriesList, years, metric, smoothing]);
 
+  // Series hidden by clicking their name in the key or the cards below (keyed by query).
+  const [hiddenQueries, setHiddenQueries] = useState<ReadonlySet<string>>(new Set());
+  const toggleSeries = (query: string) =>
+    setHiddenQueries((prev) => {
+      const next = new Set(prev);
+      if (next.has(query)) next.delete(query);
+      else next.add(query);
+      return next;
+    });
+  const visibleSeries = useMemo(
+    () => computedSeries.filter((s) => !hiddenQueries.has(s.query)),
+    [computedSeries, hiddenQueries]
+  );
+
   const buildExportMatrix = (): (string | number)[][] => {
     const header: (string | number)[] = ['year', 'books', 'tokens'];
     computedSeries.forEach((s) => {
@@ -242,7 +304,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     if (computedSeries.length === 0 || years.length === 0) return;
 
     const scale = 2; // 2x Retina-oppløsning (1840px bred)
-    const legendHeight = 36 + Math.ceil(computedSeries.length / 2) * 24;
+    const legendHeight = 36 + Math.ceil(visibleSeries.length / 2) * 24;
     const totalH = height + legendHeight;
     const canvas = document.createElement('canvas');
     canvas.width = width * scale;
@@ -268,7 +330,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     ctx.font = '600 12px "IBM Plex Sans", system-ui, sans-serif';
     let lx = padLeft;
     let ly = 22;
-    for (const s of computedSeries) {
+    for (const s of visibleSeries) {
       const label = `${s.query} (${s.totalHits.toLocaleString('nb-NO')} treff · ${s.totalDocs.toLocaleString('nb-NO')} bøker)`;
       const textW = ctx.measureText(label).width + 28;
       if (lx + textW > width - padRight && lx > padLeft) {
@@ -336,7 +398,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     });
 
     // Kurver (og evt. flatefyll)
-    for (const s of computedSeries) {
+    for (const s of visibleSeries) {
       if (s.values.length === 0) continue;
       if (fillArea) {
         ctx.save();
@@ -400,13 +462,13 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const maxVal = useMemo(() => {
     if (metric === 'cohort') return 100;
     let m = 0.0001;
-    for (const s of computedSeries) {
+    for (const s of visibleSeries) {
       for (const v of s.values) {
         if (v > m) m = v;
       }
     }
     return m;
-  }, [computedSeries, metric]);
+  }, [visibleSeries, metric]);
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => maxVal * t);
 
@@ -651,15 +713,22 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       {computedSeries.length > 0 && years.length > 0 && (
         <>
           <figure className="chart-figure">
-            <div className="chart-compact-key" aria-hidden="true">
+            <div className="chart-compact-key">
               {computedSeries.map((s) => (
-                <span key={s.query} className="chart-compact-key-item">
+                <button
+                  type="button"
+                  key={s.query}
+                  className="chart-compact-key-item series-toggle"
+                  aria-pressed={!hiddenQueries.has(s.query)}
+                  title={t.toggleSeriesHint}
+                  onClick={() => toggleSeries(s.query)}
+                >
                   <span
                     className="series-swatch"
                     style={{ background: s.color }}
                   />
                   <code>{s.query}</code>
-                </span>
+                </button>
               ))}
               {pendingQueries.map((pq) => (
                 <span key={pq} className="chart-compact-key-item series-pending">
@@ -673,7 +742,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               viewBox={`0 0 ${width} ${height}`}
               className="trend-svg"
               role="img"
-              aria-label={`Trendkurver for ${computedSeries
+              aria-label={`Trendkurver for ${visibleSeries
                 .map((s) => s.query)
                 .join(', ')}`}
               onMouseLeave={() => setHoverIndex(null)}
@@ -737,7 +806,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 );
               })}
 
-              {computedSeries.map((s) => {
+              {visibleSeries.map((s) => {
                 if (s.values.length === 0) return null;
                 const linePath = s.values
                   .map(
@@ -784,7 +853,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     stroke="var(--text-muted)"
                     strokeDasharray="3 3"
                   />
-                  {computedSeries.map((s) => {
+                  {visibleSeries.map((s) => {
                     const val = s.values[hoverIndex] ?? 0;
                     return (
                       <circle
@@ -824,7 +893,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   <strong>
                     {t.yearLabel} {hoveredYear}:
                   </strong>
-                  {computedSeries.map((s) => {
+                  {visibleSeries.map((s) => {
                     const r = s.alignedRows[hoverIndex];
                     const v = s.values[hoverIndex] ?? 0;
                     return (
@@ -856,7 +925,14 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           {/* Detaljer for hvert søkeuttrykk UNDER trendlinjen */}
           <div className="series-legend-row" role="status" aria-live="polite">
             {computedSeries.map((s) => (
-              <div key={s.query} className="series-legend-card">
+              <button
+                type="button"
+                key={s.query}
+                className="series-legend-card series-toggle"
+                aria-pressed={!hiddenQueries.has(s.query)}
+                title={t.toggleSeriesHint}
+                onClick={() => toggleSeries(s.query)}
+              >
                 <span
                   className="series-swatch"
                   style={{ background: s.color }}
@@ -871,7 +947,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   {s.overallConcentration.toFixed(1)} treff/bok)
                 </span>
                 <span className="speed-pill">{s.clientMs} ms</span>
-              </div>
+              </button>
             ))}
 
             {pendingQueries.map((pq) => (
