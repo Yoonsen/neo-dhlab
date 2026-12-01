@@ -1570,7 +1570,91 @@ export async function buildCorpusRequest(
     corpusToken?: string;
   }
 ): Promise<{ data: CorpusResponse; clientMs: number }> {
-  return timedPost<CorpusResponse>(baseUrl, '/corpus', req);
+  const ids = req.dhlabids ?? [];
+  const urns = req.urns ?? [];
+  const isLargeIdList =
+    !req.query && !req.corpusToken && ids.length + urns.length > CORPUS_ID_CHUNK;
+  if (!isLargeIdList) {
+    return timedPost<CorpusResponse>(baseUrl, '/corpus', req);
+  }
+  return buildCorpusFromLargeIdList(baseUrl, ids, urns);
+}
+
+/**
+ * The server rejects request bodies above a few MB (413), which a list of
+ * ~200 000 URNs exceeds. Build one token per chunk and union them server-side
+ * with an `or` of `token` nodes.
+ */
+const CORPUS_ID_CHUNK = 25000;
+const CORPUS_UNION_GROUP = 8;
+
+async function buildCorpusFromLargeIdList(
+  baseUrl: string,
+  dhlabids: number[],
+  urns: string[]
+): Promise<{ data: CorpusResponse; clientMs: number }> {
+  const t0 = performance.now();
+  const chunks: { dhlabids?: number[]; urns?: string[] }[] = [];
+  for (let i = 0; i < dhlabids.length; i += CORPUS_ID_CHUNK) {
+    chunks.push({ dhlabids: dhlabids.slice(i, i + CORPUS_ID_CHUNK) });
+  }
+  for (let i = 0; i < urns.length; i += CORPUS_ID_CHUNK) {
+    chunks.push({ urns: urns.slice(i, i + CORPUS_ID_CHUNK) });
+  }
+
+  const tokens: string[] = [];
+  let unknownUrns = 0;
+  const unknownUrnsSample: string[] = [];
+  for (const chunk of chunks) {
+    const { data } = await timedPost<CorpusResponse>(baseUrl, '/corpus', chunk);
+    tokens.push(data.corpusToken);
+    unknownUrns += data.unknownUrns ?? 0;
+    for (const u of data.unknownUrnsSample ?? []) {
+      if (unknownUrnsSample.length < 20) unknownUrnsSample.push(u);
+    }
+  }
+
+  // Union in small groups so no single request body grows too large.
+  let union: CorpusResponse | null = null;
+  let level = tokens;
+  while (level.length > 1 || !union) {
+    const next: string[] = [];
+    for (let i = 0; i < level.length; i += CORPUS_UNION_GROUP) {
+      const group = level.slice(i, i + CORPUS_UNION_GROUP);
+      ({ data: union } = await timedPost<CorpusResponse>(baseUrl, '/corpus', {
+        query: { or: group.map((token) => ({ token })) },
+      }));
+      next.push(union.corpusToken);
+    }
+    level = next;
+  }
+  return {
+    data: { ...union, unknownUrns, unknownUrnsSample },
+    clientMs: Math.round(performance.now() - t0),
+  };
+}
+
+/** Recognizes a pasted or uploaded Roaring corpusToken (bare base64, or JSON with `corpusToken`). */
+export function extractCorpusToken(text: string): string | null {
+  const trimmed = text.trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      return typeof parsed?.corpusToken === 'string' ? parsed.corpusToken : null;
+    } catch {
+      return null;
+    }
+  }
+  if (trimmed.length < 16 || /^\d+$/.test(trimmed)) return null;
+  return /^[A-Za-z0-9+/_-]+={0,2}$/.test(trimmed) ? trimmed : null;
+}
+
+/** Validates a token against the server and returns its book count. */
+export async function importCorpusToken(
+  baseUrl: string,
+  token: string
+): Promise<{ data: CorpusResponse; clientMs: number }> {
+  return timedPost<CorpusResponse>(baseUrl, '/corpus', { query: { token } });
 }
 
 export async function fetchCorpusFacets(

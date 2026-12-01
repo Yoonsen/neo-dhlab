@@ -3,9 +3,12 @@ import {
   ActiveCorpus,
   buildCorpusRequest,
   buildNearQueryPayload,
+  CorpusResponse,
+  extractCorpusToken,
   FacetValue,
   fetchCorpusFacets,
   fetchNearCount,
+  importCorpusToken,
   parseSearchQuery,
   splitTopLevelAnd,
 } from '../api';
@@ -148,10 +151,38 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
     }
   }, [open]);
 
+  const unknownNote = (data: CorpusResponse) =>
+    data.unknownUrns > 0
+      ? ` · ${data.unknownUrns.toLocaleString('nb-NO')} ${t.unknownUrnsNote}`
+      : '';
+
+  const applyImportedToken = async (token: string, label: string) => {
+    const { data, clientMs } = await importCorpusToken(baseUrl, token);
+    onCorpusChange({
+      enabled: true,
+      label: customName.trim() || label,
+      corpusToken: data.corpusToken,
+      filterIds: [],
+      size: data.size,
+      sourceDescription: `Roaring-token (${clientMs} ms)`,
+    });
+    onClose();
+  };
+
   const handleFileUpload = async (file: File) => {
     setBuilding(true);
     setError(null);
     try {
+      if (!/\.xlsx$/i.test(file.name)) {
+        const token = extractCorpusToken(await file.text());
+        if (token) {
+          await applyImportedToken(
+            token,
+            file.name.replace(/\.(txt|json|token)$/i, '')
+          );
+          return;
+        }
+      }
       const extracted = await parseCorpusFile(file);
       if (extracted.dhlabids.length === 0 && extracted.urns.length === 0) {
         throw new Error(
@@ -173,7 +204,7 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
         corpusToken: data.corpusToken,
         filterIds: [],
         size: data.size,
-        sourceDescription: `Roaring (${byteSize} B · ${clientMs} ms)`,
+        sourceDescription: `Roaring (${byteSize} B · ${clientMs} ms)${unknownNote(data)}`,
       });
       onClose();
     } catch (err) {
@@ -195,6 +226,12 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
         .map((s) => s.trim())
         .filter(Boolean);
 
+      const pastedToken = extractCorpusToken(rawIdsText);
+      if (pastedToken) {
+        await applyImportedToken(pastedToken, t.importedTokenLabel);
+        return;
+      }
+
       if (pasted.length > 0) {
         const urns = pasted.filter((t) => t.toUpperCase().startsWith('URN:'));
         const ids = pasted
@@ -213,7 +250,7 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
           corpusToken: data.corpusToken,
           filterIds: [],
           size: data.size,
-          sourceDescription: `Roaring (${clientMs} ms)`,
+          sourceDescription: `Roaring (${clientMs} ms)${unknownNote(data)}`,
         });
         onClose();
         return;
@@ -426,7 +463,7 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
             ref={fileInputRef}
             id={fileInputId}
             type="file"
-            accept=".xlsx,.csv,.tsv,.txt"
+            accept=".xlsx,.csv,.tsv,.txt,.json,.token"
             className="visually-hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -663,6 +700,25 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
               }}
             >
               {t.copyTokenBtn}
+            </button>
+          )}
+          {corpus.corpusToken && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                const blob = new Blob(
+                  [JSON.stringify({ label: corpus.label, size: corpus.size, corpusToken: corpus.corpusToken })],
+                  { type: 'application/json' }
+                );
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `${(corpus.label || 'korpus').replace(/[^\p{L}\p{N}_-]+/gu, '_')}.token.json`;
+                a.click();
+                URL.revokeObjectURL(a.href);
+              }}
+            >
+              {t.downloadTokenBtn}
             </button>
           )}
           <button type="button" className="btn-secondary" onClick={onClose}>

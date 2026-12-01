@@ -219,7 +219,8 @@ function extractIdsFromTable(rows: string[][]): ExtractedCorpusIds {
     (h) => h === 'dhlabid' || h === 'book_id' || h === 'id'
   );
   const urnCol = header.findIndex(
-    (h) => Boolean(h) && (h === 'urn' || h.startsWith('urn'))
+    // A cell like «URN:NBN:…» is data, not a header (header-less URN lists).
+    (h) => Boolean(h) && (h === 'urn' || (h.startsWith('urn') && !h.startsWith('urn:')))
   );
 
   const dhlabidsSet = new Set<number>();

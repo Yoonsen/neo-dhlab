@@ -176,6 +176,9 @@ export interface UiStrings {
   ddcPlaceholder: string;
   pasteIdsLabel: string;
   copyTokenBtn: string;
+  downloadTokenBtn: string;
+  importedTokenLabel: string;
+  unknownUrnsNote: string;
   cancelBtn: string;
   applyCorpusBtn: string;
   buildingCorpusBtn: string;
@@ -352,7 +355,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     // CorpusBuilder
     corpusModalTitle: 'Definer korpus',
     uploadFileTitle: 'Last opp korpusfil (.xlsx eller .csv)',
-    uploadFileSub: 'Konverterer kolonnen dhlabid eller urn til Roaring-bitmap',
+    uploadFileSub: 'Konverterer kolonnen dhlabid eller urn til Roaring-bitmap, eller leser inn en lagret Roaring-token (.token.json / .txt)',
     chooseFileBtn: 'Velg fil…',
     readingBtn: 'Leser…',
     corpusNameLabel: 'Navn på korpus (lagres automatisk under «Mine korpus»)',
@@ -372,8 +375,11 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     subjectLabel: 'Emneord (starter med)',
     ddcLabel: 'Dewey / DDK (starter med)',
     ddcPlaceholder: '641 (mat) / 839.82 / 948.1',
-    pasteIdsLabel: 'Eller lim inn dhlabid / URN direkte (valgfritt)',
+    pasteIdsLabel: 'Eller lim inn dhlabid / URN eller en Roaring-token direkte (valgfritt)',
     copyTokenBtn: 'Kopier Roaring-token',
+    downloadTokenBtn: 'Last ned token',
+    importedTokenLabel: 'Importert token',
+    unknownUrnsNote: 'URN-er ikke i samlingen',
     cancelBtn: 'Avbryt',
     applyCorpusBtn: 'Bruk korpus',
     buildingCorpusBtn: 'Bygger korpus…',
@@ -553,7 +559,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     // CorpusBuilder
     corpusModalTitle: 'Define corpus',
     uploadFileTitle: 'Upload corpus file (.xlsx or .csv)',
-    uploadFileSub: 'Converts dhlabid or urn column into a Roaring bitmap',
+    uploadFileSub: 'Converts dhlabid or urn column into a Roaring bitmap, or loads a saved Roaring token (.token.json / .txt)',
     chooseFileBtn: 'Choose file…',
     readingBtn: 'Reading…',
     corpusNameLabel: 'Corpus name (saved automatically under "My corpora")',
@@ -573,8 +579,11 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     subjectLabel: 'Subject (starts with)',
     ddcLabel: 'Dewey / DDC (starts with)',
     ddcPlaceholder: '641 (food) / 839.82 / 948.1',
-    pasteIdsLabel: 'Or paste dhlabid / URN directly (optional)',
+    pasteIdsLabel: 'Or paste dhlabid / URN or a Roaring token directly (optional)',
     copyTokenBtn: 'Copy Roaring token',
+    downloadTokenBtn: 'Download token',
+    importedTokenLabel: 'Imported token',
+    unknownUrnsNote: 'URNs not in the collection',
     cancelBtn: 'Cancel',
     applyCorpusBtn: 'Apply corpus',
     buildingCorpusBtn: 'Building…',
