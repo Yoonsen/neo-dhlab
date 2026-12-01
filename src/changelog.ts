@@ -18,11 +18,11 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-01.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-01.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
-    version: '2026-12-01.2',
+    version: '2026-12-01.3',
     date: '2026-12-01',
     title: {
       no: 'Store URN-lister, lagre og dele korpus som token, og skjul kurver i Trender',
@@ -33,6 +33,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         'Korpus fra lange URN-lister: en fil med 200 000 URN-er blir et korpus på noen sekunder. Antallet URN-er som ikke finnes i boksamlingen, vises ved korpuset.',
         'Last ned et korpus som .token.json, fra korpusvinduet eller med ⬇ i «Mine korpus». Fila kan lastes opp igjen eller deles, og tokenet kan også limes rett inn i ID-feltet.',
         'Trender: klikk på et ord over eller under grafen for å skjule kurven (navnet blir gjennomstreket). Klikk igjen for å vise den. Y-aksen tilpasses kurvene som vises.',
+        'Trender: årsfeltene er borte. Dra i grafen for å zoome inn på en periode, dra igjen for å snevre inn, og dobbeltklikk eller trykk «Hele perioden» for å komme tilbake til korpusets periode. X-aksen følger nå årstallene, så år uten bøker presses ikke sammen.',
         'Trender husker valgt målestokk, glatting og kurvestil (tykkelse, gjennomsiktighet og fyll) til neste gang.',
         'Svar huskes mens siden er åpen: bytter du tilbake til et korpus eller søk du allerede har kjørt, vises resultatet straks og merkes «cache» i stedet for millisekunder.',
       ],
@@ -40,6 +41,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         'Corpora from long URN lists: a file with 200,000 URNs becomes a corpus in a few seconds. The number of URNs not found in the book collection is shown with the corpus.',
         'Download a corpus as .token.json, from the corpus dialog or with ⬇ in "My corpora". The file can be uploaded again or shared, and the token can also be pasted straight into the ID field.',
         'Trends: click a word above or below the chart to hide its line (the name is struck through). Click again to show it. The y-axis fits the visible lines.',
+        'Trends: the year fields are gone. Drag across the chart to zoom in on a period, drag again to narrow it, and double-click or press "Full period" to return to the corpus\' period. The x-axis now follows the years, so years without books are not squeezed out.',
         'Trends remembers your chosen measure, smoothing and line style (width, opacity and fill) for next time.',
         'Answers are remembered while the page is open: switching back to a corpus or query you have already run shows the result at once, marked "cached" instead of milliseconds.',
       ],

@@ -197,8 +197,7 @@ const d = {
     chart: () => page.locator('.chart-figure:visible').first(),
     kwicHit: () => page.locator('.kwic-table tbody .col-hit').first(),
     windowSlider: () => page.locator('input[type=range]:visible').first(),
-    yearFrom: () => page.locator('.year-input:visible').first(),
-    yearTo: () => page.locator('.year-input:visible').nth(1),
+    zoomOverlay: () => page.locator('.trend-zoom-overlay:visible'),
     label: (text) => page.getByText(text, { exact: true }).first(),
     column: (text) => page.locator('thead th', { hasText: text }).first(),
     collSampleSize: () => page.locator('[title=sampleSize] select'),
@@ -212,10 +211,37 @@ const d = {
     await locator.selectOption(String(value));
     await sleep(400);
   },
+  // Zoom Trends to a period by dragging across the chart (there are no year fields).
   async setYears(from, to) {
-    if (from) await typeInto(d.ui.yearFrom(), String(from));
-    if (to) await typeInto(d.ui.yearTo(), String(to));
+    const overlay = d.ui.zoomOverlay();
+    await overlay.scrollIntoViewIfNeeded();
+    const b = await overlay.boundingBox();
+    const y0 = Number(await overlay.getAttribute('data-from'));
+    const y1 = Number(await overlay.getAttribute('data-to'));
+    const xOf = (yr) => b.x + ((Math.min(Math.max(yr, y0), y1) - y0) / (y1 - y0)) * b.width;
+    const y = b.y + b.height * 0.55;
+    const cursor = (x) => page.evaluate(([x, y]) => {
+      const c = document.getElementById('demo-cursor');
+      c.style.left = x - 4 + 'px';
+      c.style.top = y - 2 + 'px';
+    }, [x, y]);
+    const xa = xOf(from ?? y0), xb = xOf(to ?? y1);
+    await cursor(xa);
+    await sleep(600);
+    await page.mouse.move(xa, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 20; i++) {
+      const x = xa + ((xb - xa) * i) / 20;
+      await page.mouse.move(x, y);
+      await cursor(x);
+      await sleep(35);
+    }
+    await page.mouse.up();
     await sleep(500);
+  },
+  async resetZoom() {
+    await click(page.locator('.trend-zoom-bar button'));
+    await sleep(400);
   },
   async sortBy(column) {
     await click(d.ui.column(column));

@@ -179,6 +179,10 @@ export interface UiStrings {
   downloadTokenBtn: string;
   toggleSeriesHint: string;
   cachedMs: string;
+  zoomDragHint: string;
+  zoomResetHint: string;
+  zoomShowing: string;
+  zoomResetBtn: (from: number, to: number) => string;
   deleteCorpusBtn: string;
   importedTokenLabel: string;
   unknownUrnsNote: string;
@@ -383,6 +387,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     downloadTokenBtn: 'Last ned token',
     toggleSeriesHint: 'Klikk for å skjule eller vise kurven',
     cachedMs: 'cache',
+    zoomDragHint: 'Dra i grafen for å zoome inn på en periode.',
+    zoomResetHint: 'Dra for å zoome mer, dobbeltklikk for hele perioden',
+    zoomShowing: 'Viser',
+    zoomResetBtn: (from, to) => `Hele perioden (${from}–${to})`,
     deleteCorpusBtn: 'Slett korpus',
     importedTokenLabel: 'Importert token',
     unknownUrnsNote: 'URN-er ikke i samlingen',
@@ -590,6 +598,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     downloadTokenBtn: 'Download token',
     toggleSeriesHint: 'Click to hide or show the line',
     cachedMs: 'cached',
+    zoomDragHint: 'Drag across the chart to zoom in on a period.',
+    zoomResetHint: 'Drag to zoom further, double-click for the full period',
+    zoomShowing: 'Showing',
+    zoomResetBtn: (from, to) => `Full period (${from}–${to})`,
     deleteCorpusBtn: 'Delete corpus',
     importedTokenLabel: 'Imported token',
     unknownUrnsNote: 'URNs not in the collection',

@@ -2309,3 +2309,27 @@ tbody th {
   background: transparent !important;
   box-shadow: inset 0 0 0 1.5px var(--text-muted);
 }
+
+/* Trends: drag across the chart to zoom in on a period */
+.trend-zoom-overlay {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.trend-zoom-selection {
+  fill: var(--text-muted);
+  fill-opacity: 0.12;
+  stroke: var(--text-muted);
+  stroke-opacity: 0.5;
+  stroke-width: 1;
+  pointer-events: none;
+}
+.trend-zoom-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding-inline: 0.35rem;
+  font-size: 0.82rem;
+  min-block-size: 1.8rem;
+}

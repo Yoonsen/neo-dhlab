@@ -82,16 +82,15 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const tableCaptionId = useId();
   const metricGroupName = useId();
   const smoothSelectId = useId();
-  const fromYearInputId = useId();
-  const toYearInputId = useId();
   const strokeWidthSliderId = useId();
   const strokeAlphaSliderId = useId();
 
   const [initialStyle] = useState(loadTrendStyle);
   const [metric, setMetric] = useState<MetricType>(initialStyle.metric);
   const [smoothing, setSmoothing] = useState<number>(initialStyle.smoothing);
-  const [yearFromInput, setYearFromInput] = useState<string>('');
-  const [yearToInput, setYearToInput] = useState<string>('');
+  // Zoomed period (null = the corpus' own period). Set by dragging across the chart.
+  const [zoom, setZoom] = useState<{ from: number; to: number } | null>(null);
+  const [dragStartIdxRaw, setDragStartIdx] = useState<number | null>(null);
   const [showNumbers, setShowNumbers] = useState<boolean>(false);
   const [showStyleBox, setShowStyleBox] = useState<boolean>(false);
   const [lineWidth, setLineWidth] = useState<number>(initialStyle.lineWidth);
@@ -106,7 +105,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       // storage unavailable (private mode etc.): the chart still works with defaults
     }
   }, [metric, smoothing, lineWidth, lineAlpha, fillArea]);
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [hoverIndexRaw, setHoverIndex] = useState<number | null>(null);
 
   const dataBounds = useMemo(() => {
     if (seriesList.length === 0) return { min: 1473, max: 2026 };
@@ -132,22 +131,22 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     while (lastWithBooks > firstWithBooks && baseRows[lastWithBooks].books === 0) {
       lastWithBooks--;
     }
-    const parsedFrom = parseInt(yearFromInput.trim(), 10);
-    const parsedTo = parseInt(yearToInput.trim(), 10);
-    const loYear =
-      !Number.isNaN(parsedFrom) && parsedFrom >= 1000
-        ? parsedFrom
-        : baseRows[firstWithBooks].year;
-    const hiYear =
-      !Number.isNaN(parsedTo) && parsedTo >= 1000
-        ? parsedTo
-        : baseRows[lastWithBooks].year;
+    const all = baseRows.slice(firstWithBooks, lastWithBooks + 1).map((r) => r.year);
+    if (!zoom) return all;
+    const zoomed = all.filter((y) => y >= zoom.from && y <= zoom.to);
+    // A zoom outside the current corpus' period (e.g. after switching corpus) falls back to all years.
+    return zoomed.length >= 2 ? zoomed : all;
+  }, [seriesList, zoom]);
 
-    return baseRows
-      .slice(firstWithBooks, lastWithBooks + 1)
-      .map((r) => r.year)
-      .filter((y) => y >= loYear && y <= hiYear);
-  }, [seriesList, yearFromInput, yearToInput]);
+  // Indices into `years` are stale once the visible period changes: ignore them in this
+  // render and clear them for the next.
+  const inRange = (i: number | null) => (i !== null && i < years.length ? i : null);
+  const hoverIndex = inRange(hoverIndexRaw);
+  const dragStartIdx = inRange(dragStartIdxRaw);
+  useEffect(() => {
+    setHoverIndex(null);
+    setDragStartIdx(null);
+  }, [years]);
 
   const computedSeries = useMemo(() => {
     const base = seriesList.map((item) => {
@@ -472,9 +471,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => maxVal * t);
 
+  // A time axis: x follows the year, so years without books (early print) are not squeezed out.
   const getX = (idx: number) => {
     if (years.length <= 1) return padLeft + plotW / 2;
-    return padLeft + (idx / (years.length - 1)) * plotW;
+    const y0 = years[0];
+    const span = years[years.length - 1] - y0 || 1;
+    return padLeft + ((years[idx] - y0) / span) * plotW;
   };
 
   const getY = (val: number) => {
@@ -492,6 +494,19 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   };
 
   const hoveredYear = hoverIndex !== null ? years[hoverIndex] : null;
+
+  /** Year index under the pointer, from its position across the plot area. */
+  const indexFromPointer = (e: React.PointerEvent<SVGRectElement>) => {
+    // The overlay rect covers exactly the plot area, so its on-screen box maps 1:1 to the years.
+    const box = e.currentTarget.getBoundingClientRect();
+    const frac = (e.clientX - box.left) / box.width;
+    const year = years[0] + frac * (years[years.length - 1] - years[0]);
+    let best = 0;
+    for (let i = 1; i < years.length; i++) {
+      if (Math.abs(years[i] - year) < Math.abs(years[best] - year)) best = i;
+    }
+    return best;
+  };
 
   return (
     <div className="panel-inner">
@@ -561,33 +576,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         </fieldset>
 
         <div className="trend-controls-right">
-          <div className="field-inline">
-            <label htmlFor={fromYearInputId}>{t.yearLabel}:</label>
-            <input
-              id={fromYearInputId}
-              type="text"
-              inputMode="numeric"
-              className="year-input"
-              placeholder={String(dataBounds.min)}
-              value={yearFromInput}
-              onChange={(e) => setYearFromInput(e.target.value)}
-              aria-label={t.fromYear}
-              style={{ inlineSize: '4.3rem' }}
-            />
-            <span>–</span>
-            <input
-              id={toYearInputId}
-              type="text"
-              inputMode="numeric"
-              className="year-input"
-              placeholder={String(dataBounds.max)}
-              value={yearToInput}
-              onChange={(e) => setYearToInput(e.target.value)}
-              aria-label={t.toYear}
-              style={{ inlineSize: '4.3rem' }}
-            />
-          </div>
-
           <div className="field-inline">
             <label htmlFor={smoothSelectId}>{t.smoothingLabel}</label>
             <select
@@ -870,21 +858,44 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 </g>
               )}
 
-              {years.map((y, idx) => {
-                const sliceW = plotW / Math.max(1, years.length);
-                const x = getX(idx) - sliceW / 2;
-                return (
-                  <rect
-                    key={y}
-                    x={Math.max(padLeft, x)}
-                    y={padTop}
-                    width={sliceW}
-                    height={plotH}
-                    fill="transparent"
-                    onMouseEnter={() => setHoverIndex(idx)}
-                  />
-                );
-              })}
+              {dragStartIdx !== null && hoverIndex !== null && hoverIndex !== dragStartIdx && (
+                <rect
+                  className="trend-zoom-selection"
+                  x={Math.min(getX(dragStartIdx), getX(hoverIndex))}
+                  y={padTop}
+                  width={Math.abs(getX(hoverIndex) - getX(dragStartIdx))}
+                  height={plotH}
+                />
+              )}
+
+              <rect
+                className="trend-zoom-overlay"
+                data-from={years[0]}
+                data-to={years[years.length - 1]}
+                x={padLeft}
+                y={padTop}
+                width={plotW}
+                height={plotH}
+                fill="transparent"
+                onPointerMove={(e) => setHoverIndex(indexFromPointer(e))}
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setDragStartIdx(indexFromPointer(e));
+                }}
+                onPointerUp={(e) => {
+                  if (dragStartIdx === null) return;
+                  const endIdx = indexFromPointer(e);
+                  const a = years[Math.min(dragStartIdx, endIdx)];
+                  const b = years[Math.max(dragStartIdx, endIdx)];
+                  setDragStartIdx(null);
+                  if (b - a >= 2) setZoom({ from: a, to: b });
+                }}
+                onPointerCancel={() => setDragStartIdx(null)}
+                onDoubleClick={() => setZoom(null)}
+              >
+                <title>{zoom ? t.zoomResetHint : t.zoomDragHint}</title>
+              </rect>
             </svg>
 
             <figcaption className="chart-caption">
@@ -920,6 +931,20 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 </span>
               )}
             </figcaption>
+            <div className="trend-zoom-bar">
+              {zoom && years.length >= 2 && (years[0] !== dataBounds.min || years[years.length - 1] !== dataBounds.max) ? (
+                <>
+                  <span>
+                    {t.zoomShowing} <strong>{years[0]}–{years[years.length - 1]}</strong>
+                  </span>
+                  <button type="button" className="btn-tiny" onClick={() => setZoom(null)}>
+                    ⟲ {t.zoomResetBtn(dataBounds.min, dataBounds.max)}
+                  </button>
+                </>
+              ) : (
+                <span className="muted">{t.zoomDragHint}</span>
+              )}
+            </div>
           </figure>
 
           {/* Detaljer for hvert søkeuttrykk UNDER trendlinjen */}
