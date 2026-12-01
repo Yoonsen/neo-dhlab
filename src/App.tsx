@@ -3,6 +3,7 @@ import {
   ActiveCorpus,
   BookMetadataRow,
   buildNearQueryPayload,
+  downloadCorpusToken,
   checkHealth,
   ConcordanceResponse,
   DEFAULT_BASE_URL,
@@ -953,7 +954,17 @@ export const App: React.FC = () => {
                     <button
                       type="button"
                       className="btn-tiny"
-                      aria-label={`Slett ${sc.label}`}
+                      title={t.downloadTokenBtn}
+                      aria-label={`${t.downloadTokenBtn}: ${sc.label}`}
+                      onClick={() => downloadCorpusToken(sc)}
+                    >
+                      ⬇
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-tiny"
+                      title={t.deleteCorpusBtn}
+                      aria-label={`${t.deleteCorpusBtn}: ${sc.label}`}
                       onClick={(e) => handleDeleteSavedCorpus(sc.id, e)}
                     >
                       ✕

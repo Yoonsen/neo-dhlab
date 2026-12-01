@@ -1649,6 +1649,19 @@ export function extractCorpusToken(text: string): string | null {
   return /^[A-Za-z0-9+/_-]+={0,2}$/.test(trimmed) ? trimmed : null;
 }
 
+/** Saves a corpus as `<label>.token.json`, readable again by the corpus dialog and urns_to_token.py. */
+export function downloadCorpusToken(c: { label: string; size: number; corpusToken: string }): void {
+  const blob = new Blob(
+    [JSON.stringify({ label: c.label, size: c.size, corpusToken: c.corpusToken })],
+    { type: 'application/json' }
+  );
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${(c.label || 'korpus').replace(/[^\p{L}\p{N}_-]+/gu, '_')}.token.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 /** Validates a token against the server and returns its book count. */
 export async function importCorpusToken(
   baseUrl: string,

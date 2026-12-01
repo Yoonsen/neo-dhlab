@@ -4,6 +4,7 @@ import {
   buildCorpusRequest,
   buildNearQueryPayload,
   CorpusResponse,
+  downloadCorpusToken,
   extractCorpusToken,
   FacetValue,
   fetchCorpusFacets,
@@ -178,7 +179,7 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
         if (token) {
           await applyImportedToken(
             token,
-            file.name.replace(/\.(txt|json|token)$/i, '')
+            file.name.replace(/(\.token)?\.(txt|json|token)$/i, '')
           );
           return;
         }
@@ -706,17 +707,13 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => {
-                const blob = new Blob(
-                  [JSON.stringify({ label: corpus.label, size: corpus.size, corpusToken: corpus.corpusToken })],
-                  { type: 'application/json' }
-                );
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = `${(corpus.label || 'korpus').replace(/[^\p{L}\p{N}_-]+/gu, '_')}.token.json`;
-                a.click();
-                URL.revokeObjectURL(a.href);
-              }}
+              onClick={() =>
+                downloadCorpusToken({
+                  label: corpus.label,
+                  size: corpus.size,
+                  corpusToken: corpus.corpusToken!,
+                })
+              }
             >
               {t.downloadTokenBtn}
             </button>
