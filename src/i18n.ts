@@ -66,6 +66,7 @@ export interface UiStrings {
   metricCoverage: string;
   metricIntensity: string;
   metricTotal: string;
+  metricCumulative: string;
   smoothingLabel: string;
   smooth1: string;
   smooth3: string;
@@ -79,6 +80,7 @@ export interface UiStrings {
   hoverHintCohort: string;
   hoverHintCoverage: string;
   hoverHintIntensity: string;
+  hoverHintCumulative: string;
   noTrendData: string;
   curveStyleBtn: string;
   curveThicknessLabel: string;
@@ -262,6 +264,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     metricCoverage: 'Dekning (andel bøker %)',
     metricIntensity: 'Intensitet (treff/bok)',
     metricTotal: 'Absolutt antall',
+    metricCumulative: 'Kumulativ',
     smoothingLabel: 'Glatting',
     smooth1: 'Ingen (1 år)',
     smooth3: '3-års snitt',
@@ -278,6 +281,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       'Dekning (bøker med treff / bøker i korpuset): prosentandel av bøkene hvert år som inneholder uttrykket.',
     hoverHintIntensity:
       'Intensitet (treff / bøker med treff): gjennomsnittlig antall forekomster per bok der uttrykket forekommer.',
+    hoverHintCumulative:
+      'Kumulativ: summen av treff fra korpusets første år til og med året. Zoom viser bare et utsnitt og endrer ikke summen.',
     noTrendData: 'Ingen årsdata funnet for dette søket/korpuset.',
     curveStyleBtn: 'Kurvestil ▾',
     curveThicknessLabel: 'Tykkelse:',
@@ -472,6 +477,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     metricCoverage: 'Coverage (% books)',
     metricIntensity: 'Intensity (hits/book)',
     metricTotal: 'Absolute count',
+    metricCumulative: 'Cumulative',
     smoothingLabel: 'Smoothing',
     smooth1: 'None (1 yr)',
     smooth3: '3-yr mean',
@@ -488,6 +494,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       'Coverage (docs / books): percentage of books each year containing the expression.',
     hoverHintIntensity:
       'Intensity (hits / docs): average occurrences per book among books containing the expression.',
+    hoverHintCumulative:
+      'Cumulative: total hits from the corpus\' first year up to and including each year. Zooming only crops the view and does not change the sum.',
     noTrendData: 'No yearly data found for this query/corpus.',
     curveStyleBtn: 'Curve style ▾',
     curveThicknessLabel: 'Thickness:',

@@ -24,9 +24,10 @@ type MetricType =
   | 'cohort'
   | 'concentration'
   | 'docShare'
-  | 'total';
+  | 'total'
+  | 'cumulative';
 
-const METRICS: readonly MetricType[] = ['perMillion', 'cohort', 'concentration', 'docShare', 'total'];
+const METRICS: readonly MetricType[] = ['perMillion', 'cohort', 'concentration', 'docShare', 'total', 'cumulative'];
 
 /** Chart look the user chose last time (metric, smoothing, line style), kept per browser. */
 const TREND_STYLE_KEY = 'neo_dhlab_trend_style_v1';
@@ -122,7 +123,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     };
   }, [seriesList]);
 
-  const years = useMemo(() => {
+  const allYears = useMemo(() => {
     if (seriesList.length === 0) return [];
     const baseRows = seriesList[0].rows;
     const firstWithBooks = baseRows.findIndex((r) => r.books > 0);
@@ -131,12 +132,15 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     while (lastWithBooks > firstWithBooks && baseRows[lastWithBooks].books === 0) {
       lastWithBooks--;
     }
-    const all = baseRows.slice(firstWithBooks, lastWithBooks + 1).map((r) => r.year);
-    if (!zoom) return all;
-    const zoomed = all.filter((y) => y >= zoom.from && y <= zoom.to);
+    return baseRows.slice(firstWithBooks, lastWithBooks + 1).map((r) => r.year);
+  }, [seriesList]);
+
+  const years = useMemo(() => {
+    if (!zoom) return allYears;
+    const zoomed = allYears.filter((y) => y >= zoom.from && y <= zoom.to);
     // A zoom outside the current corpus' period (e.g. after switching corpus) falls back to all years.
-    return zoomed.length >= 2 ? zoomed : all;
-  }, [seriesList, zoom]);
+    return zoomed.length >= 2 ? zoomed : allYears;
+  }, [allYears, zoom]);
 
   // Indices into `years` are stale once the visible period changes: ignore them in this
   // render and clear them for the next.
@@ -167,6 +171,17 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
       const half = smoothing <= 1 ? 0 : Math.floor(smoothing / 2);
 
+      // Cumulative: running sum of hits from the corpus' first year, independent of zoom.
+      let cumulativeByYear: Map<number, number> | null = null;
+      if (metric === 'cumulative') {
+        cumulativeByYear = new Map();
+        let running = 0;
+        for (const y of allYears) {
+          running += byYear.get(y)?.total ?? 0;
+          cumulativeByYear.set(y, running);
+        }
+      }
+
       // Glattede basisverdier (brukes også for Kohort og Dispersjon over vinduet)
       const smoothedPerMillion = alignedRows.map((_, idx) => {
         const lo = Math.max(0, idx - half);
@@ -181,6 +196,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         const hi = Math.min(alignedRows.length - 1, idx + half);
         const count = hi - lo + 1;
 
+        if (cumulativeByYear) {
+          return cumulativeByYear.get(years[idx]) ?? 0;
+        }
         if (metric === 'perMillion' || metric === 'cohort') {
           return smoothedPerMillion[idx];
         }
@@ -233,7 +251,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     }
 
     return base;
-  }, [seriesList, years, metric, smoothing]);
+  }, [seriesList, years, allYears, metric, smoothing]);
 
   // Series hidden by clicking their name in the key or the cards below (keyed by query).
   const [hiddenQueries, setHiddenQueries] = useState<ReadonlySet<string>>(new Set());
@@ -365,7 +383,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
       ctx.fillStyle = textMuted;
       const yLabel =
-        metric === 'total'
+        metric === 'total' || metric === 'cumulative'
           ? Math.round(tVal).toLocaleString('nb-NO')
           : metric === 'cohort' || metric === 'docShare'
           ? `${tVal.toFixed(0)} %`
@@ -484,7 +502,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   };
 
   const formatMetric = (v: number) => {
-    if (metric === 'total') return Math.round(v).toLocaleString('nb-NO');
+    if (metric === 'total' || metric === 'cumulative') return Math.round(v).toLocaleString('nb-NO');
     if (metric === 'docShare' || metric === 'cohort') return `${v.toFixed(1)} %`;
     if (metric === 'concentration') return `${v.toFixed(2)} treff/bok`;
     return v.toLocaleString('nb-NO', {
@@ -572,6 +590,17 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               />
               <label htmlFor={`${metricGroupName}-tot`}>{t.metricTotal}</label>
             </span>
+
+            <span className="radio-item">
+              <input
+                type="radio"
+                id={`${metricGroupName}-cum`}
+                name={metricGroupName}
+                checked={metric === 'cumulative'}
+                onChange={() => setMetric('cumulative')}
+              />
+              <label htmlFor={`${metricGroupName}-cum`}>{t.metricCumulative}</label>
+            </span>
           </div>
         </fieldset>
 
@@ -581,6 +610,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             <select
               id={smoothSelectId}
               value={smoothing}
+              disabled={metric === 'cumulative'}
               onChange={(e) => setSmoothing(Number(e.target.value))}
             >
               <option value={1}>{t.smooth1}</option>
@@ -753,7 +783,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       textAnchor="end"
                       className="chart-axis-text"
                     >
-                      {metric === 'total'
+                      {metric === 'total' || metric === 'cumulative'
                         ? Math.round(t).toLocaleString('nb-NO')
                         : metric === 'cohort' || metric === 'docShare'
                         ? `${t.toFixed(0)} %`
@@ -927,6 +957,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     ? t.hoverHintCoverage
                     : metric === 'cohort'
                     ? t.hoverHintCohort
+                    : metric === 'cumulative'
+                    ? t.hoverHintCumulative
                     : t.hoverHintPpm}
                 </span>
               )}
