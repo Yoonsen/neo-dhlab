@@ -10,8 +10,8 @@ av denne appen som er verdt å låne, og hvordan man tar med seg et korpus.
 - **Adresse:** `https://api.nb.no/dhlab/imag/ft_bok`. Det er offentlig og trenger ingen nøkkel.
 - **CORS:** kan kalles direkte fra nettleseren, også fra `localhost`.
 - **Format:** alle `POST`-kall tar og gir JSON (`Content-Type: application/json`).
-- **Korpus:** alle søk kan avgrenses til et korpus med `"corpusToken": "<base64>"` eller `"dhlabids": [...]`.
-  Uten noen av dem søkes det i hele boksamlingen, som er 713 913 bøker fra 1473 til 2026.
+- **Korpus:** alle søk kan avgrenses til et korpus med `"corpusToken": "<base64>"`. Det er den sikreste
+  måten. Uten korpus søkes det i hele boksamlingen, som er 713 913 bøker fra 1473 til 2026.
 
 | Kall | Hva det gjør |
 | :--- | :--- |
@@ -50,6 +50,10 @@ Svaret har én rad per år: `{"year", "total", "docs", "books", "tokens", "perMi
 
 Det er her en agent oftest går seg vill:
 
+- **`dhlabids` virker ikke på alle kall, og feilen er stille.** `/near_query` og
+  `/concordance_public` ignorerer `dhlabids` og søker i hele samlingen. Der må lister sendes som
+  `"useFilter": true, "filterIds": [...]`. `/collocations_dist`, `/dispersion` og `/metadata` tar
+  `dhlabids`. Bruk heller `corpusToken` overalt: det virker på alle kall og er mye mindre (se under).
 - **Ukjente metadataverdier gir tomt korpus, ikke feil.** Fra `literaryform: "Fiction"` får du
   `size: 0`. Slå opp gyldige verdier med `/corpus/facets` først. For eksempel er `literaryform` en av
   `Skjønnlitteratur`, `Faglitteratur` eller `Uklassifisert`, og `lang_doc` bruker koder som `nob`, `nno` og `eng`.
@@ -89,6 +93,13 @@ et Python-skript eller en notatbok. API-et bryr seg ikke om hva som kaller det.
 
 Et `corpusToken` er et komplett korpus i én tekststreng: en Roaring-bitmap i base64. Det bruker omtrent 4 bit per bok,
 så 187 000 bøker tar ca. 120 000 tegn. Tokenet kan lagres, sendes og brukes i alle kall.
+
+Tokenet er mindre og raskere enn ID-lister (målt 2. desember 2026 med `near_query`):
+
+| Korpus | Token | dhlabid-er som JSON | Svartid, token | Svartid, ID-liste |
+| :--- | ---: | ---: | ---: | ---: |
+| 2 308 bøker | 6 KB | 25 KB | 193 ms | 226 ms |
+| 187 280 bøker | 123 KB | 2,1 MB | 304 ms | 495 ms |
 
 - **I Neo-DHLAB:** trykk «Last ned token» i korpusvinduet eller ⬇ i «Mine korpus». Du får en fil
   `navn.token.json` med `{"label", "size", "corpusToken"}`.

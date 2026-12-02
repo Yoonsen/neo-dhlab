@@ -40,7 +40,7 @@ The backend (`ft_bok` Roaring arena engine, 713,913 books, 38.5B tokens across 1
 
 ## 3. Backend API Endpoints & Contracts
 
-All `POST` endpoints take `Content-Type: application/json` and accept optional `"corpusToken": "<base64>"` and/or `"dhlabids": [int, ...]`.
+All `POST` endpoints take `Content-Type: application/json` and accept an optional `"corpusToken": "<base64>"`. Plain id lists differ per endpoint, and wrong field names are ignored silently (the search then runs on the whole collection): `/near_query` and `/concordance_public` need `"useFilter": true, "filterIds": [int, ...]` and ignore `dhlabids`; `/collocations_dist`, `/dispersion`, `/metadata` and `/corpus` take `"dhlabids"`. Prefer `corpusToken` (16× smaller than an id list for 187k books, and faster).
 
 | Endpoint | Purpose & Key Payload Fields | Key Response Fields & Gotchas |
 | :--- | :--- | :--- |
