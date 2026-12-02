@@ -29,6 +29,21 @@ type MetricType =
 
 const METRICS: readonly MetricType[] = ['perMillion', 'cohort', 'concentration', 'docShare', 'total', 'cumulative'];
 
+/** Lines over time, or one row per word with the value as colour strength or circle size. */
+type ViewType = 'lines' | 'heatmap' | 'circles';
+const VIEWS: readonly ViewType[] = ['lines', 'heatmap', 'circles'];
+type RowSort = 'input' | 'peak' | 'total';
+const ROW_SORTS: readonly RowSort[] = ['input', 'peak', 'total'];
+type RowScale = 'row' | 'shared';
+
+/** Years per column: the smallest "nice" bin giving at most `maxCols` columns. */
+function pickBinSize(span: number, maxCols: number): number {
+  for (const b of [1, 2, 5, 10, 20, 25, 50, 100]) {
+    if (span / b <= maxCols) return b;
+  }
+  return 100;
+}
+
 /** Chart look the user chose last time (metric, smoothing, line style), kept per browser. */
 const TREND_STYLE_KEY = 'neo_dhlab_trend_style_v1';
 
@@ -38,6 +53,9 @@ interface TrendStyle {
   lineWidth: number;
   lineAlpha: number;
   fillArea: boolean;
+  view: ViewType;
+  rowSort: RowSort;
+  rowScale: RowScale;
 }
 
 const DEFAULT_TREND_STYLE: TrendStyle = {
@@ -46,6 +64,9 @@ const DEFAULT_TREND_STYLE: TrendStyle = {
   lineWidth: 2.4,
   lineAlpha: 0.92,
   fillArea: false,
+  view: 'lines',
+  rowSort: 'input',
+  rowScale: 'row',
 };
 
 function loadTrendStyle(): TrendStyle {
@@ -59,6 +80,9 @@ function loadTrendStyle(): TrendStyle {
       lineWidth: num(raw.lineWidth, 0.1, 20, DEFAULT_TREND_STYLE.lineWidth),
       lineAlpha: num(raw.lineAlpha, 0, 1, DEFAULT_TREND_STYLE.lineAlpha),
       fillArea: typeof raw.fillArea === 'boolean' ? raw.fillArea : DEFAULT_TREND_STYLE.fillArea,
+      view: VIEWS.includes(raw.view) ? raw.view : DEFAULT_TREND_STYLE.view,
+      rowSort: ROW_SORTS.includes(raw.rowSort) ? raw.rowSort : DEFAULT_TREND_STYLE.rowSort,
+      rowScale: raw.rowScale === 'shared' ? 'shared' : 'row',
     };
   } catch {
     return DEFAULT_TREND_STYLE;
@@ -81,6 +105,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   loading,
 }) => {
   const tableCaptionId = useId();
+  const noBooksPatternId = `nobooks-${tableCaptionId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const metricGroupName = useId();
   const smoothSelectId = useId();
   const strokeWidthSliderId = useId();
@@ -97,15 +122,19 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [lineWidth, setLineWidth] = useState<number>(initialStyle.lineWidth);
   const [lineAlpha, setLineAlpha] = useState<number>(initialStyle.lineAlpha);
   const [fillArea, setFillArea] = useState<boolean>(initialStyle.fillArea);
+  const [view, setView] = useState<ViewType>(initialStyle.view);
+  const [rowSort, setRowSort] = useState<RowSort>(initialStyle.rowSort);
+  const [rowScale, setRowScale] = useState<RowScale>(initialStyle.rowScale);
+  const isGrid = view !== 'lines';
 
   useEffect(() => {
     try {
-      const style: TrendStyle = { metric, smoothing, lineWidth, lineAlpha, fillArea };
+      const style: TrendStyle = { metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale };
       localStorage.setItem(TREND_STYLE_KEY, JSON.stringify(style));
     } catch {
       // storage unavailable (private mode etc.): the chart still works with defaults
     }
-  }, [metric, smoothing, lineWidth, lineAlpha, fillArea]);
+  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale]);
   const [hoverIndexRaw, setHoverIndex] = useState<number | null>(null);
 
   const dataBounds = useMemo(() => {
@@ -468,13 +497,74 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   // SVG dimensions
   const width = 920;
-  const height = 340;
-  const padLeft = 64;
+  const rowH = view === 'circles' ? 30 : 24;
+  const padLeft = isGrid ? 150 : 64;
   const padRight = 24;
-  const padTop = 20;
+  const padTop = isGrid ? 8 : 20;
   const padBottom = 38;
   const plotW = width - padLeft - padRight;
+  const height = isGrid ? padTop + Math.max(1, visibleSeries.length) * rowH + padBottom : 340;
   const plotH = height - padTop - padBottom;
+
+  /** Grid views: years grouped into columns, rows sorted, each cell 0..1 of its scale. */
+  const grid = useMemo(() => {
+    if (!isGrid || years.length === 0 || visibleSeries.length === 0) return null;
+    const span = years[years.length - 1] - years[0] + 1;
+    const binSize = pickBinSize(span, view === 'circles' ? 60 : 140);
+    const start = Math.floor(years[0] / binSize) * binSize;
+    // Every bin across the period, also those whose years have no rows at all (no books).
+    const bins: { from: number; to: number; idxs: number[] }[] = [];
+    for (let from = start; from <= years[years.length - 1]; from += binSize) {
+      bins.push({ from, to: from + binSize - 1, idxs: [] });
+    }
+    years.forEach((y, idx) => bins[Math.floor((y - start) / binSize)].idxs.push(idx));
+    const baseRows = visibleSeries[0].alignedRows;
+    // Mean over the years in the bin that have books; null = no books at all in the bin.
+    const rows = visibleSeries.map((s) => {
+      const cells = bins.map((b) => {
+        const withBooks = b.idxs.filter((i) => baseRows[i].books > 0);
+        if (withBooks.length === 0) return null;
+        if (metric === 'cumulative') return s.values[withBooks[withBooks.length - 1]] ?? 0;
+        return withBooks.reduce((acc, i) => acc + (s.values[i] ?? 0), 0) / withBooks.length;
+      });
+      // Sort key: the value-weighted mean column (centre of gravity in time). A single noisy
+      // peak year moves it far less than it moves the argmax.
+      let max = 0;
+      let weight = 0;
+      let moment = 0;
+      cells.forEach((v, i) => {
+        if (v === null) return;
+        if (v > max) max = v;
+        weight += v;
+        moment += v * i;
+      });
+      return { s, cells, max, centre: weight > 0 ? moment / weight : Infinity };
+    });
+    const sharedMax = Math.max(0.0001, ...rows.map((r) => r.max));
+    const order = rows.slice();
+    if (rowSort === 'peak') order.sort((a, b) => a.centre - b.centre);
+    else if (rowSort === 'total') order.sort((a, b) => b.s.totalHits - a.s.totalHits);
+    return {
+      binSize,
+      bins,
+      rows: order.map((r) => {
+        const scale = rowScale === 'shared' ? sharedMax : Math.max(0.0001, r.max);
+        return { ...r, norm: r.cells.map((v) => (v === null ? null : Math.min(1, v / scale))) };
+      }),
+    };
+  }, [isGrid, view, years, visibleSeries, metric, rowSort, rowScale]);
+
+  /**
+   * x position of a (fractional) year. Lines run edge to edge; in the grid views each year
+   * owns a slot, so the first and last columns are as wide as the others.
+   */
+  const xOfYear = (year: number) => {
+    if (years.length <= 1) return padLeft + plotW / 2;
+    const y0 = years[0];
+    const span = years[years.length - 1] - y0 || 1;
+    const frac = isGrid ? (year - y0 + 0.5) / (span + 1) : (year - y0) / span;
+    return padLeft + Math.min(1, Math.max(0, frac)) * plotW;
+  };
 
   const maxVal = useMemo(() => {
     if (metric === 'cohort') return 100;
@@ -490,12 +580,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => maxVal * t);
 
   // A time axis: x follows the year, so years without books (early print) are not squeezed out.
-  const getX = (idx: number) => {
-    if (years.length <= 1) return padLeft + plotW / 2;
-    const y0 = years[0];
-    const span = years[years.length - 1] - y0 || 1;
-    return padLeft + ((years[idx] - y0) / span) * plotW;
-  };
+  const getX = (idx: number) => xOfYear(years[idx]);
 
   const getY = (val: number) => {
     return padTop + plotH - (val / maxVal) * plotH;
@@ -518,7 +603,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     // The overlay rect covers exactly the plot area, so its on-screen box maps 1:1 to the years.
     const box = e.currentTarget.getBoundingClientRect();
     const frac = (e.clientX - box.left) / box.width;
-    const year = years[0] + frac * (years[years.length - 1] - years[0]);
+    const span = years[years.length - 1] - years[0];
+    const year = isGrid ? years[0] - 0.5 + frac * (span + 1) : years[0] + frac * span;
     let best = 0;
     for (let i = 1; i < years.length; i++) {
       if (Math.abs(years[i] - year) < Math.abs(years[best] - year)) best = i;
@@ -605,6 +691,48 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         </fieldset>
 
         <div className="trend-controls-right">
+          <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
+            {VIEWS.map((v) => (
+              <button
+                type="button"
+                key={v}
+                className="view-switch-btn"
+                aria-pressed={view === v}
+                onClick={() => setView(v)}
+              >
+                {v === 'lines' ? t.viewLines : v === 'heatmap' ? t.viewHeatmap : t.viewCircles}
+              </button>
+            ))}
+          </div>
+
+          {isGrid && (
+            <>
+              <div className="field-inline">
+                <label htmlFor={`${smoothSelectId}-sort`}>{t.rowSortLabel}</label>
+                <select
+                  id={`${smoothSelectId}-sort`}
+                  value={rowSort}
+                  onChange={(e) => setRowSort(e.target.value as RowSort)}
+                >
+                  <option value="input">{t.rowSortInput}</option>
+                  <option value="peak">{t.rowSortPeak}</option>
+                  <option value="total">{t.rowSortTotal}</option>
+                </select>
+              </div>
+              <div className="field-inline">
+                <label htmlFor={`${smoothSelectId}-scale`}>{t.rowScaleLabel}</label>
+                <select
+                  id={`${smoothSelectId}-scale`}
+                  value={rowScale}
+                  onChange={(e) => setRowScale(e.target.value as RowScale)}
+                >
+                  <option value="row">{t.rowScaleRow}</option>
+                  <option value="shared">{t.rowScaleShared}</option>
+                </select>
+              </div>
+            </>
+          )}
+
           <div className="field-inline">
             <label htmlFor={smoothSelectId}>{t.smoothingLabel}</label>
             <select
@@ -620,6 +748,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             </select>
           </div>
 
+          {!isGrid && (
           <button
             type="button"
             className="btn-secondary"
@@ -629,6 +758,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           >
             {t.curveStyleBtn}
           </button>
+          )}
 
           <button
             type="button"
@@ -643,7 +773,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             type="button"
             className="btn-secondary"
             onClick={exportPng}
-            disabled={computedSeries.length === 0 || years.length === 0}
+            disabled={isGrid || computedSeries.length === 0 || years.length === 0}
+            title={isGrid ? t.pngLinesOnly : undefined}
           >
             PNG
           </button>
@@ -659,7 +790,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         </div>
       </div>
 
-      {showStyleBox && computedSeries.length > 0 && (
+      {showStyleBox && !isGrid && computedSeries.length > 0 && (
         <div className="curve-style-toolbox" role="region" aria-label={t.curveStyleBtn}>
           <div className="slider-wrap">
             <label htmlFor={strokeWidthSliderId}>
@@ -759,13 +890,109 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             <svg
               viewBox={`0 0 ${width} ${height}`}
               className="trend-svg"
+              style={isGrid ? { aspectRatio: `${width} / ${height}` } : undefined}
               role="img"
-              aria-label={`Trendkurver for ${visibleSeries
+              aria-label={`${isGrid ? (view === 'heatmap' ? t.viewHeatmap : t.viewCircles) : t.viewLines}: ${visibleSeries
                 .map((s) => s.query)
                 .join(', ')}`}
               onMouseLeave={() => setHoverIndex(null)}
             >
-              {yTicks.map((t, idx) => {
+              <defs>
+                <pattern id={noBooksPatternId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="6" height="6" fill="var(--surface-subtle)" />
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="var(--text-muted)" strokeOpacity="0.35" strokeWidth="2" />
+                </pattern>
+              </defs>
+
+              {grid &&
+                grid.rows.map((row, ri) => {
+                  const y = padTop + ri * rowH;
+                  const label = row.s.query.length > 22 ? `${row.s.query.slice(0, 21)}…` : row.s.query;
+                  return (
+                    <g key={row.s.query}>
+                      <text
+                        x={padLeft - 10}
+                        y={y + rowH / 2 + 4}
+                        textAnchor="end"
+                        className="chart-axis-text trend-grid-label"
+                      >
+                        <title>{row.s.query}</title>
+                        {label}
+                      </text>
+                      <rect
+                        x={padLeft}
+                        y={y + 1}
+                        width={plotW}
+                        height={rowH - 2}
+                        fill="var(--surface-subtle)"
+                      />
+                      {grid.bins.map((b, bi) => {
+                        const x0 = xOfYear(b.from - 0.5);
+                        const x1 = xOfYear(b.to + 0.5);
+                        const v = row.norm[bi];
+                        if (v === null) {
+                          return (
+                            <rect
+                              key={b.from}
+                              x={x0}
+                              y={y + 1}
+                              width={Math.max(0.5, x1 - x0)}
+                              height={rowH - 2}
+                              fill={`url(#${noBooksPatternId})`}
+                            />
+                          );
+                        }
+                        if (v <= 0) return null;
+                        if (view === 'heatmap') {
+                          return (
+                            <rect
+                              key={b.from}
+                              x={x0}
+                              y={y + 1}
+                              width={Math.max(0.5, x1 - x0 + 0.3)}
+                              height={rowH - 2}
+                              fill={row.s.color}
+                              fillOpacity={0.08 + 0.92 * v}
+                            />
+                          );
+                        }
+                        // Circle area follows the value.
+                        const maxR = Math.min(rowH / 2 - 1, (x1 - x0) * 0.75);
+                        return (
+                          <circle
+                            key={b.from}
+                            cx={(x0 + x1) / 2}
+                            cy={y + rowH / 2}
+                            r={Math.max(0.8, Math.sqrt(v) * maxR)}
+                            fill={row.s.color}
+                            fillOpacity={0.35 + 0.5 * v}
+                          />
+                        );
+                      })}
+                    </g>
+                  );
+                })}
+
+              {grid && hoverIndex !== null && (() => {
+                const b = grid.bins.find((bin) => bin.idxs.includes(hoverIndex));
+                if (!b) return null;
+                const x0 = xOfYear(b.from - 0.5);
+                const x1 = xOfYear(b.to + 0.5);
+                return (
+                  <rect
+                    x={x0}
+                    y={padTop}
+                    width={Math.max(1, x1 - x0)}
+                    height={plotH}
+                    fill="none"
+                    stroke="var(--text)"
+                    strokeWidth={1}
+                    pointerEvents="none"
+                  />
+                );
+              })()}
+
+              {!isGrid && yTicks.map((t, idx) => {
                 const y = getY(t);
                 return (
                   <g key={idx}>
@@ -824,7 +1051,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 );
               })}
 
-              {visibleSeries.map((s) => {
+              {!isGrid && visibleSeries.map((s) => {
                 if (s.values.length === 0) return null;
                 const linePath = s.values
                   .map(
@@ -861,7 +1088,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 );
               })}
 
-              {hoverIndex !== null && (
+              {!isGrid && hoverIndex !== null && (
                 <g>
                   <line
                     x1={getX(hoverIndex)}
@@ -929,7 +1156,30 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             </svg>
 
             <figcaption className="chart-caption">
-              {hoverIndex !== null && hoveredYear !== null ? (
+              {grid && hoverIndex !== null ? (
+                (() => {
+                  const bi = grid.bins.findIndex((bin) => bin.idxs.includes(hoverIndex));
+                  const b = grid.bins[bi];
+                  if (!b) return null;
+                  const from = Math.max(b.from, years[0]);
+                  const to = Math.min(b.to, years[years.length - 1]);
+                  return (
+                    <div className="hover-multi-readout">
+                      <strong>{from === to ? `${t.yearLabel} ${from}` : `${from}–${to}`}:</strong>
+                      {grid.rows.map((row) => {
+                        const v = row.cells[bi];
+                        return (
+                          <span key={row.s.query} className="hover-series-chip">
+                            <span className="series-swatch" style={{ background: row.s.color }} />
+                            <code>{row.s.query}</code>:{' '}
+                            <strong>{v === null ? t.noBooksLabel : formatMetric(v)}</strong>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  );
+                })()
+              ) : hoverIndex !== null && hoveredYear !== null ? (
                 <div className="hover-multi-readout">
                   <strong>
                     {t.yearLabel} {hoveredYear}:
@@ -951,6 +1201,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 </div>
               ) : (
                 <span>
+                  {grid && <>{t.gridBinNote(grid.binSize)} </>}
                   {metric === 'concentration'
                     ? t.hoverHintIntensity
                     : metric === 'docShare'

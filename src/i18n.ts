@@ -185,6 +185,20 @@ export interface UiStrings {
   zoomResetHint: string;
   zoomShowing: string;
   zoomResetBtn: (from: number, to: number) => string;
+  trendViewLabel: string;
+  viewLines: string;
+  viewHeatmap: string;
+  viewCircles: string;
+  rowSortLabel: string;
+  rowSortInput: string;
+  rowSortPeak: string;
+  rowSortTotal: string;
+  rowScaleLabel: string;
+  rowScaleRow: string;
+  rowScaleShared: string;
+  pngLinesOnly: string;
+  noBooksLabel: string;
+  gridBinNote: (years: number) => string;
   deleteCorpusBtn: string;
   importedTokenLabel: string;
   unknownUrnsNote: string;
@@ -396,6 +410,23 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     zoomResetHint: 'Dra for å zoome mer, dobbeltklikk for hele perioden',
     zoomShowing: 'Viser',
     zoomResetBtn: (from, to) => `Hele perioden (${from}–${to})`,
+    trendViewLabel: 'Visning',
+    viewLines: 'Linjer',
+    viewHeatmap: 'Varmekart',
+    viewCircles: 'Sirkler',
+    rowSortLabel: 'Rekkefølge',
+    rowSortInput: 'Som skrevet',
+    rowSortPeak: 'Etter tyngdepunkt i tid',
+    rowSortTotal: 'Etter treff',
+    rowScaleLabel: 'Skala',
+    rowScaleRow: 'Hvert ord for seg',
+    rowScaleShared: 'Felles',
+    pngLinesOnly: 'PNG-eksport finnes foreløpig bare for linjer',
+    noBooksLabel: 'ingen bøker',
+    gridBinNote: (years) =>
+      years === 1
+        ? 'Hver kolonne er ett år. Skravert = ingen bøker.'
+        : `Hver kolonne er ${years} år (snitt). Skravert = ingen bøker.`,
     deleteCorpusBtn: 'Slett korpus',
     importedTokenLabel: 'Importert token',
     unknownUrnsNote: 'URN-er ikke i samlingen',
@@ -610,6 +641,23 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     zoomResetHint: 'Drag to zoom further, double-click for the full period',
     zoomShowing: 'Showing',
     zoomResetBtn: (from, to) => `Full period (${from}–${to})`,
+    trendViewLabel: 'View',
+    viewLines: 'Lines',
+    viewHeatmap: 'Heatmap',
+    viewCircles: 'Circles',
+    rowSortLabel: 'Order',
+    rowSortInput: 'As entered',
+    rowSortPeak: 'By centre of gravity in time',
+    rowSortTotal: 'By hits',
+    rowScaleLabel: 'Scale',
+    rowScaleRow: 'Each word on its own',
+    rowScaleShared: 'Shared',
+    pngLinesOnly: 'PNG export is only available for lines so far',
+    noBooksLabel: 'no books',
+    gridBinNote: (years) =>
+      years === 1
+        ? 'Each column is one year. Hatched = no books.'
+        : `Each column is ${years} years (mean). Hatched = no books.`,
     deleteCorpusBtn: 'Delete corpus',
     importedTokenLabel: 'Imported token',
     unknownUrnsNote: 'URNs not in the collection',

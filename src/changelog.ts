@@ -18,9 +18,31 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-01.4';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-02.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-02.1',
+    date: '2026-12-02',
+    title: {
+      no: 'Varmekart og sirkler i Trender',
+      en: 'Heatmap and circles in Trends',
+    },
+    items: {
+      no: [
+        'Trender har to nye visninger ved siden av linjer: «Varmekart» og «Sirkler». Hvert ord får sin egen rad, og verdien vises som fargestyrke eller sirkelstørrelse. Det gjør det lettere å sammenligne mange ord samtidig.',
+        'Radene kan sorteres slik de er skrevet, etter treff, eller etter tyngdepunkt i tid. Da danner ordene en trapp som viser når de har sin tid.',
+        'Skalaen kan gjelde hvert ord for seg, så sjeldne ord også syns, eller være felles for alle ord.',
+        'Årene samles i kolonner på 1–10 år etter hvor lang perioden er. Skraverte felt betyr at korpuset ikke har bøker fra de årene. Zoom og målestokkene virker som for linjene.',
+      ],
+      en: [
+        'Trends has two new views next to lines: «Heatmap» and «Circles». Each word gets its own row, and the value is shown as colour strength or circle size. This makes it easier to compare many words at once.',
+        'Rows can be ordered as entered, by hits, or by centre of gravity in time. The words then form a staircase showing when each had its time.',
+        'The scale can apply to each word on its own, so rare words also show, or be shared by all words.',
+        'Years are grouped into columns of 1–10 years depending on the length of the period. Hatched cells mean the corpus has no books from those years. Zoom and the measures work as for lines.',
+      ],
+    },
+  },
   {
     version: '2026-12-01.4',
     date: '2026-12-01',

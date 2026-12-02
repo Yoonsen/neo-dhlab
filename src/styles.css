@@ -2333,3 +2333,30 @@ tbody th {
   font-size: 0.82rem;
   min-block-size: 1.8rem;
 }
+
+/* Trends: lines / heatmap / circles switch */
+.view-switch {
+  display: inline-flex;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.view-switch-btn {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 0;
+  border-inline-start: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+.view-switch-btn:first-child {
+  border-inline-start: 0;
+}
+.view-switch-btn[aria-pressed='true'] {
+  background: var(--accent, #4d2857);
+  color: #fff;
+}
+.trend-grid-label {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
