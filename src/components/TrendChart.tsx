@@ -56,6 +56,7 @@ interface TrendStyle {
   view: ViewType;
   rowSort: RowSort;
   rowScale: RowScale;
+  showCentre: boolean;
 }
 
 const DEFAULT_TREND_STYLE: TrendStyle = {
@@ -67,6 +68,7 @@ const DEFAULT_TREND_STYLE: TrendStyle = {
   view: 'lines',
   rowSort: 'input',
   rowScale: 'row',
+  showCentre: false,
 };
 
 function loadTrendStyle(): TrendStyle {
@@ -83,6 +85,7 @@ function loadTrendStyle(): TrendStyle {
       view: VIEWS.includes(raw.view) ? raw.view : DEFAULT_TREND_STYLE.view,
       rowSort: ROW_SORTS.includes(raw.rowSort) ? raw.rowSort : DEFAULT_TREND_STYLE.rowSort,
       rowScale: raw.rowScale === 'shared' ? 'shared' : 'row',
+      showCentre: typeof raw.showCentre === 'boolean' ? raw.showCentre : DEFAULT_TREND_STYLE.showCentre,
     };
   } catch {
     return DEFAULT_TREND_STYLE;
@@ -125,16 +128,27 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [view, setView] = useState<ViewType>(initialStyle.view);
   const [rowSort, setRowSort] = useState<RowSort>(initialStyle.rowSort);
   const [rowScale, setRowScale] = useState<RowScale>(initialStyle.rowScale);
+  const [showCentre, setShowCentre] = useState<boolean>(initialStyle.showCentre);
   const isGrid = view !== 'lines';
 
   useEffect(() => {
     try {
-      const style: TrendStyle = { metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale };
+      const style: TrendStyle = {
+        metric,
+        smoothing,
+        lineWidth,
+        lineAlpha,
+        fillArea,
+        view,
+        rowSort,
+        rowScale,
+        showCentre,
+      };
       localStorage.setItem(TREND_STYLE_KEY, JSON.stringify(style));
     } catch {
       // storage unavailable (private mode etc.): the chart still works with defaults
     }
-  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale]);
+  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale, showCentre]);
   const [hoverIndexRaw, setHoverIndex] = useState<number | null>(null);
 
   const dataBounds = useMemo(() => {
@@ -527,22 +541,36 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         if (metric === 'cumulative') return s.values[withBooks[withBooks.length - 1]] ?? 0;
         return withBooks.reduce((acc, i) => acc + (s.values[i] ?? 0), 0) / withBooks.length;
       });
-      // Sort key: the value-weighted mean column (centre of gravity in time). A single noisy
-      // peak year moves it far less than it moves the argmax.
       let max = 0;
+      cells.forEach((v) => {
+        if (v !== null && v > max) max = v;
+      });
+      // Centre of gravity in time: the value-weighted mean year over the years with books,
+      // and the weighted standard deviation around it (how long the word "had its time").
+      // A single noisy peak year moves it far less than it moves the argmax.
       let weight = 0;
       let moment = 0;
-      cells.forEach((v, i) => {
-        if (v === null) return;
-        if (v > max) max = v;
-        weight += v;
-        moment += v * i;
+      years.forEach((y, i) => {
+        if (baseRows[i].books === 0) return;
+        const w = Math.max(0, s.values[i] ?? 0);
+        weight += w;
+        moment += w * y;
       });
-      return { s, cells, max, centre: weight > 0 ? moment / weight : Infinity };
+      const centre = weight > 0 ? moment / weight : null;
+      let spread = 0;
+      if (centre !== null) {
+        let m2 = 0;
+        years.forEach((y, i) => {
+          if (baseRows[i].books === 0) return;
+          m2 += Math.max(0, s.values[i] ?? 0) * (y - centre) ** 2;
+        });
+        spread = Math.sqrt(m2 / weight);
+      }
+      return { s, cells, max, centre, spread };
     });
     const sharedMax = Math.max(0.0001, ...rows.map((r) => r.max));
     const order = rows.slice();
-    if (rowSort === 'peak') order.sort((a, b) => a.centre - b.centre);
+    if (rowSort === 'peak') order.sort((a, b) => (a.centre ?? Infinity) - (b.centre ?? Infinity));
     else if (rowSort === 'total') order.sort((a, b) => b.s.totalHits - a.s.totalHits);
     return {
       binSize,
@@ -730,6 +758,18 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   <option value="shared">{t.rowScaleShared}</option>
                 </select>
               </div>
+              <div className="checkbox-inline">
+                <input
+                  id={`${smoothSelectId}-centre`}
+                  type="checkbox"
+                  checked={showCentre}
+                  disabled={metric === 'cumulative'}
+                  onChange={(e) => setShowCentre(e.target.checked)}
+                />
+                <label htmlFor={`${smoothSelectId}-centre`} title={t.showCentreHint}>
+                  {t.showCentreLabel}
+                </label>
+              </div>
             </>
           )}
 
@@ -916,7 +956,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                         textAnchor="end"
                         className="chart-axis-text trend-grid-label"
                       >
-                        <title>{row.s.query}</title>
+                        <title>
+                          {row.centre !== null
+                            ? `${row.s.query}: ${t.centreSummary(Math.round(row.centre), Math.round(row.spread))}`
+                            : row.s.query}
+                        </title>
                         {label}
                       </text>
                       <rect
@@ -969,6 +1013,26 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                           />
                         );
                       })}
+                    </g>
+                  );
+                })}
+
+              {grid && showCentre && metric !== 'cumulative' &&
+                grid.rows.map((row, ri) => {
+                  if (row.centre === null) return null;
+                  const cy = padTop + ri * rowH + rowH / 2;
+                  const cx = xOfYear(row.centre);
+                  const xa = xOfYear(row.centre - row.spread);
+                  const xb = xOfYear(row.centre + row.spread);
+                  const tick = rowH / 2 - 3;
+                  return (
+                    <g key={`centre-${row.s.query}`} className="trend-centre-marker" pointerEvents="none">
+                      <line x1={xa} x2={xb} y1={cy} y2={cy} className="trend-centre-halo" />
+                      <line x1={cx} x2={cx} y1={cy - tick} y2={cy + tick} className="trend-centre-halo" />
+                      <line x1={xa} x2={xb} y1={cy} y2={cy} className="trend-centre-spread" />
+                      <line x1={xa} x2={xa} y1={cy - 3} y2={cy + 3} className="trend-centre-spread" />
+                      <line x1={xb} x2={xb} y1={cy - 3} y2={cy + 3} className="trend-centre-spread" />
+                      <line x1={cx} x2={cx} y1={cy - tick} y2={cy + tick} className="trend-centre-tick" />
                     </g>
                   );
                 })}
@@ -1173,6 +1237,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                             <span className="series-swatch" style={{ background: row.s.color }} />
                             <code>{row.s.query}</code>:{' '}
                             <strong>{v === null ? t.noBooksLabel : formatMetric(v)}</strong>
+                            {showCentre && metric !== 'cumulative' && row.centre !== null && (
+                              <span className="muted">
+                                {' '}
+                                ({t.centreSummary(Math.round(row.centre), Math.round(row.spread))})
+                              </span>
+                            )}
                           </span>
                         );
                       })}

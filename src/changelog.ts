@@ -18,11 +18,11 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-02.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-02.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
-    version: '2026-12-02.1',
+    version: '2026-12-02.2',
     date: '2026-12-02',
     title: {
       no: 'Varmekart og sirkler i Trender',
@@ -34,12 +34,14 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         'Radene kan sorteres slik de er skrevet, etter treff, eller etter tyngdepunkt i tid. Da danner ordene en trapp som viser når de har sin tid.',
         'Skalaen kan gjelde hvert ord for seg, så sjeldne ord også syns, eller være felles for alle ord.',
         'Årene samles i kolonner på 1–10 år etter hvor lang perioden er. Skraverte felt betyr at korpuset ikke har bøker fra de årene. Zoom og målestokkene virker som for linjene.',
+        '«Tyngdepunkt» merker året der hvert ords bruk balanserer, med en strek for spredningen i år. Kort strek tyder på et motesord, lang strek på et ord som har holdt seg. Et merke i et tomt felt avslører et ord med to topper. Tallene vises når du holder pekeren over grafen.',
       ],
       en: [
         'Trends has two new views next to lines: «Heatmap» and «Circles». Each word gets its own row, and the value is shown as colour strength or circle size. This makes it easier to compare many words at once.',
         'Rows can be ordered as entered, by hits, or by centre of gravity in time. The words then form a staircase showing when each had its time.',
         'The scale can apply to each word on its own, so rare words also show, or be shared by all words.',
         'Years are grouped into columns of 1–10 years depending on the length of the period. Hatched cells mean the corpus has no books from those years. Zoom and the measures work as for lines.',
+        '«Centre of gravity» marks the year where each word’s use balances, with a bar for the spread in years. A short bar suggests a fashion word, a long one a word that has lasted. A mark in an empty stretch reveals a word with two peaks. The figures show when you hover over the chart.',
       ],
     },
   },

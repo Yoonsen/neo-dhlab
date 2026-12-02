@@ -199,6 +199,9 @@ export interface UiStrings {
   pngLinesOnly: string;
   noBooksLabel: string;
   gridBinNote: (years: number) => string;
+  showCentreLabel: string;
+  showCentreHint: string;
+  centreSummary: (year: number, spread: number) => string;
   deleteCorpusBtn: string;
   importedTokenLabel: string;
   unknownUrnsNote: string;
@@ -423,6 +426,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     rowScaleShared: 'Felles',
     pngLinesOnly: 'PNG-eksport finnes foreløpig bare for linjer',
     noBooksLabel: 'ingen bøker',
+    showCentreLabel: 'Tyngdepunkt',
+    showCentreHint:
+      'Loddrett strek: året der ordets bruk balanserer. Vannrett strek: spredning (standardavvik) i år på hver side.',
+    centreSummary: (year, spread) => `tyngdepunkt ${year} ± ${spread} år`,
     gridBinNote: (years) =>
       years === 1
         ? 'Hver kolonne er ett år. Skravert = ingen bøker.'
@@ -654,6 +661,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     rowScaleShared: 'Shared',
     pngLinesOnly: 'PNG export is only available for lines so far',
     noBooksLabel: 'no books',
+    showCentreLabel: 'Centre of gravity',
+    showCentreHint:
+      'Vertical tick: the year where the word’s use balances. Horizontal bar: spread (standard deviation) in years on each side.',
+    centreSummary: (year, spread) => `centre ${year} ± ${spread} yrs`,
     gridBinNote: (years) =>
       years === 1
         ? 'Each column is one year. Hatched = no books.'

@@ -2360,3 +2360,21 @@ tbody th {
 .trend-grid-label {
   font-family: var(--font-mono, ui-monospace, monospace);
 }
+
+/* Trends: centre of gravity in time, with spread, on each row */
+.trend-centre-halo {
+  stroke: var(--surface);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-opacity: 0.9;
+}
+.trend-centre-spread {
+  stroke: var(--text);
+  stroke-width: 1.2;
+  stroke-opacity: 0.75;
+}
+.trend-centre-tick {
+  stroke: var(--text);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
