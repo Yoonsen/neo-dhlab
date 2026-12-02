@@ -2384,3 +2384,44 @@ tbody th {
   stroke-width: 1.5;
   paint-order: stroke;
 }
+
+/* Trends: one compact toolbar row; view-specific options and downloads behind buttons */
+.trend-toolbar {
+  justify-content: flex-start;
+  gap: 0.65rem 0.9rem;
+}
+.trend-menu-wrap {
+  position: relative;
+}
+.trend-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 12rem;
+  padding: 0.3rem;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+}
+.trend-menu button {
+  text-align: start;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.875rem;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  cursor: pointer;
+}
+.trend-menu button:hover:not(:disabled),
+.trend-menu button:focus-visible {
+  background: var(--surface-subtle);
+}
+.trend-menu button:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}

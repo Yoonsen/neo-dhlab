@@ -200,6 +200,11 @@ export interface UiStrings {
   noBooksLabel: string;
   gridBinNote: (years: number) => string;
   showCentreLabel: string;
+  metricLabel: string;
+  moreOptionsBtn: string;
+  downloadMenuBtn: string;
+  menuPng: string;
+  menuExcel: string;
   showCentreHint: string;
   centreSummary: (year: number, spread: number) => string;
   deleteCorpusBtn: string;
@@ -287,8 +292,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     smooth3: '3-års snitt',
     smooth5: '5-års snitt',
     smooth11: '11-års snitt',
-    showNumbers: 'Vis tall',
-    hideNumbers: 'Skjul tall',
+    showNumbers: 'Vis talltabell',
+    hideNumbers: 'Skjul talltabell',
     calculatingLabel: 'Beregner',
     yearLabel: 'År',
     hoverHintPpm: 'Hold pekeren over grafen for verdier per år.',
@@ -427,6 +432,11 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pngLinesOnly: 'PNG-eksport finnes foreløpig bare for linjer',
     noBooksLabel: 'ingen bøker',
     showCentreLabel: 'Tyngdepunkt',
+    metricLabel: 'Målestokk',
+    moreOptionsBtn: 'Flere valg',
+    downloadMenuBtn: 'Last ned',
+    menuPng: 'Bilde (PNG)',
+    menuExcel: 'Regneark (Excel)',
     showCentreHint:
       'Loddrett strek: året der ordets bruk balanserer. Vannrett strek: spredning (standardavvik) i år på hver side.',
     centreSummary: (year, spread) => `tyngdepunkt ${year} ± ${spread} år`,
@@ -662,6 +672,11 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pngLinesOnly: 'PNG export is only available for lines so far',
     noBooksLabel: 'no books',
     showCentreLabel: 'Centre of gravity',
+    metricLabel: 'Measure',
+    moreOptionsBtn: 'More options',
+    downloadMenuBtn: 'Download',
+    menuPng: 'Image (PNG)',
+    menuExcel: 'Spreadsheet (Excel)',
     showCentreHint:
       'Vertical tick: the year where the word’s use balances. Horizontal bar: spread (standard deviation) in years on each side.',
     centreSummary: (year, spread) => `centre ${year} ± ${spread} yrs`,

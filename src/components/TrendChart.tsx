@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatClientMs, YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
@@ -122,6 +122,23 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [dragStartIdxRaw, setDragStartIdx] = useState<number | null>(null);
   const [showNumbers, setShowNumbers] = useState<boolean>(false);
   const [showStyleBox, setShowStyleBox] = useState<boolean>(false);
+  const [showDownloadMenu, setShowDownloadMenu] = useState<boolean>(false);
+  const downloadMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!showDownloadMenu) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!downloadMenuRef.current?.contains(e.target as Node)) setShowDownloadMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowDownloadMenu(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [showDownloadMenu]);
   const [lineWidth, setLineWidth] = useState<number>(initialStyle.lineWidth);
   const [lineAlpha, setLineAlpha] = useState<number>(initialStyle.lineAlpha);
   const [fillArea, setFillArea] = useState<boolean>(initialStyle.fillArea);
@@ -657,97 +674,115 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   return (
     <div className="panel-inner">
       <div className="trend-toolbar">
-        <fieldset className="radio-fieldset">
-          <legend className="visually-hidden">Metric</legend>
-          <div className="radio-row">
-            <span className="radio-item">
-              <input
-                type="radio"
-                id={`${metricGroupName}-pm`}
-                name={metricGroupName}
-                checked={metric === 'perMillion'}
-                onChange={() => setMetric('perMillion')}
-              />
-              <label htmlFor={`${metricGroupName}-pm`}>{t.metricPpm}</label>
-            </span>
+        <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
+          {VIEWS.map((v) => (
+            <button
+              type="button"
+              key={v}
+              className="view-switch-btn"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+            >
+              {v === 'lines' ? t.viewLines : v === 'heatmap' ? t.viewHeatmap : t.viewCircles}
+            </button>
+          ))}
+        </div>
 
-            <span className="radio-item">
-              <input
-                type="radio"
-                id={`${metricGroupName}-cohort`}
-                name={metricGroupName}
-                checked={metric === 'cohort'}
-                onChange={() => setMetric('cohort')}
-              />
-              <label htmlFor={`${metricGroupName}-cohort`}>{t.metricCohort}</label>
-            </span>
+        <div className="field-inline">
+          <label htmlFor={metricGroupName}>{t.metricLabel}</label>
+          <select
+            id={metricGroupName}
+            value={metric}
+            onChange={(e) => setMetric(e.target.value as MetricType)}
+          >
+            <option value="perMillion">{t.metricPpm}</option>
+            <option value="cohort">{t.metricCohort}</option>
+            <option value="docShare">{t.metricCoverage}</option>
+            <option value="concentration">{t.metricIntensity}</option>
+            <option value="total">{t.metricTotal}</option>
+            <option value="cumulative">{t.metricCumulative}</option>
+          </select>
+        </div>
 
-            <span className="radio-item">
-              <input
-                type="radio"
-                id={`${metricGroupName}-doc`}
-                name={metricGroupName}
-                checked={metric === 'docShare'}
-                onChange={() => setMetric('docShare')}
-              />
-              <label htmlFor={`${metricGroupName}-doc`}>
-                {t.metricCoverage}
-              </label>
-            </span>
+        <div className="field-inline">
+          <label htmlFor={smoothSelectId}>{t.smoothingLabel}</label>
+          <select
+            id={smoothSelectId}
+            value={smoothing}
+            disabled={metric === 'cumulative'}
+            onChange={(e) => setSmoothing(Number(e.target.value))}
+          >
+            <option value={1}>{t.smooth1}</option>
+            <option value={3}>{t.smooth3}</option>
+            <option value={5}>{t.smooth5}</option>
+            <option value={11}>{t.smooth11}</option>
+          </select>
+        </div>
 
-            <span className="radio-item">
-              <input
-                type="radio"
-                id={`${metricGroupName}-conc`}
-                name={metricGroupName}
-                checked={metric === 'concentration'}
-                onChange={() => setMetric('concentration')}
-              />
-              <label htmlFor={`${metricGroupName}-conc`}>
-                {t.metricIntensity}
-              </label>
-            </span>
+        <button
+          type="button"
+          className="btn-secondary"
+          aria-expanded={showStyleBox}
+          onClick={() => setShowStyleBox((v) => !v)}
+          disabled={computedSeries.length === 0}
+        >
+          ⚙ {t.moreOptionsBtn}
+        </button>
 
-            <span className="radio-item">
-              <input
-                type="radio"
-                id={`${metricGroupName}-tot`}
-                name={metricGroupName}
-                checked={metric === 'total'}
-                onChange={() => setMetric('total')}
-              />
-              <label htmlFor={`${metricGroupName}-tot`}>{t.metricTotal}</label>
-            </span>
-
-            <span className="radio-item">
-              <input
-                type="radio"
-                id={`${metricGroupName}-cum`}
-                name={metricGroupName}
-                checked={metric === 'cumulative'}
-                onChange={() => setMetric('cumulative')}
-              />
-              <label htmlFor={`${metricGroupName}-cum`}>{t.metricCumulative}</label>
-            </span>
-          </div>
-        </fieldset>
-
-        <div className="trend-controls-right">
-          <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
-            {VIEWS.map((v) => (
+        <div className="trend-menu-wrap" ref={downloadMenuRef}>
+          <button
+            type="button"
+            className="btn-secondary"
+            aria-haspopup="menu"
+            aria-expanded={showDownloadMenu}
+            onClick={() => setShowDownloadMenu((v) => !v)}
+            disabled={computedSeries.length === 0 || years.length === 0}
+          >
+            ⬇ {t.downloadMenuBtn}
+          </button>
+          {showDownloadMenu && (
+            <div className="trend-menu" role="menu">
               <button
                 type="button"
-                key={v}
-                className="view-switch-btn"
-                aria-pressed={view === v}
-                onClick={() => setView(v)}
+                role="menuitem"
+                disabled={isGrid}
+                title={isGrid ? t.pngLinesOnly : undefined}
+                onClick={() => {
+                  setShowDownloadMenu(false);
+                  exportPng();
+                }}
               >
-                {v === 'lines' ? t.viewLines : v === 'heatmap' ? t.viewHeatmap : t.viewCircles}
+                {t.menuPng}
               </button>
-            ))}
-          </div>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setShowDownloadMenu(false);
+                  exportExcel();
+                }}
+              >
+                {t.menuExcel}
+              </button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={showNumbers}
+                onClick={() => {
+                  setShowDownloadMenu(false);
+                  setShowNumbers((v) => !v);
+                }}
+              >
+                {showNumbers ? t.hideNumbers : t.showNumbers}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
 
-          {isGrid && (
+      {showStyleBox && computedSeries.length > 0 && (
+        <div className="curve-style-toolbox" role="region" aria-label={t.moreOptionsBtn}>
+          {isGrid ? (
             <>
               <div className="field-inline">
                 <label htmlFor={`${smoothSelectId}-sort`}>{t.rowSortLabel}</label>
@@ -785,118 +820,61 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 </label>
               </div>
             </>
+          ) : (
+            <>
+              <div className="slider-wrap">
+                <label htmlFor={strokeWidthSliderId}>
+                  {t.curveThicknessLabel} <strong>{lineWidth.toFixed(1)} px</strong>
+                </label>
+                <input
+                  id={strokeWidthSliderId}
+                  type="range"
+                  min={0.8}
+                  max={6}
+                  step={0.2}
+                  value={lineWidth}
+                  onChange={(e) => setLineWidth(Number(e.target.value))}
+                />
+              </div>
+
+              <div className="slider-wrap">
+                <label htmlFor={strokeAlphaSliderId}>
+                  {t.curveAlphaLabel} <strong>{Math.round(lineAlpha * 100)} %</strong>
+                </label>
+                <input
+                  id={strokeAlphaSliderId}
+                  type="range"
+                  min={0.15}
+                  max={1}
+                  step={0.05}
+                  value={lineAlpha}
+                  onChange={(e) => setLineAlpha(Number(e.target.value))}
+                />
+              </div>
+
+              <div className="checkbox-inline">
+                <input
+                  id={`${strokeAlphaSliderId}-fill`}
+                  type="checkbox"
+                  checked={fillArea}
+                  onChange={(e) => setFillArea(e.target.checked)}
+                />
+                <label htmlFor={`${strokeAlphaSliderId}-fill`}>{t.curveFillLabel}</label>
+              </div>
+
+              <button
+                type="button"
+                className="btn-tiny"
+                onClick={() => {
+                  setLineWidth(2.4);
+                  setLineAlpha(0.92);
+                  setFillArea(false);
+                }}
+              >
+                {t.curveResetBtn}
+              </button>
+            </>
           )}
-
-          <div className="field-inline">
-            <label htmlFor={smoothSelectId}>{t.smoothingLabel}</label>
-            <select
-              id={smoothSelectId}
-              value={smoothing}
-              disabled={metric === 'cumulative'}
-              onChange={(e) => setSmoothing(Number(e.target.value))}
-            >
-              <option value={1}>{t.smooth1}</option>
-              <option value={3}>{t.smooth3}</option>
-              <option value={5}>{t.smooth5}</option>
-              <option value={11}>{t.smooth11}</option>
-            </select>
-          </div>
-
-          {!isGrid && (
-          <button
-            type="button"
-            className="btn-secondary"
-            aria-expanded={showStyleBox}
-            onClick={() => setShowStyleBox((v) => !v)}
-            disabled={computedSeries.length === 0}
-          >
-            {t.curveStyleBtn}
-          </button>
-          )}
-
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setShowNumbers((v) => !v)}
-            disabled={computedSeries.length === 0}
-          >
-            {showNumbers ? t.hideNumbers : t.showNumbers}
-          </button>
-
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={exportPng}
-            disabled={isGrid || computedSeries.length === 0 || years.length === 0}
-            title={isGrid ? t.pngLinesOnly : undefined}
-          >
-            PNG
-          </button>
-
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={exportExcel}
-            disabled={computedSeries.length === 0 || years.length === 0}
-          >
-            Excel (.xlsx)
-          </button>
-        </div>
-      </div>
-
-      {showStyleBox && !isGrid && computedSeries.length > 0 && (
-        <div className="curve-style-toolbox" role="region" aria-label={t.curveStyleBtn}>
-          <div className="slider-wrap">
-            <label htmlFor={strokeWidthSliderId}>
-              {t.curveThicknessLabel} <strong>{lineWidth.toFixed(1)} px</strong>
-            </label>
-            <input
-              id={strokeWidthSliderId}
-              type="range"
-              min={0.8}
-              max={6}
-              step={0.2}
-              value={lineWidth}
-              onChange={(e) => setLineWidth(Number(e.target.value))}
-            />
-          </div>
-
-          <div className="slider-wrap">
-            <label htmlFor={strokeAlphaSliderId}>
-              {t.curveAlphaLabel} <strong>{Math.round(lineAlpha * 100)} %</strong>
-            </label>
-            <input
-              id={strokeAlphaSliderId}
-              type="range"
-              min={0.15}
-              max={1}
-              step={0.05}
-              value={lineAlpha}
-              onChange={(e) => setLineAlpha(Number(e.target.value))}
-            />
-          </div>
-
-          <div className="checkbox-inline">
-            <input
-              id={`${strokeAlphaSliderId}-fill`}
-              type="checkbox"
-              checked={fillArea}
-              onChange={(e) => setFillArea(e.target.checked)}
-            />
-            <label htmlFor={`${strokeAlphaSliderId}-fill`}>{t.curveFillLabel}</label>
-          </div>
-
-          <button
-            type="button"
-            className="btn-tiny"
-            onClick={() => {
-              setLineWidth(2.4);
-              setLineAlpha(0.92);
-              setFillArea(false);
-            }}
-          >
-            {t.curveResetBtn}
-          </button>
         </div>
       )}
 
