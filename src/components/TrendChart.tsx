@@ -195,12 +195,15 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     setDragStartIdx(null);
   }, [years]);
 
+  // Everything is computed over the corpus' whole period and only then cut to the zoomed
+  // years: zoom changes what is shown, never the numbers (smoothing at the zoom edges,
+  // totals, cumulative sums and the centre of gravity all stay the same).
   const computedSeries = useMemo(() => {
     const base = seriesList.map((item) => {
       const byYear = new Map<number, YearCountRow>();
       item.rows.forEach((r) => byYear.set(r.year, r));
 
-      const alignedRows = years.map(
+      const alignedRows = allYears.map(
         (y) =>
           byYear.get(y) ?? {
             year: y,
@@ -240,7 +243,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         const count = hi - lo + 1;
 
         if (cumulativeByYear) {
-          return cumulativeByYear.get(years[idx]) ?? 0;
+          return cumulativeByYear.get(allYears[idx]) ?? 0;
         }
         if (metric === 'perMillion' || metric === 'cohort') {
           return smoothedPerMillion[idx];
@@ -283,17 +286,26 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     });
 
     // Hvis Kohort er valgt, normaliser hvert år slik at kurvene summerer til 100 %
-    if (metric === 'cohort' && base.length > 0) {
-      return base.map((s) => ({
-        ...s,
-        values: s.values.map((v, idx) => {
-          const yearSum = base.reduce((acc, other) => acc + other.values[idx], 0);
-          return yearSum > 0 ? (v / yearSum) * 100 : 0;
-        }),
-      }));
-    }
+    const full =
+      metric === 'cohort' && base.length > 0
+        ? base.map((s) => ({
+            ...s,
+            values: s.values.map((v, idx) => {
+              const yearSum = base.reduce((acc, other) => acc + other.values[idx], 0);
+              return yearSum > 0 ? (v / yearSum) * 100 : 0;
+            }),
+          }))
+        : base;
 
-    return base;
+    // `years` is a contiguous run of `allYears`.
+    const offset = years.length > 0 ? Math.max(0, allYears.indexOf(years[0])) : 0;
+    return full.map((s) => ({
+      ...s,
+      fullRows: s.alignedRows,
+      fullValues: s.values,
+      alignedRows: s.alignedRows.slice(offset, offset + years.length),
+      values: s.values.slice(offset, offset + years.length),
+    }));
   }, [seriesList, years, allYears, metric, smoothing]);
 
   // Series hidden by clicking their name in the key or the cards below (keyed by query).
@@ -548,11 +560,13 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       // Centre of gravity in time: the value-weighted mean year over the years with books,
       // and the weighted standard deviation around it (how long the word "had its time").
       // A single noisy peak year moves it far less than it moves the argmax.
+      // Over the whole corpus period, so zooming does not move it.
+      const fullBase = visibleSeries[0].fullRows;
       let weight = 0;
       let moment = 0;
-      years.forEach((y, i) => {
-        if (baseRows[i].books === 0) return;
-        const w = Math.max(0, s.values[i] ?? 0);
+      allYears.forEach((y, i) => {
+        if (fullBase[i].books === 0) return;
+        const w = Math.max(0, s.fullValues[i] ?? 0);
         weight += w;
         moment += w * y;
       });
@@ -560,9 +574,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       let spread = 0;
       if (centre !== null) {
         let m2 = 0;
-        years.forEach((y, i) => {
-          if (baseRows[i].books === 0) return;
-          m2 += Math.max(0, s.values[i] ?? 0) * (y - centre) ** 2;
+        allYears.forEach((y, i) => {
+          if (fullBase[i].books === 0) return;
+          m2 += Math.max(0, s.fullValues[i] ?? 0) * (y - centre) ** 2;
         });
         spread = Math.sqrt(m2 / weight);
       }
@@ -580,7 +594,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         return { ...r, norm: r.cells.map((v) => (v === null ? null : Math.min(1, v / scale))) };
       }),
     };
-  }, [isGrid, view, years, visibleSeries, metric, rowSort, rowScale]);
+  }, [isGrid, view, years, allYears, visibleSeries, metric, rowSort, rowScale]);
 
   /**
    * x position of a (fractional) year. Lines run edge to edge; in the grid views each year
@@ -951,7 +965,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   return (
                     <g key={row.s.query}>
                       <text
-                        x={padLeft - 10}
+                        x={padLeft - 14}
                         y={y + rowH / 2 + 4}
                         textAnchor="end"
                         className="chart-axis-text trend-grid-label"
@@ -1021,18 +1035,45 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 grid.rows.map((row, ri) => {
                   if (row.centre === null) return null;
                   const cy = padTop + ri * rowH + rowH / 2;
+                  // The centre is fixed to the whole period; when zoomed past it, point to it.
+                  const lo = years[0] - 0.5;
+                  const hi = years[years.length - 1] + 0.5;
+                  const a0 = row.centre - row.spread;
+                  const b0 = row.centre + row.spread;
+                  const inside = row.centre >= lo && row.centre <= hi;
+                  const barVisible = b0 >= lo && a0 <= hi;
                   const cx = xOfYear(row.centre);
-                  const xa = xOfYear(row.centre - row.spread);
-                  const xb = xOfYear(row.centre + row.spread);
+                  const xa = xOfYear(a0);
+                  const xb = xOfYear(b0);
                   const tick = rowH / 2 - 3;
+                  const left = row.centre < lo;
+                  const ex = left ? padLeft : padLeft + plotW;
+                  const dir = left ? -1 : 1;
                   return (
                     <g key={`centre-${row.s.query}`} className="trend-centre-marker" pointerEvents="none">
-                      <line x1={xa} x2={xb} y1={cy} y2={cy} className="trend-centre-halo" />
-                      <line x1={cx} x2={cx} y1={cy - tick} y2={cy + tick} className="trend-centre-halo" />
-                      <line x1={xa} x2={xb} y1={cy} y2={cy} className="trend-centre-spread" />
-                      <line x1={xa} x2={xa} y1={cy - 3} y2={cy + 3} className="trend-centre-spread" />
-                      <line x1={xb} x2={xb} y1={cy - 3} y2={cy + 3} className="trend-centre-spread" />
-                      <line x1={cx} x2={cx} y1={cy - tick} y2={cy + tick} className="trend-centre-tick" />
+                      {barVisible && (
+                        <>
+                          <line x1={xa} x2={xb} y1={cy} y2={cy} className="trend-centre-halo" />
+                          <line x1={xa} x2={xb} y1={cy} y2={cy} className="trend-centre-spread" />
+                          {a0 >= lo && (
+                            <line x1={xa} x2={xa} y1={cy - 3} y2={cy + 3} className="trend-centre-spread" />
+                          )}
+                          {b0 <= hi && (
+                            <line x1={xb} x2={xb} y1={cy - 3} y2={cy + 3} className="trend-centre-spread" />
+                          )}
+                        </>
+                      )}
+                      {inside ? (
+                        <>
+                          <line x1={cx} x2={cx} y1={cy - tick} y2={cy + tick} className="trend-centre-halo" />
+                          <line x1={cx} x2={cx} y1={cy - tick} y2={cy + tick} className="trend-centre-tick" />
+                        </>
+                      ) : (
+                        <path
+                          className="trend-centre-arrow"
+                          d={`M${ex + dir * 7},${cy} L${ex - dir * 1},${cy - 6} L${ex - dir * 1},${cy + 6} Z`}
+                        />
+                      )}
                     </g>
                   );
                 })}

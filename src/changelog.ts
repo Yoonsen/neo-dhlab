@@ -18,11 +18,11 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-02.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-02.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
-    version: '2026-12-02.2',
+    version: '2026-12-02.3',
     date: '2026-12-02',
     title: {
       no: 'Varmekart og sirkler i Trender',
@@ -35,6 +35,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         'Skalaen kan gjelde hvert ord for seg, så sjeldne ord også syns, eller være felles for alle ord.',
         'Årene samles i kolonner på 1–10 år etter hvor lang perioden er. Skraverte felt betyr at korpuset ikke har bøker fra de årene. Zoom og målestokkene virker som for linjene.',
         '«Tyngdepunkt» merker året der hvert ords bruk balanserer, med en strek for spredningen i år. Kort strek tyder på et motesord, lang strek på et ord som har holdt seg. Et merke i et tomt felt avslører et ord med to topper. Tallene vises når du holder pekeren over grafen.',
+        'Zoom endrer bare hva du ser, ikke tallene. Tyngdepunkt, rekkefølge, glatting og summene under grafen regnes alltid over hele korpusets periode. Ligger tyngdepunktet utenfor utsnittet, viser en pil hvor det er. Vil du regne på en kortere periode, lag et korpus med de årene.',
       ],
       en: [
         'Trends has two new views next to lines: «Heatmap» and «Circles». Each word gets its own row, and the value is shown as colour strength or circle size. This makes it easier to compare many words at once.',
@@ -42,6 +43,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         'The scale can apply to each word on its own, so rare words also show, or be shared by all words.',
         'Years are grouped into columns of 1–10 years depending on the length of the period. Hatched cells mean the corpus has no books from those years. Zoom and the measures work as for lines.',
         '«Centre of gravity» marks the year where each word’s use balances, with a bar for the spread in years. A short bar suggests a fashion word, a long one a word that has lasted. A mark in an empty stretch reveals a word with two peaks. The figures show when you hover over the chart.',
+        'Zoom only changes what you see, not the numbers. Centre of gravity, row order, smoothing and the totals below the chart are always computed over the corpus’ whole period. When the centre lies outside the zoomed period, an arrow points to it. To compute over a shorter period, build a corpus with those years.',
       ],
     },
   },

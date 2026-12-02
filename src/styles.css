@@ -2378,3 +2378,9 @@ tbody th {
   stroke-width: 2.4;
   stroke-linecap: round;
 }
+.trend-centre-arrow {
+  fill: var(--text);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
