@@ -16,6 +16,12 @@ Webapplikasjon (Vite + React + TypeScript) for Nasjonalbibliotekets korpusmotor 
   4. **Korpusbygger:** Metadata-spørringer og fasetter via `POST /corpus` og `POST /corpus/facets`, innliming av `dhlabid`/`URN`, samt eksport/import av bærbar `corpusToken` (Roaring bitmap i base64).
 - **Søkelogg med målt svartid:** Viser rundtur-tid i millisekunder for hvert API-kall.
 
+## Lag din egen variant
+
+Vil du lage en egen app eller et skript mot det samme API-et, for eksempel med en LLM? Se
+[LAG_DIN_EGEN_VARIANT.md](LAG_DIN_EGEN_VARIANT.md). Der står API-et med fallgruvene, hvilke filer som er
+verdt å låne, og hvordan du tar med et korpus som token.
+
 ## Kjøring lokalt
 
 ```bash
