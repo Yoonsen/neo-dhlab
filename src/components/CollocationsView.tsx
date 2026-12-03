@@ -5,6 +5,7 @@ import {
   CollocationsDistResponse,
   fetchCollocationsDist,
   ParsedQuery,
+  isResponseCacheEnabled,
   resolveEffectiveCorpus,
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
@@ -162,7 +163,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
       perBook,
     });
 
-    const cached = COLLOCATION_CACHE.get(cacheKey);
+    const cached = isResponseCacheEnabled() ? COLLOCATION_CACHE.get(cacheKey) : undefined;
     if (cached) {
       setMainData(cached.mainData);
       setBeforeData(cached.beforeData);

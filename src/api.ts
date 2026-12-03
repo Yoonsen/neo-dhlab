@@ -1410,6 +1410,16 @@ export function formatFriendlyError(status: number, detail: string): string {
  * A hit is reported as clientMs = 0 (see formatClientMs) so timings stay honest.
  */
 const RESPONSE_CACHE = new Map<string, string>();
+let responseCacheEnabled = true;
+
+/** When off, cached answers are not read (fresh answers are still stored). */
+export function setResponseCacheEnabled(enabled: boolean): void {
+  responseCacheEnabled = enabled;
+}
+
+export function isResponseCacheEnabled(): boolean {
+  return responseCacheEnabled;
+}
 const RESPONSE_CACHE_MAX_CHARS = 20_000_000; // ~40 MB as UTF-16
 let responseCacheChars = 0;
 
@@ -1460,7 +1470,7 @@ async function timedPost<T>(
   const url = `${cleanBase}${path}`;
   const bodyJson = JSON.stringify(body);
   const key = responseCacheKey(url, bodyJson);
-  const hit = RESPONSE_CACHE.get(key);
+  const hit = responseCacheEnabled ? RESPONSE_CACHE.get(key) : undefined;
   if (hit !== undefined) {
     // Refresh LRU position; parse a fresh copy so callers may mutate it.
     RESPONSE_CACHE.delete(key);

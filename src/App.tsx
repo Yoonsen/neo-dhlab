@@ -15,6 +15,7 @@ import {
   ParsedQuery,
   parseMultiSearchQuery,
   resolveEffectiveCorpus,
+  setResponseCacheEnabled,
 } from './api';
 import {
   CURRENT_BUILD_ID,
@@ -36,6 +37,7 @@ const RECENT_STORAGE_KEY = 'neo_dhlab_recent_queries_v1';
 const SAVED_CORPORA_KEY = 'neo_dhlab_saved_corpora_v1';
 const THEME_VOLUME_KEY = 'neo_dhlab_theme_volume_v1';
 const UI_LANG_KEY = 'neo_dhlab_ui_lang_v1';
+const CACHE_ENABLED_KEY = 'neo_dhlab_cache_enabled_v1';
 const SEEN_CHANGELOG_KEY = 'neo_dhlab_seen_changelog_v1';
 
 type ThemeVolume = 'calm' | 'peach' | 'dark';
@@ -48,6 +50,14 @@ function loadThemeVolume(): ThemeVolume {
     // ignore storage errors
   }
   return 'calm';
+}
+
+function loadCacheEnabled(): boolean {
+  try {
+    return localStorage.getItem(CACHE_ENABLED_KEY) !== 'off';
+  } catch {
+    return true;
+  }
 }
 
 function loadUiLang(): UiLang {
@@ -118,6 +128,22 @@ export const App: React.FC = () => {
   const [themeVolume, setThemeVolume] = useState<ThemeVolume>(loadThemeVolume);
   const [uiLang, setUiLang] = useState<UiLang>(loadUiLang);
   const t = TRANSLATIONS[uiLang];
+  const [cacheEnabled, setCacheEnabled] = useState<boolean>(() => {
+    const on = loadCacheEnabled();
+    setResponseCacheEnabled(on);
+    return on;
+  });
+
+  const handleCacheToggle = () => {
+    const next = !cacheEnabled;
+    setCacheEnabled(next);
+    setResponseCacheEnabled(next);
+    try {
+      localStorage.setItem(CACHE_ENABLED_KEY, next ? 'on' : 'off');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const handleThemeChange = (next: ThemeVolume) => {
     setThemeVolume(next);
@@ -805,6 +831,16 @@ export const App: React.FC = () => {
                 ))}
               </select>
             </div>
+
+            <button
+              type="button"
+              className={`info-header-btn cache-toggle ${cacheEnabled ? '' : 'cache-off'}`}
+              onClick={handleCacheToggle}
+              aria-pressed={cacheEnabled}
+              title={t.cacheToggleHint}
+            >
+              {cacheEnabled ? t.cacheToggleOn : t.cacheToggleOff}
+            </button>
 
             <span
               className={`status-pill ${

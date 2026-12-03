@@ -181,6 +181,9 @@ export interface UiStrings {
   downloadTokenBtn: string;
   toggleSeriesHint: string;
   cachedMs: string;
+  cacheToggleOn: string;
+  cacheToggleOff: string;
+  cacheToggleHint: string;
   zoomDragHint: string;
   zoomResetHint: string;
   zoomShowing: string;
@@ -414,6 +417,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     downloadTokenBtn: 'Last ned token',
     toggleSeriesHint: 'Klikk for å skjule eller vise kurven',
     cachedMs: 'cache',
+    cacheToggleOn: 'Cache på',
+    cacheToggleOff: 'Cache av',
+    cacheToggleHint:
+      'Med cache på vises svar på søk du har gjort før i økten, med en gang. Slå den av for å hente alle svar på nytt fra serveren, for eksempel for å måle svartid.',
     zoomDragHint: 'Dra i grafen for å zoome inn på en periode.',
     zoomResetHint: 'Dra for å zoome mer, dobbeltklikk for hele perioden',
     zoomShowing: 'Viser',
@@ -654,6 +661,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     downloadTokenBtn: 'Download token',
     toggleSeriesHint: 'Click to hide or show the line',
     cachedMs: 'cached',
+    cacheToggleOn: 'Cache on',
+    cacheToggleOff: 'Cache off',
+    cacheToggleHint:
+      'With the cache on, answers to searches you have already run in this session appear at once. Turn it off to fetch every answer from the server again, for example to measure response times.',
     zoomDragHint: 'Drag across the chart to zoom in on a period.',
     zoomResetHint: 'Drag to zoom further, double-click for the full period',
     zoomShowing: 'Showing',
