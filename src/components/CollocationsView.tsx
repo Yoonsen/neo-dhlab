@@ -73,7 +73,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   const expectedCheckId = useId();
   const captionId = useId();
 
-  const [dirMode, setDirMode] = useState<DirectionMode>('both');
+  const [dirMode, setDirMode] = useState<DirectionMode>('split');
   const [collWindow, setCollWindow] = useState<number>(5);
   const [foldCase, setFoldCase] = useState<boolean>(true);
   const [hidePunct, setHidePunct] = useState<boolean>(true);
