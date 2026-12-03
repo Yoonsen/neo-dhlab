@@ -70,7 +70,8 @@ Det er her en agent oftest går seg vill:
   så søk med begge formene og vis navnene med `normalizeAuthorName`.
 - **Kollokasjoner med færre enn 5 treff har `dist`, `sd` og `z` lik `null`.** Det er bevisst
   (personvern og opphavsrett). Sorter slike rader nederst.
-- **Konkordanser er korte av hensyn til opphavsretten:** høyst 25 ord per linje og 200 linjer per kall.
+- **Konkordanser er korte av hensyn til opphavsretten:** høyst 25 ord per linje og 2 000 linjer per kall,
+  og høyst én linje per bok.
   Ikke prøv å sette sammen lengre tekst av flere utdrag.
 - **Svarene er deterministiske:** samme forespørsel gir samme svar. Det er trygt å cache dem,
   slik `timedPost` i [src/api.ts](src/api.ts) gjør.
