@@ -200,7 +200,7 @@ export interface UiStrings {
   rowScaleRow: string;
   rowScaleShared: string;
   noBooksLabel: string;
-  gridBinNote: (years: number) => string;
+  gridBinNote: (years: number, wanted: number) => string;
   showCentreLabel: string;
   metricLabel: string;
   moreOptionsBtn: string;
@@ -447,10 +447,12 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     showCentreHint:
       'Loddrett strek: året der ordets bruk balanserer. Vannrett strek: spredning (standardavvik) i år på hver side.',
     centreSummary: (year, spread) => `tyngdepunkt ${year} ± ${spread} år`,
-    gridBinNote: (years) =>
-      years === 1
-        ? 'Hver kolonne er ett år. Skravert = ingen bøker.'
-        : `Hver kolonne er ${years} år (snitt). Skravert = ingen bøker.`,
+    gridBinNote: (years, wanted) =>
+      (years === 1
+        ? 'Hver kolonne er ett år.'
+        : `Hver kolonne er ${years} år (snitt).`) +
+      (years > wanted ? ` Zoom inn for kolonner på ${wanted === 1 ? 'ett år' : `${wanted} år`}.` : '') +
+      ' Skravert = ingen bøker.',
     deleteCorpusBtn: 'Slett korpus',
     importedTokenLabel: 'Importert token',
     unknownUrnsNote: 'URN-er ikke i samlingen',
@@ -691,10 +693,12 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     showCentreHint:
       'Vertical tick: the year where the word’s use balances. Horizontal bar: spread (standard deviation) in years on each side.',
     centreSummary: (year, spread) => `centre ${year} ± ${spread} yrs`,
-    gridBinNote: (years) =>
-      years === 1
-        ? 'Each column is one year. Hatched = no books.'
-        : `Each column is ${years} years (mean). Hatched = no books.`,
+    gridBinNote: (years, wanted) =>
+      (years === 1
+        ? 'Each column is one year.'
+        : `Each column is ${years} years (mean).`) +
+      (years > wanted ? ` Zoom in for ${wanted === 1 ? 'one-year' : `${wanted}-year`} columns.` : '') +
+      ' Hatched = no books.',
     deleteCorpusBtn: 'Delete corpus',
     importedTokenLabel: 'Imported token',
     unknownUrnsNote: 'URNs not in the collection',

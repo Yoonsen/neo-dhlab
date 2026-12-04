@@ -233,7 +233,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           }
       );
 
-      const half = smoothing <= 1 ? 0 : Math.floor(smoothing / 2);
+      // In the grid views each column is the smoothing period itself (a mean over its years),
+      // so the yearly values are left unsmoothed there.
+      const smoothWindow = isGrid ? 1 : smoothing;
+      const half = smoothWindow <= 1 ? 0 : Math.floor(smoothWindow / 2);
 
       // Cumulative: running sum of hits from the corpus' first year, independent of zoom.
       let cumulativeByYear: Map<number, number> | null = null;
@@ -324,7 +327,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       alignedRows: s.alignedRows.slice(offset, offset + years.length),
       values: s.values.slice(offset, offset + years.length),
     }));
-  }, [seriesList, years, allYears, metric, smoothing]);
+  }, [seriesList, years, allYears, metric, smoothing, isGrid]);
 
   // Series hidden by clicking their name in the key or the cards below (keyed by query).
   const [hiddenQueries, setHiddenQueries] = useState<ReadonlySet<string>>(new Set());
@@ -681,7 +684,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const grid = useMemo(() => {
     if (!isGrid || years.length === 0 || visibleSeries.length === 0) return null;
     const span = years[years.length - 1] - years[0] + 1;
-    const binSize = pickBinSize(span, view === 'circles' ? 60 : 140);
+    // Columns follow the smoothing; when that gives too many to draw, fall back to wider ones.
+    const maxCols = view === 'circles' ? 120 : 280;
+    const wanted = Math.max(1, smoothing);
+    const binSize = span / wanted <= maxCols ? wanted : Math.max(wanted, pickBinSize(span, maxCols));
     const start = Math.floor(years[0] / binSize) * binSize;
     // Every bin across the period, also those whose years have no rows at all (no books).
     const bins: { from: number; to: number; idxs: number[] }[] = [];
@@ -733,6 +739,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     else if (rowSort === 'total') order.sort((a, b) => b.s.totalHits - a.s.totalHits);
     return {
       binSize,
+      wanted,
       bins,
       rows: order.map((r) => {
         const scale = rowScale === 'shared' ? sharedMax : Math.max(0.0001, r.max);
@@ -1130,8 +1137,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                             />
                           );
                         }
-                        // Circle area follows the value.
-                        const maxR = Math.min(rowH / 2 - 1, (x1 - x0) * 0.75);
+                        // Circle area follows the value; big ones may overlap their neighbours a little.
+                        const maxR = Math.min(rowH / 2 - 1, (x1 - x0) * 1.25);
                         return (
                           <circle
                             key={b.from}
@@ -1428,7 +1435,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 </div>
               ) : (
                 <span>
-                  {grid && <>{t.gridBinNote(grid.binSize)} </>}
+                  {grid && <>{t.gridBinNote(grid.binSize, grid.wanted)} </>}
                   {metric === 'concentration'
                     ? t.hoverHintIntensity
                     : metric === 'docShare'
