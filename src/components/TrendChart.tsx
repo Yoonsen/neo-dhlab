@@ -23,11 +23,12 @@ type MetricType =
   | 'perMillion'
   | 'cohort'
   | 'concentration'
+  | 'clumping'
   | 'docShare'
   | 'total'
   | 'cumulative';
 
-const METRICS: readonly MetricType[] = ['perMillion', 'cohort', 'concentration', 'docShare', 'total', 'cumulative'];
+const METRICS: readonly MetricType[] = ['perMillion', 'cohort', 'concentration', 'clumping', 'docShare', 'total', 'cumulative'];
 
 /** Lines over time, or one row per word with the value as colour strength or circle size. */
 type ViewType = 'lines' | 'heatmap' | 'circles';
@@ -286,6 +287,20 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             sum += r.books > 0 ? (r.docs / r.books) * 100 : 0;
           }
           return sum / count;
+        }
+        if (metric === 'clumping') {
+          // Books the word would reach if its hits fell at random (Poisson, mean total/books
+          // per book), divided by the books it does reach. 1 = spread as by chance; above 1 =
+          // the word comes back in the books it is in, and so reaches fewer of them.
+          let expectedDocs = 0;
+          let observedDocs = 0;
+          for (let i = lo; i <= hi; i++) {
+            const r = alignedRows[i];
+            if (r.books <= 0 || r.docs <= 0) continue;
+            expectedDocs += r.books * -Math.expm1(-r.total / r.books);
+            observedDocs += r.docs;
+          }
+          return observedDocs > 0 ? expectedDocs / observedDocs : 0;
         }
         // concentration: total / docs (gjennomsnittlig antall treff per bok med treff)
         let sumDocs = 0;
@@ -790,6 +805,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     if (metric === 'total' || metric === 'cumulative') return Math.round(v).toLocaleString('nb-NO');
     if (metric === 'docShare' || metric === 'cohort') return `${v.toFixed(1)} %`;
     if (metric === 'concentration') return `${v.toFixed(2)} treff/bok`;
+    if (metric === 'clumping') return `${v.toFixed(2)}×`;
     return v.toLocaleString('nb-NO', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
@@ -840,6 +856,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             <option value="cohort">{t.metricCohort}</option>
             <option value="docShare">{t.metricCoverage}</option>
             <option value="concentration">{t.metricIntensity}</option>
+            <option value="clumping">{t.metricClumping}</option>
             <option value="total">{t.metricTotal}</option>
             <option value="cumulative">{t.metricCumulative}</option>
           </select>
@@ -1460,6 +1477,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   {grid && <>{t.gridBinNote(grid.binSize, grid.wanted)} </>}
                   {metric === 'concentration'
                     ? t.hoverHintIntensity
+                    : metric === 'clumping'
+                    ? t.hoverHintClumping
                     : metric === 'docShare'
                     ? t.hoverHintCoverage
                     : metric === 'cohort'

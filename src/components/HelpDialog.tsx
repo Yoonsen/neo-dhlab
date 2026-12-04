@@ -309,6 +309,10 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
             <li>
               <strong>{t.metricIntensity}:</strong> <code>total / docs</code>
             </li>
+            <li>
+              <strong>{t.metricClumping}:</strong>{' '}
+              <code>books · (1 − e^(−total / books)) / docs</code>
+            </li>
           </ul>
         </section>
 

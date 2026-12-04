@@ -65,6 +65,7 @@ export interface UiStrings {
   metricCohort: string;
   metricCoverage: string;
   metricIntensity: string;
+  metricClumping: string;
   metricTotal: string;
   metricCumulative: string;
   smoothingLabel: string;
@@ -80,6 +81,7 @@ export interface UiStrings {
   hoverHintCohort: string;
   hoverHintCoverage: string;
   hoverHintIntensity: string;
+  hoverHintClumping: string;
   hoverHintCumulative: string;
   noTrendData: string;
   curveStyleBtn: string;
@@ -289,6 +291,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     metricCohort: 'Kohort (%)',
     metricCoverage: 'Dekning (andel bøker %)',
     metricIntensity: 'Intensitet (treff/bok)',
+    metricClumping: 'Klumping (× tilfeldig)',
     metricTotal: 'Absolutt antall',
     metricCumulative: 'Kumulativ',
     smoothingLabel: 'Glatting',
@@ -307,6 +310,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       'Dekning (bøker med treff / bøker i korpuset): prosentandel av bøkene hvert år som inneholder uttrykket.',
     hoverHintIntensity:
       'Intensitet (treff / bøker med treff): gjennomsnittlig antall forekomster per bok der uttrykket forekommer.',
+    hoverHintClumping:
+      'Klumping: hvor mange bøker ordet ville stått i om treffene falt tilfeldig, delt på hvor mange det faktisk står i. 1 = spredt som tilfeldig; høyere = ordet kommer igjen i de samme bøkene. Gir mest mening for enkeltord.',
     hoverHintCumulative:
       'Kumulativ: summen av treff fra korpusets første år til og med året. Zoom viser bare et utsnitt og endrer ikke summen.',
     noTrendData: 'Ingen årsdata funnet for dette søket/korpuset.',
@@ -535,6 +540,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     metricCohort: 'Cohort (%)',
     metricCoverage: 'Coverage (% books)',
     metricIntensity: 'Intensity (hits/book)',
+    metricClumping: 'Clumping (× random)',
     metricTotal: 'Absolute count',
     metricCumulative: 'Cumulative',
     smoothingLabel: 'Smoothing',
@@ -553,6 +559,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       'Coverage (docs / books): percentage of books each year containing the expression.',
     hoverHintIntensity:
       'Intensity (hits / docs): average occurrences per book among books containing the expression.',
+    hoverHintClumping:
+      'Clumping: the number of books the word would appear in if its hits fell at random, divided by the number it actually appears in. 1 = spread as by chance; higher = the word comes back in the same books. Most meaningful for single words.',
     hoverHintCumulative:
       'Cumulative: total hits from the corpus\' first year up to and including each year. Zooming only crops the view and does not change the sum.',
     noTrendData: 'No yearly data found for this query/corpus.',
