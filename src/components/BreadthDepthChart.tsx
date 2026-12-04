@@ -1,0 +1,246 @@
+import React, { useMemo } from 'react';
+import { YearCountRow } from '../api';
+import { UiStrings } from '../i18n';
+
+/** Smallest round number of years per column that keeps the columns at or under maxCols. */
+export function pickBinSize(span: number, maxCols: number): number {
+  for (const b of [1, 2, 5, 10, 20, 25, 50, 100]) {
+    if (span / b <= maxCols) return b;
+  }
+  return 100;
+}
+
+export interface BreadthDepthSeries {
+  query: string;
+  color: string;
+  /** One row per year in `years`. */
+  rows: YearCountRow[];
+}
+
+interface Props {
+  t: UiStrings;
+  series: BreadthDepthSeries[];
+  years: number[];
+  svgRef: React.RefObject<SVGSVGElement>;
+}
+
+interface Point {
+  from: number;
+  to: number;
+  coverage: number; // share of books with a hit, 0..1
+  intensity: number; // hits per book with a hit, >= 1
+  ppm: number;
+}
+
+const WIDTH = 920;
+const HEIGHT = 520;
+const PAD = { left: 64, right: 24, top: 16, bottom: 46 };
+const PLOT_W = WIDTH - PAD.left - PAD.right;
+const PLOT_H = HEIGHT - PAD.top - PAD.bottom;
+const MAX_POINTS = 24;
+/** Points resting on fewer books than this are left out: a handful of books gives noise. */
+export const MIN_DOCS = 10;
+
+/** Round values (1, 2, 5 × 10^k) inside [lo, hi]. */
+function logTicks(lo: number, hi: number): number[] {
+  const out: number[] = [];
+  for (let k = Math.floor(Math.log10(lo)) - 1; k <= Math.ceil(Math.log10(hi)) + 1; k++) {
+    for (const m of [1, 2, 5]) {
+      const v = m * 10 ** k;
+      if (v >= lo * 0.999 && v <= hi * 1.001) out.push(v);
+    }
+  }
+  return out;
+}
+
+const fmt = (v: number) =>
+  v >= 10 ? v.toLocaleString('nb-NO', { maximumFractionDigits: 0 })
+  : v >= 1 ? v.toLocaleString('nb-NO', { maximumFractionDigits: 1 })
+  : v.toLocaleString('nb-NO', { maximumSignificantDigits: 2 });
+
+/**
+ * Frequency splits exactly into breadth and depth: hits per book in the corpus (λ) =
+ * coverage × intensity. Each word is drawn as a path through time with coverage across
+ * and intensity up, both on log scales, so equal λ falls on diagonals. The dashed curve is
+ * where a word spread at random (Poisson) would lie; the height above it is clumping.
+ */
+export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef }) => {
+  const binSize = years.length > 0 ? pickBinSize(years[years.length - 1] - years[0] + 1, MAX_POINTS) : 10;
+
+  const paths = useMemo(() => {
+    if (years.length === 0) return [];
+    const start = Math.floor(years[0] / binSize) * binSize;
+    return series.map((s) => {
+      const bins = new Map<number, { total: number; docs: number; books: number; tokens: number }>();
+      years.forEach((y, i) => {
+        const r = s.rows[i];
+        if (!r) return;
+        const key = start + Math.floor((y - start) / binSize) * binSize;
+        const b = bins.get(key) ?? { total: 0, docs: 0, books: 0, tokens: 0 };
+        b.total += r.total;
+        b.docs += r.docs;
+        b.books += r.books;
+        b.tokens += r.tokens;
+        bins.set(key, b);
+      });
+      const points: Point[] = [...bins.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .filter(([, b]) => b.docs >= MIN_DOCS && b.books > 0)
+        .map(([from, b]) => ({
+          from: Math.max(from, years[0]),
+          to: Math.min(from + binSize - 1, years[years.length - 1]),
+          coverage: b.docs / b.books,
+          intensity: b.total / b.docs,
+          ppm: b.tokens > 0 ? (b.total / b.tokens) * 1e6 : 0,
+        }));
+      return { s, points };
+    });
+  }, [series, years, binSize]);
+
+  const all = paths.flatMap((p) => p.points);
+  const xMin = Math.max(1e-6, Math.min(...all.map((p) => p.coverage), 1) / 1.6);
+  const xMax = Math.min(1, Math.max(...all.map((p) => p.coverage), xMin * 10) * 1.6);
+  const yMin = 1;
+  const yMax = Math.max(2, ...all.map((p) => p.intensity)) * 1.4;
+
+  const lx0 = Math.log10(xMin);
+  const lx1 = Math.log10(xMax);
+  const ly0 = Math.log10(yMin);
+  const ly1 = Math.log10(yMax);
+  const xOf = (c: number) => PAD.left + ((Math.log10(c) - lx0) / (lx1 - lx0)) * PLOT_W;
+  const yOf = (i: number) => PAD.top + PLOT_H - ((Math.log10(i) - ly0) / (ly1 - ly0)) * PLOT_H;
+
+  const xTicks = logTicks(xMin, xMax);
+  const yTicks = logTicks(yMin, yMax);
+
+  // Diagonals of equal λ (hits per book in the corpus): intensity = λ / coverage.
+  const lambdas = logTicks(xMin * yMin, xMax * yMax).filter((l) => {
+    const m = Math.log10(l);
+    return m === Math.round(m);
+  });
+
+  // Random spread: coverage = 1 − e^(−λ), intensity = λ / (1 − e^(−λ)).
+  const poisson: string[] = [];
+  for (let k = 0; k <= 200; k++) {
+    const lam = 10 ** (Math.log10(xMin) - 0.5 + (k / 200) * (Math.log10(50) - Math.log10(xMin) + 0.5));
+    const cov = -Math.expm1(-lam);
+    const inten = lam / cov;
+    if (cov < xMin || cov > xMax || inten > yMax) continue;
+    poisson.push(`${xOf(cov).toFixed(1)},${yOf(inten).toFixed(1)}`);
+  }
+
+  const clip = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+  return (
+    <svg
+      ref={svgRef}
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      className="trend-svg"
+      style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
+      role="img"
+      aria-label={`${t.viewBreadth}: ${series.map((s) => s.query).join(', ')}`}
+    >
+      {xTicks.map((v) => (
+        <g key={`x${v}`}>
+          <line x1={xOf(v)} x2={xOf(v)} y1={PAD.top} y2={PAD.top + PLOT_H} stroke="var(--border-subtle)" />
+          <text x={xOf(v)} y={PAD.top + PLOT_H + 16} textAnchor="middle" className="chart-axis-text">
+            {fmt(v * 100)} %
+          </text>
+        </g>
+      ))}
+      {yTicks.map((v) => (
+        <g key={`y${v}`}>
+          <line x1={PAD.left} x2={PAD.left + PLOT_W} y1={yOf(v)} y2={yOf(v)} stroke="var(--border-subtle)" />
+          <text x={PAD.left - 8} y={yOf(v) + 4} textAnchor="end" className="chart-axis-text">
+            {fmt(v)}
+          </text>
+        </g>
+      ))}
+
+      {lambdas.map((l) => {
+        // Clip the diagonal intensity = l / coverage to the plot box.
+        const c0 = clip(l / yMax, xMin, xMax);
+        const c1 = clip(l / yMin, xMin, xMax);
+        if (c1 <= c0) return null;
+        const labelC = Math.sqrt(c0 * c1);
+        return (
+          <g key={`l${l}`}>
+            <line
+              x1={xOf(c0)} y1={yOf(l / c0)} x2={xOf(c1)} y2={yOf(l / c1)}
+              stroke="var(--text-muted)" strokeOpacity={0.35} strokeDasharray="2 4"
+            />
+            <text x={xOf(labelC) + 4} y={yOf(l / labelC) - 4} className="chart-axis-text" fillOpacity={0.8}>
+              {t.breadthIsoLabel(fmt(l))}
+            </text>
+          </g>
+        );
+      })}
+
+      {poisson.length > 1 && (
+        <g>
+          <polyline
+            points={poisson.join(' ')}
+            fill="none" stroke="var(--text-muted)" strokeWidth={1.4} strokeDasharray="6 4"
+          />
+          <text x={PAD.left + 6} y={yOf(1) - 6} className="chart-axis-text">
+            {t.breadthRandomLabel}
+          </text>
+        </g>
+      )}
+
+      {paths.map(({ s, points }) => {
+        if (points.length === 0) return null;
+        const last = points[points.length - 1];
+        return (
+          <g key={s.query}>
+            <polyline
+              points={points.map((p) => `${xOf(p.coverage).toFixed(1)},${yOf(p.intensity).toFixed(1)}`).join(' ')}
+              fill="none" stroke={s.color} strokeWidth={2} strokeOpacity={0.75} strokeLinejoin="round"
+            />
+            {points.map((p, i) => (
+              <g key={p.from}>
+                <circle
+                  cx={xOf(p.coverage)} cy={yOf(p.intensity)}
+                  r={i === points.length - 1 ? 5.5 : 3.5}
+                  fill={i === 0 ? 'var(--surface)' : s.color}
+                  stroke={s.color} strokeWidth={1.5}
+                >
+                  <title>
+                    {`${s.query}, ${p.from === p.to ? p.from : `${p.from}–${p.to}`}: ${t.breadthPointTitle(
+                      fmt(p.coverage * 100), fmt(p.intensity), fmt(p.ppm), fmt(p.coverage * p.intensity),
+                    )}`}
+                  </title>
+                </circle>
+                <text
+                  x={xOf(p.coverage) + 6} y={yOf(p.intensity) + 12}
+                  className="chart-axis-text" style={{ fontSize: 9 }}
+                >
+                  {p.from}
+                </text>
+              </g>
+            ))}
+            <text
+              x={xOf(last.coverage) + 9} y={yOf(last.intensity) - 6}
+              style={{ fill: s.color, fontSize: 12, fontWeight: 600 }}
+            >
+              {s.query}
+            </text>
+          </g>
+        );
+      })}
+
+      <text x={PAD.left + PLOT_W} y={HEIGHT - 6} textAnchor="end" className="chart-axis-text">
+        {t.breadthXLabel}
+      </text>
+      <text
+        x={14} y={PAD.top + PLOT_H / 2} textAnchor="middle" className="chart-axis-text"
+        transform={`rotate(-90 14 ${PAD.top + PLOT_H / 2})`}
+      >
+        {t.breadthYLabel}
+      </text>
+    </svg>
+  );
+};
+
+export const breadthBinSize = (years: number[]) =>
+  years.length > 0 ? pickBinSize(years[years.length - 1] - years[0] + 1, MAX_POINTS) : 10;

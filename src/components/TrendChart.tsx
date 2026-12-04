@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatClientMs, YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
+import { BreadthDepthChart, breadthBinSize, MIN_DOCS, pickBinSize } from './BreadthDepthChart';
 
 export interface TrendSeriesItem {
   query: string;
@@ -31,19 +32,12 @@ type MetricType =
 const METRICS: readonly MetricType[] = ['perMillion', 'cohort', 'concentration', 'clumping', 'docShare', 'total', 'cumulative'];
 
 /** Lines over time, or one row per word with the value as colour strength or circle size. */
-type ViewType = 'lines' | 'heatmap' | 'circles';
-const VIEWS: readonly ViewType[] = ['lines', 'heatmap', 'circles'];
+type ViewType = 'lines' | 'heatmap' | 'circles' | 'breadth';
+const VIEWS: readonly ViewType[] = ['lines', 'heatmap', 'circles', 'breadth'];
 type RowSort = 'input' | 'peak' | 'total';
 const ROW_SORTS: readonly RowSort[] = ['input', 'peak', 'total'];
 type RowScale = 'row' | 'shared';
 
-/** Years per column: the smallest "nice" bin giving at most `maxCols` columns. */
-function pickBinSize(span: number, maxCols: number): number {
-  for (const b of [1, 2, 5, 10, 20, 25, 50, 100]) {
-    if (span / b <= maxCols) return b;
-  }
-  return 100;
-}
 
 /** Chart look the user chose last time (metric, smoothing, line style), kept per browser. */
 const TREND_STYLE_KEY = 'neo_dhlab_trend_style_v1';
@@ -152,7 +146,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [rowScale, setRowScale] = useState<RowScale>(initialStyle.rowScale);
   const [showCentre, setShowCentre] = useState<boolean>(initialStyle.showCentre);
   const [circleSize, setCircleSize] = useState<number>(initialStyle.circleSize);
-  const isGrid = view !== 'lines';
+  const isGrid = view === 'heatmap' || view === 'circles';
+  // Breadth and depth: its own chart, drawn from the raw year counts (no measure, no smoothing).
+  const isBreadth = view === 'breadth';
 
   useEffect(() => {
     try {
@@ -568,7 +564,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       .map((s) => s.query.replace(/[^\wæøåÆØÅ-]+/g, '_'))
       .join('_')
       .slice(0, 60) || 'dhlab';
-    const prefix = view === 'heatmap' ? 'varmekart' : view === 'circles' ? 'sirkler' : 'trend';
+    const prefix =
+      view === 'heatmap' ? 'varmekart' : view === 'circles' ? 'sirkler' : view === 'breadth' ? 'bredde_dybde' : 'trend';
     return `${prefix}_${safeName}`;
   };
 
@@ -616,7 +613,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     while (clone.firstChild) body.appendChild(clone.firstChild);
     let keyH = 0;
     const key = document.createElementNS(SVG_NS, 'g');
-    if (!isGrid) {
+    if (view === 'lines') {
       let kx = padLeft;
       let ky = 22;
       for (const s of visibleSeries) {
@@ -840,7 +837,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               aria-pressed={view === v}
               onClick={() => setView(v)}
             >
-              {v === 'lines' ? t.viewLines : v === 'heatmap' ? t.viewHeatmap : t.viewCircles}
+              {v === 'lines' ? t.viewLines : v === 'heatmap' ? t.viewHeatmap : v === 'circles' ? t.viewCircles : t.viewBreadth}
             </button>
           ))}
         </div>
@@ -850,6 +847,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           <select
             id={metricGroupName}
             value={metric}
+            disabled={isBreadth}
             onChange={(e) => setMetric(e.target.value as MetricType)}
           >
             <option value="perMillion">{t.metricPpm}</option>
@@ -867,7 +865,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           <select
             id={smoothSelectId}
             value={smoothing}
-            disabled={metric === 'cumulative'}
+            disabled={metric === 'cumulative' || isBreadth}
             onChange={(e) => setSmoothing(Number(e.target.value))}
           >
             <option value={1}>{t.smooth1}</option>
@@ -882,7 +880,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           className="btn-secondary"
           aria-expanded={showStyleBox}
           onClick={() => setShowStyleBox((v) => !v)}
-          disabled={computedSeries.length === 0}
+          disabled={computedSeries.length === 0 || isBreadth}
         >
           ⚙ {t.moreOptionsBtn}
         </button>
@@ -905,7 +903,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 role="menuitem"
                 onClick={() => {
                   setShowDownloadMenu(false);
-                  if (isGrid) exportGridPng();
+                  if (view !== 'lines') exportGridPng();
                   else exportPng();
                 }}
               >
@@ -947,7 +945,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         </div>
       </div>
 
-      {showStyleBox && computedSeries.length > 0 && (
+      {showStyleBox && !isBreadth && computedSeries.length > 0 && (
         <div className="curve-style-toolbox" role="region" aria-label={t.moreOptionsBtn}>
           {isGrid ? (
             <>
@@ -1102,6 +1100,14 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               ))}
             </div>
 
+            {isBreadth ? (
+              <BreadthDepthChart
+                t={t}
+                series={visibleSeries.map((s) => ({ query: s.query, color: s.color, rows: s.alignedRows }))}
+                years={years}
+                svgRef={svgRef}
+              />
+            ) : (
             <svg
               ref={svgRef}
               viewBox={`0 0 ${width} ${height}`}
@@ -1421,9 +1427,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 <title>{zoom ? t.zoomResetHint : t.zoomDragHint}</title>
               </rect>
             </svg>
+            )}
 
             <figcaption className="chart-caption">
-              {grid && hoverIndex !== null ? (
+              {isBreadth ? (
+                <span>{t.breadthNote(breadthBinSize(years), MIN_DOCS)}</span>
+              ) : grid && hoverIndex !== null ? (
                 (() => {
                   const bi = grid.bins.findIndex((bin) => bin.idxs.includes(hoverIndex));
                   const b = grid.bins[bi];
@@ -1499,7 +1508,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     ⟲ {t.zoomResetBtn(dataBounds.min, dataBounds.max)}
                   </button>
                 </>
-              ) : (
+              ) : isBreadth ? null : (
                 <span className="muted">{t.zoomDragHint}</span>
               )}
             </div>

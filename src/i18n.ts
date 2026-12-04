@@ -194,6 +194,13 @@ export interface UiStrings {
   viewLines: string;
   viewHeatmap: string;
   viewCircles: string;
+  viewBreadth: string;
+  breadthXLabel: string;
+  breadthYLabel: string;
+  breadthRandomLabel: string;
+  breadthIsoLabel: (lambda: string) => string;
+  breadthPointTitle: (coverage: string, intensity: string, ppm: string, lambda: string) => string;
+  breadthNote: (years: number, minDocs: number) => string;
   rowSortLabel: string;
   rowSortInput: string;
   rowSortPeak: string;
@@ -435,6 +442,19 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     viewLines: 'Linjer',
     viewHeatmap: 'Varmekart',
     viewCircles: 'Sirkler',
+    viewBreadth: 'Bredde og dybde',
+    breadthXLabel: 'Dekning: andel bøker med treff (log) →',
+    breadthYLabel: 'Intensitet: treff per bok med treff (log) →',
+    breadthRandomLabel: 'tilfeldig spredning',
+    breadthIsoLabel: (lambda) => `${lambda} treff/bok`,
+    breadthPointTitle: (coverage, intensity, ppm, lambda) =>
+      `dekning ${coverage} %, intensitet ${intensity} treff/bok, ${ppm} per million ord, ${lambda} treff per bok i korpuset`,
+    breadthNote: (years, minDocs) =>
+      `Hvert punkt er ${years === 1 ? 'ett år' : `${years} år`} (bare perioder med minst ${minDocs} bøker med treff); åpen ring = første, stor prikk = siste. ` +
+      'Bortover: ordet når flere bøker. Oppover: det brukes mer i bøkene der det står. ' +
+      'Skrå linjer: like mange treff per bok i korpuset (frekvens justert for boklengde). ' +
+      'Stiplet kurve: tilfeldig spredning; jo høyere over den, desto mer klumper ordet seg. ' +
+      'Hold pekeren over et punkt for tall.',
     rowSortLabel: 'Rekkefølge',
     rowSortInput: 'Som skrevet',
     rowSortPeak: 'Etter tyngdepunkt i tid',
@@ -685,6 +705,19 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     viewLines: 'Lines',
     viewHeatmap: 'Heatmap',
     viewCircles: 'Circles',
+    viewBreadth: 'Breadth and depth',
+    breadthXLabel: 'Coverage: share of books with a hit (log) →',
+    breadthYLabel: 'Intensity: hits per book with a hit (log) →',
+    breadthRandomLabel: 'random spread',
+    breadthIsoLabel: (lambda) => `${lambda} hits/book`,
+    breadthPointTitle: (coverage, intensity, ppm, lambda) =>
+      `coverage ${coverage} %, intensity ${intensity} hits/book, ${ppm} per million words, ${lambda} hits per book in the corpus`,
+    breadthNote: (years, minDocs) =>
+      `Each point is ${years === 1 ? 'one year' : `${years} years`} (only periods with at least ${minDocs} books with a hit); open ring = first, large dot = last. ` +
+      'Across: the word reaches more books. Up: it is used more in the books it is in. ' +
+      'Diagonals: equal hits per book in the corpus (frequency adjusted for book length). ' +
+      'Dashed curve: random spread; the higher above it, the more the word clumps. ' +
+      'Hover over a point for numbers.',
     rowSortLabel: 'Order',
     rowSortInput: 'As entered',
     rowSortPeak: 'By centre of gravity in time',
