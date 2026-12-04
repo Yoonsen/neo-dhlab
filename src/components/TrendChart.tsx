@@ -124,6 +124,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [showStyleBox, setShowStyleBox] = useState<boolean>(false);
   const [showDownloadMenu, setShowDownloadMenu] = useState<boolean>(false);
   const downloadMenuRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   useEffect(() => {
     if (!showDownloadMenu) return;
     const onPointer = (e: PointerEvent) => {
@@ -538,6 +539,133 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     }, 'image/png');
   };
 
+  /** File name stem shared by the image exports. */
+  const exportStem = () => {
+    const safeName = visibleSeries
+      .map((s) => s.query.replace(/[^\wæøåÆØÅ-]+/g, '_'))
+      .join('_')
+      .slice(0, 60) || 'dhlab';
+    const prefix = view === 'heatmap' ? 'varmekart' : view === 'circles' ? 'sirkler' : 'trend';
+    return `${prefix}_${safeName}`;
+  };
+
+  const downloadBlob = (blob: Blob, name: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  /**
+   * A standalone copy of the chart as shown: computed styles are inlined so CSS variables
+   * and classes survive outside the page, with a background, and for lines a colour key
+   * on top (the grid views name their rows themselves).
+   */
+  const buildStandaloneSvg = () => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const w = svg.viewBox.baseVal.width;
+    const chartH = svg.viewBox.baseVal.height;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    const props = [
+      'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray',
+      'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight',
+      'text-anchor',
+    ];
+    const src = [svg, ...Array.from(svg.querySelectorAll('*'))];
+    const dst = [clone, ...Array.from(clone.querySelectorAll('*'))];
+    src.forEach((el, i) => {
+      const cs = getComputedStyle(el);
+      const target = dst[i] as SVGElement;
+      target.removeAttribute('class');
+      target.setAttribute('style', props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';'));
+    });
+    const rootStyle = getComputedStyle(document.documentElement);
+    const bg = rootStyle.getPropertyValue('--surface').trim() || '#ffffff';
+    const textMain = rootStyle.getPropertyValue('--text').trim() || '#1e1c1a';
+    const fontFamily = getComputedStyle(svg).getPropertyValue('font-family') || 'system-ui, sans-serif';
+
+    // Move the chart into a group so a key can sit above it.
+    const body = document.createElementNS(SVG_NS, 'g');
+    while (clone.firstChild) body.appendChild(clone.firstChild);
+    let keyH = 0;
+    const key = document.createElementNS(SVG_NS, 'g');
+    if (!isGrid) {
+      let kx = padLeft;
+      let ky = 22;
+      for (const s of visibleSeries) {
+        const label = `${s.query} (${s.totalHits.toLocaleString('nb-NO')} treff · ${s.totalDocs.toLocaleString('nb-NO')} bøker)`;
+        const textW = label.length * 6.6 + 28;
+        if (kx + textW > w - padRight && kx > padLeft) {
+          kx = padLeft;
+          ky += 22;
+        }
+        const dot = document.createElementNS(SVG_NS, 'circle');
+        dot.setAttribute('cx', String(kx + 5));
+        dot.setAttribute('cy', String(ky - 4));
+        dot.setAttribute('r', '5');
+        dot.setAttribute('fill', s.color);
+        const text = document.createElementNS(SVG_NS, 'text');
+        text.setAttribute('x', String(kx + 15));
+        text.setAttribute('y', String(ky));
+        text.setAttribute('style', `fill:${textMain};font-family:${fontFamily};font-size:12px;font-weight:600`);
+        text.textContent = label;
+        key.append(dot, text);
+        kx += textW;
+      }
+      keyH = ky + 14;
+      body.setAttribute('transform', `translate(0 ${keyH})`);
+    }
+    const h = chartH + keyH;
+    const bgRect = document.createElementNS(SVG_NS, 'rect');
+    bgRect.setAttribute('width', String(w));
+    bgRect.setAttribute('height', String(h));
+    bgRect.setAttribute('fill', bg);
+    clone.append(bgRect, key, body);
+    clone.setAttribute('xmlns', SVG_NS);
+    clone.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    clone.setAttribute('width', String(w));
+    clone.setAttribute('height', String(h));
+    clone.removeAttribute('style');
+    return { clone, w, h };
+  };
+
+  const exportSvg = () => {
+    const built = buildStandaloneSvg();
+    if (!built) return;
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(built.clone);
+    downloadBlob(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }), `${exportStem()}.svg`);
+  };
+
+  /** Heatmap and circles: rasterise the standalone SVG at 2x. */
+  const exportGridPng = () => {
+    const built = buildStandaloneSvg();
+    if (!built) return;
+    const scale = 2;
+    const { clone, w, h } = built;
+    clone.setAttribute('width', String(w * scale));
+    clone.setAttribute('height', String(h * scale));
+    const xml = new XMLSerializer().serializeToString(clone);
+    const svgUrl = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(svgUrl);
+      canvas.toBlob((blob) => {
+        if (blob) downloadBlob(blob, `${exportStem()}.png`);
+      }, 'image/png');
+    };
+    img.src = svgUrl;
+  };
+
   // SVG dimensions
   const width = 920;
   const rowH = view === 'circles' ? 30 : 24;
@@ -745,14 +873,23 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               <button
                 type="button"
                 role="menuitem"
-                disabled={isGrid}
-                title={isGrid ? t.pngLinesOnly : undefined}
                 onClick={() => {
                   setShowDownloadMenu(false);
-                  exportPng();
+                  if (isGrid) exportGridPng();
+                  else exportPng();
                 }}
               >
                 {t.menuPng}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setShowDownloadMenu(false);
+                  exportSvg();
+                }}
+              >
+                {t.menuSvg}
               </button>
               <button
                 type="button"
@@ -920,6 +1057,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             </div>
 
             <svg
+              ref={svgRef}
               viewBox={`0 0 ${width} ${height}`}
               className="trend-svg"
               style={isGrid ? { aspectRatio: `${width} / ${height}` } : undefined}

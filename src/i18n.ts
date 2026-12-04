@@ -199,7 +199,6 @@ export interface UiStrings {
   rowScaleLabel: string;
   rowScaleRow: string;
   rowScaleShared: string;
-  pngLinesOnly: string;
   noBooksLabel: string;
   gridBinNote: (years: number) => string;
   showCentreLabel: string;
@@ -207,6 +206,7 @@ export interface UiStrings {
   moreOptionsBtn: string;
   downloadMenuBtn: string;
   menuPng: string;
+  menuSvg: string;
   menuExcel: string;
   showCentreHint: string;
   centreSummary: (year: number, spread: number) => string;
@@ -436,13 +436,13 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     rowScaleLabel: 'Skala',
     rowScaleRow: 'Hvert ord for seg',
     rowScaleShared: 'Felles',
-    pngLinesOnly: 'PNG-eksport finnes foreløpig bare for linjer',
     noBooksLabel: 'ingen bøker',
     showCentreLabel: 'Tyngdepunkt',
     metricLabel: 'Målestokk',
     moreOptionsBtn: 'Flere valg',
     downloadMenuBtn: 'Last ned',
     menuPng: 'Bilde (PNG)',
+    menuSvg: 'Vektorgrafikk (SVG)',
     menuExcel: 'Regneark (Excel)',
     showCentreHint:
       'Loddrett strek: året der ordets bruk balanserer. Vannrett strek: spredning (standardavvik) i år på hver side.',
@@ -680,13 +680,13 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     rowScaleLabel: 'Scale',
     rowScaleRow: 'Each word on its own',
     rowScaleShared: 'Shared',
-    pngLinesOnly: 'PNG export is only available for lines so far',
     noBooksLabel: 'no books',
     showCentreLabel: 'Centre of gravity',
     metricLabel: 'Measure',
     moreOptionsBtn: 'More options',
     downloadMenuBtn: 'Download',
     menuPng: 'Image (PNG)',
+    menuSvg: 'Vector graphics (SVG)',
     menuExcel: 'Spreadsheet (Excel)',
     showCentreHint:
       'Vertical tick: the year where the word’s use balances. Horizontal bar: spread (standard deviation) in years on each side.',
