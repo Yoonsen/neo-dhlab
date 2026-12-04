@@ -53,6 +53,7 @@ interface TrendStyle {
   rowScale: RowScale;
   showCentre: boolean;
   circleSize: number;
+  breadthNorm: boolean;
 }
 
 const DEFAULT_TREND_STYLE: TrendStyle = {
@@ -66,6 +67,7 @@ const DEFAULT_TREND_STYLE: TrendStyle = {
   rowScale: 'row',
   showCentre: false,
   circleSize: 1,
+  breadthNorm: true,
 };
 
 function loadTrendStyle(): TrendStyle {
@@ -84,6 +86,7 @@ function loadTrendStyle(): TrendStyle {
       rowScale: raw.rowScale === 'shared' ? 'shared' : 'row',
       showCentre: typeof raw.showCentre === 'boolean' ? raw.showCentre : DEFAULT_TREND_STYLE.showCentre,
       circleSize: num(raw.circleSize, 0.6, 2.5, DEFAULT_TREND_STYLE.circleSize),
+      breadthNorm: typeof raw.breadthNorm === 'boolean' ? raw.breadthNorm : DEFAULT_TREND_STYLE.breadthNorm,
     };
   } catch {
     return DEFAULT_TREND_STYLE;
@@ -146,6 +149,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [rowScale, setRowScale] = useState<RowScale>(initialStyle.rowScale);
   const [showCentre, setShowCentre] = useState<boolean>(initialStyle.showCentre);
   const [circleSize, setCircleSize] = useState<number>(initialStyle.circleSize);
+  const [breadthNorm, setBreadthNorm] = useState<boolean>(initialStyle.breadthNorm);
   const isGrid = view === 'heatmap' || view === 'circles';
   // Breadth and depth: its own chart, drawn from the raw year counts (no measure, no smoothing).
   const isBreadth = view === 'breadth';
@@ -163,12 +167,13 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         rowScale,
         showCentre,
         circleSize,
+        breadthNorm,
       };
       localStorage.setItem(TREND_STYLE_KEY, JSON.stringify(style));
     } catch {
       // storage unavailable (private mode etc.): the chart still works with defaults
     }
-  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale, showCentre, circleSize]);
+  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale, showCentre, circleSize, breadthNorm]);
   const [hoverIndexRaw, setHoverIndex] = useState<number | null>(null);
 
   const dataBounds = useMemo(() => {
@@ -842,6 +847,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           ))}
         </div>
 
+        {isBreadth ? (
+          <label className="field-inline">
+            <input type="checkbox" checked={breadthNorm} onChange={(e) => setBreadthNorm(e.target.checked)} />
+            {t.breadthNormLabel}
+          </label>
+        ) : (
         <div className="field-inline">
           <label htmlFor={metricGroupName}>{t.metricLabel}</label>
           <select
@@ -859,6 +870,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             <option value="cumulative">{t.metricCumulative}</option>
           </select>
         </div>
+        )}
 
         <div className="field-inline">
           <label htmlFor={smoothSelectId}>{t.smoothingLabel}</label>
@@ -1106,6 +1118,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 series={visibleSeries.map((s) => ({ query: s.query, color: s.color, rows: s.alignedRows }))}
                 years={years}
                 svgRef={svgRef}
+                normalize={breadthNorm}
               />
             ) : (
             <svg
@@ -1431,7 +1444,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
             <figcaption className="chart-caption">
               {isBreadth ? (
-                <span>{t.breadthNote(breadthBinSize(years), MIN_DOCS)}</span>
+                <span>{t.breadthNote(breadthBinSize(years), MIN_DOCS, breadthNorm)}</span>
               ) : grid && hoverIndex !== null ? (
                 (() => {
                   const bi = grid.bins.findIndex((bin) => bin.idxs.includes(hoverIndex));

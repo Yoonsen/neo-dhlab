@@ -197,10 +197,13 @@ export interface UiStrings {
   viewBreadth: string;
   breadthXLabel: string;
   breadthYLabel: string;
+  breadthYLabelNorm: string;
   breadthRandomLabel: string;
   breadthIsoLabel: (lambda: string) => string;
-  breadthPointTitle: (coverage: string, intensity: string, ppm: string, lambda: string) => string;
-  breadthNote: (years: number, minDocs: number) => string;
+  breadthIsoLabelPpm: (ppm: string) => string;
+  breadthNormLabel: string;
+  breadthPointTitle: (coverage: string, intensity: string, ppm: string, lambda: string, clumping: string) => string;
+  breadthNote: (years: number, minDocs: number, normalize: boolean) => string;
   rowSortLabel: string;
   rowSortInput: string;
   rowSortPeak: string;
@@ -445,16 +448,22 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     viewBreadth: 'Bredde og dybde',
     breadthXLabel: 'Dekning: andel bøker med treff (log) →',
     breadthYLabel: 'Intensitet: treff per bok med treff (log) →',
+    breadthYLabelNorm: 'Intensitet: treff per million ord i bøker med treff (log) →',
     breadthRandomLabel: 'tilfeldig spredning',
     breadthIsoLabel: (lambda) => `${lambda} treff/bok`,
-    breadthPointTitle: (coverage, intensity, ppm, lambda) =>
-      `dekning ${coverage} %, intensitet ${intensity} treff/bok, ${ppm} per million ord, ${lambda} treff per bok i korpuset`,
-    breadthNote: (years, minDocs) =>
+    breadthIsoLabelPpm: (ppm) => `${ppm} per mill.`,
+    breadthNormLabel: 'Juster for boklengde',
+    breadthPointTitle: (coverage, intensity, ppm, lambda, clumping) =>
+      `dekning ${coverage} %, intensitet ${intensity} treff/bok, ${ppm} per million ord, ${lambda} treff per bok i korpuset, klumping ${clumping}×`,
+    breadthNote: (years, minDocs, normalize) =>
       `Hvert punkt er ${years === 1 ? 'ett år' : `${years} år`} (bare perioder med minst ${minDocs} bøker med treff); åpen ring = første, stor prikk = siste. ` +
       'Bortover: ordet når flere bøker. Oppover: det brukes mer i bøkene der det står. ' +
-      'Skrå linjer: like mange treff per bok i korpuset (frekvens justert for boklengde). ' +
-      'Stiplet kurve: tilfeldig spredning; jo høyere over den, desto mer klumper ordet seg. ' +
-      'Hold pekeren over et punkt for tall.',
+      (normalize
+        ? 'Intensiteten er delt på gjennomsnittlig boklengde i perioden, så skrå linjer viser lik frekvens per million ord. ' +
+          'Hold pekeren over et punkt for tall og klumping.'
+        : 'Skrå linjer: like mange treff per bok i korpuset (ikke justert for boklengde). ' +
+          'Stiplet kurve: tilfeldig spredning; jo høyere over den, desto mer klumper ordet seg. ' +
+          'Hold pekeren over et punkt for tall.'),
     rowSortLabel: 'Rekkefølge',
     rowSortInput: 'Som skrevet',
     rowSortPeak: 'Etter tyngdepunkt i tid',
@@ -708,16 +717,22 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     viewBreadth: 'Breadth and depth',
     breadthXLabel: 'Coverage: share of books with a hit (log) →',
     breadthYLabel: 'Intensity: hits per book with a hit (log) →',
+    breadthYLabelNorm: 'Intensity: hits per million words in books with a hit (log) →',
     breadthRandomLabel: 'random spread',
     breadthIsoLabel: (lambda) => `${lambda} hits/book`,
-    breadthPointTitle: (coverage, intensity, ppm, lambda) =>
-      `coverage ${coverage} %, intensity ${intensity} hits/book, ${ppm} per million words, ${lambda} hits per book in the corpus`,
-    breadthNote: (years, minDocs) =>
+    breadthIsoLabelPpm: (ppm) => `${ppm} per mill.`,
+    breadthNormLabel: 'Adjust for book length',
+    breadthPointTitle: (coverage, intensity, ppm, lambda, clumping) =>
+      `coverage ${coverage} %, intensity ${intensity} hits/book, ${ppm} per million words, ${lambda} hits per book in the corpus, clumping ${clumping}×`,
+    breadthNote: (years, minDocs, normalize) =>
       `Each point is ${years === 1 ? 'one year' : `${years} years`} (only periods with at least ${minDocs} books with a hit); open ring = first, large dot = last. ` +
       'Across: the word reaches more books. Up: it is used more in the books it is in. ' +
-      'Diagonals: equal hits per book in the corpus (frequency adjusted for book length). ' +
-      'Dashed curve: random spread; the higher above it, the more the word clumps. ' +
-      'Hover over a point for numbers.',
+      (normalize
+        ? 'Intensity is divided by the mean book length of the period, so diagonals show equal frequency per million words. ' +
+          'Hover over a point for numbers and clumping.'
+        : 'Diagonals: equal hits per book in the corpus (not adjusted for book length). ' +
+          'Dashed curve: random spread; the higher above it, the more the word clumps. ' +
+          'Hover over a point for numbers.'),
     rowSortLabel: 'Order',
     rowSortInput: 'As entered',
     rowSortPeak: 'By centre of gravity in time',

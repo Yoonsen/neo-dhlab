@@ -22,6 +22,8 @@ interface Props {
   series: BreadthDepthSeries[];
   years: number[];
   svgRef: React.RefObject<SVGSVGElement>;
+  /** Divide intensity by the period's mean book length, so the diagonals become per-million frequencies. */
+  normalize: boolean;
 }
 
 interface Point {
@@ -30,6 +32,9 @@ interface Point {
   coverage: number; // share of books with a hit, 0..1
   intensity: number; // hits per book with a hit, >= 1
   ppm: number;
+  lambda: number; // hits per book in the corpus
+  clumping: number; // observed intensity over the intensity of a random (Poisson) spread
+  y: number; // intensity, or intensity per million words of a mean-length book
 }
 
 const WIDTH = 920;
@@ -64,7 +69,7 @@ const fmt = (v: number) =>
  * and intensity up, both on log scales, so equal λ falls on diagonals. The dashed curve is
  * where a word spread at random (Poisson) would lie; the height above it is clumping.
  */
-export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef }) => {
+export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, normalize }) => {
   const binSize = years.length > 0 ? pickBinSize(years[years.length - 1] - years[0] + 1, MAX_POINTS) : 10;
 
   const paths = useMemo(() => {
@@ -86,22 +91,33 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef })
       const points: Point[] = [...bins.entries()]
         .sort((a, b) => a[0] - b[0])
         .filter(([, b]) => b.docs >= MIN_DOCS && b.books > 0)
-        .map(([from, b]) => ({
-          from: Math.max(from, years[0]),
-          to: Math.min(from + binSize - 1, years[years.length - 1]),
-          coverage: b.docs / b.books,
-          intensity: b.total / b.docs,
-          ppm: b.tokens > 0 ? (b.total / b.tokens) * 1e6 : 0,
-        }));
+        .filter(([, b]) => !normalize || b.tokens > 0)
+        .map(([from, b]) => {
+          const intensity = b.total / b.docs;
+          const lambda = b.total / b.books;
+          const meanLength = b.tokens / b.books;
+          return {
+            from: Math.max(from, years[0]),
+            to: Math.min(from + binSize - 1, years[years.length - 1]),
+            coverage: b.docs / b.books,
+            intensity,
+            ppm: b.tokens > 0 ? (b.total / b.tokens) * 1e6 : 0,
+            lambda,
+            clumping: (b.books * -Math.expm1(-lambda)) / b.docs,
+            y: normalize ? (intensity / meanLength) * 1e6 : intensity,
+          };
+        });
       return { s, points };
     });
-  }, [series, years, binSize]);
+  }, [series, years, binSize, normalize]);
 
   const all = paths.flatMap((p) => p.points);
   const xMin = Math.max(1e-6, Math.min(...all.map((p) => p.coverage), 1) / 1.6);
   const xMax = Math.min(1, Math.max(...all.map((p) => p.coverage), xMin * 10) * 1.6);
-  const yMin = 1;
-  const yMax = Math.max(2, ...all.map((p) => p.intensity)) * 1.4;
+  const yMin = normalize ? Math.min(...all.map((p) => p.y), 1e9) / 1.4 : 1;
+  const yMax = normalize
+    ? Math.max(...all.map((p) => p.y), yMin * 10) * 1.4
+    : Math.max(2, ...all.map((p) => p.y)) * 1.4;
 
   const lx0 = Math.log10(xMin);
   const lx1 = Math.log10(xMax);
@@ -113,15 +129,17 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef })
   const xTicks = logTicks(xMin, xMax);
   const yTicks = logTicks(yMin, yMax);
 
-  // Diagonals of equal λ (hits per book in the corpus): intensity = λ / coverage.
+  // Diagonals of equal λ (hits per book in the corpus), or of equal per-million frequency
+  // when normalized: y = level / coverage.
   const lambdas = logTicks(xMin * yMin, xMax * yMax).filter((l) => {
     const m = Math.log10(l);
     return m === Math.round(m);
   });
 
-  // Random spread: coverage = 1 − e^(−λ), intensity = λ / (1 − e^(−λ)).
+  // Random spread: coverage = 1 − e^(−λ), intensity = λ / (1 − e^(−λ)). It depends on book
+  // length, so with normalized intensity there is no single curve; clumping goes in the tooltips.
   const poisson: string[] = [];
-  for (let k = 0; k <= 200; k++) {
+  for (let k = 0; k <= (normalize ? -1 : 200); k++) {
     const lam = 10 ** (Math.log10(xMin) - 0.5 + (k / 200) * (Math.log10(50) - Math.log10(xMin) + 0.5));
     const cov = -Math.expm1(-lam);
     const inten = lam / cov;
@@ -170,7 +188,7 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef })
               stroke="var(--text-muted)" strokeOpacity={0.35} strokeDasharray="2 4"
             />
             <text x={xOf(labelC) + 4} y={yOf(l / labelC) - 4} className="chart-axis-text" fillOpacity={0.8}>
-              {t.breadthIsoLabel(fmt(l))}
+              {normalize ? t.breadthIsoLabelPpm(fmt(l)) : t.breadthIsoLabel(fmt(l))}
             </text>
           </g>
         );
@@ -191,36 +209,43 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef })
       {paths.map(({ s, points }) => {
         if (points.length === 0) return null;
         const last = points[points.length - 1];
+        // Year labels on the first and last point and on round years only, so paths that
+        // cross in a cluster stay readable; every point has its years in the tooltip.
+        const labelEvery = binSize * 5;
+        const labelled = (i: number) =>
+          i === 0 || i === points.length - 1 || points[i].from % labelEvery === 0;
         return (
           <g key={s.query}>
             <polyline
-              points={points.map((p) => `${xOf(p.coverage).toFixed(1)},${yOf(p.intensity).toFixed(1)}`).join(' ')}
+              points={points.map((p) => `${xOf(p.coverage).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(' ')}
               fill="none" stroke={s.color} strokeWidth={2} strokeOpacity={0.75} strokeLinejoin="round"
             />
             {points.map((p, i) => (
               <g key={p.from}>
                 <circle
-                  cx={xOf(p.coverage)} cy={yOf(p.intensity)}
+                  cx={xOf(p.coverage)} cy={yOf(p.y)}
                   r={i === points.length - 1 ? 5.5 : 3.5}
                   fill={i === 0 ? 'var(--surface)' : s.color}
                   stroke={s.color} strokeWidth={1.5}
                 >
                   <title>
                     {`${s.query}, ${p.from === p.to ? p.from : `${p.from}–${p.to}`}: ${t.breadthPointTitle(
-                      fmt(p.coverage * 100), fmt(p.intensity), fmt(p.ppm), fmt(p.coverage * p.intensity),
+                      fmt(p.coverage * 100), fmt(p.intensity), fmt(p.ppm), fmt(p.lambda), p.clumping.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
                     )}`}
                   </title>
                 </circle>
-                <text
-                  x={xOf(p.coverage) + 6} y={yOf(p.intensity) + 12}
-                  className="chart-axis-text" style={{ fontSize: 9 }}
-                >
-                  {p.from}
-                </text>
+                {labelled(i) && (
+                  <text
+                    x={xOf(p.coverage) + 6} y={yOf(p.y) + 12}
+                    className="chart-axis-text" style={{ fontSize: 9 }}
+                  >
+                    {p.from}
+                  </text>
+                )}
               </g>
             ))}
             <text
-              x={xOf(last.coverage) + 9} y={yOf(last.intensity) - 6}
+              x={xOf(last.coverage) + 9} y={yOf(last.y) - 6}
               style={{ fill: s.color, fontSize: 12, fontWeight: 600 }}
             >
               {s.query}
@@ -236,7 +261,7 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef })
         x={14} y={PAD.top + PLOT_H / 2} textAnchor="middle" className="chart-axis-text"
         transform={`rotate(-90 14 ${PAD.top + PLOT_H / 2})`}
       >
-        {t.breadthYLabel}
+        {normalize ? t.breadthYLabelNorm : t.breadthYLabel}
       </text>
     </svg>
   );
