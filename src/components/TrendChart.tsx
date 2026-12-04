@@ -57,6 +57,7 @@ interface TrendStyle {
   rowSort: RowSort;
   rowScale: RowScale;
   showCentre: boolean;
+  circleSize: number;
 }
 
 const DEFAULT_TREND_STYLE: TrendStyle = {
@@ -69,6 +70,7 @@ const DEFAULT_TREND_STYLE: TrendStyle = {
   rowSort: 'input',
   rowScale: 'row',
   showCentre: false,
+  circleSize: 1,
 };
 
 function loadTrendStyle(): TrendStyle {
@@ -86,6 +88,7 @@ function loadTrendStyle(): TrendStyle {
       rowSort: ROW_SORTS.includes(raw.rowSort) ? raw.rowSort : DEFAULT_TREND_STYLE.rowSort,
       rowScale: raw.rowScale === 'shared' ? 'shared' : 'row',
       showCentre: typeof raw.showCentre === 'boolean' ? raw.showCentre : DEFAULT_TREND_STYLE.showCentre,
+      circleSize: num(raw.circleSize, 0.6, 2.5, DEFAULT_TREND_STYLE.circleSize),
     };
   } catch {
     return DEFAULT_TREND_STYLE;
@@ -147,6 +150,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [rowSort, setRowSort] = useState<RowSort>(initialStyle.rowSort);
   const [rowScale, setRowScale] = useState<RowScale>(initialStyle.rowScale);
   const [showCentre, setShowCentre] = useState<boolean>(initialStyle.showCentre);
+  const [circleSize, setCircleSize] = useState<number>(initialStyle.circleSize);
   const isGrid = view !== 'lines';
 
   useEffect(() => {
@@ -161,12 +165,13 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         rowSort,
         rowScale,
         showCentre,
+        circleSize,
       };
       localStorage.setItem(TREND_STYLE_KEY, JSON.stringify(style));
     } catch {
       // storage unavailable (private mode etc.): the chart still works with defaults
     }
-  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale, showCentre]);
+  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale, showCentre, circleSize]);
   const [hoverIndexRaw, setHoverIndex] = useState<number | null>(null);
 
   const dataBounds = useMemo(() => {
@@ -671,7 +676,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   // SVG dimensions
   const width = 920;
-  const rowH = view === 'circles' ? 30 : 24;
+  // Bigger circles get taller rows, so they grow without running into the next word.
+  const rowH = view === 'circles' ? Math.round(30 * circleSize) : 24;
   const padLeft = isGrid ? 150 : 64;
   const padRight = 24;
   const padTop = isGrid ? 8 : 20;
@@ -963,6 +969,22 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   {t.showCentreLabel}
                 </label>
               </div>
+              {view === 'circles' && (
+                <div className="slider-wrap">
+                  <label htmlFor={`${smoothSelectId}-circle-size`}>
+                    {t.circleSizeLabel} <strong>{circleSize.toFixed(1)}×</strong>
+                  </label>
+                  <input
+                    id={`${smoothSelectId}-circle-size`}
+                    type="range"
+                    min={0.6}
+                    max={2.5}
+                    step={0.1}
+                    value={circleSize}
+                    onChange={(e) => setCircleSize(Number(e.target.value))}
+                  />
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -1138,7 +1160,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                           );
                         }
                         // Circle area follows the value; big ones may overlap their neighbours a little.
-                        const maxR = Math.min(rowH / 2 - 1, (x1 - x0) * 1.25);
+                        const maxR = Math.min(rowH / 2 - 1, (x1 - x0) * 1.25 * circleSize);
                         return (
                           <circle
                             key={b.from}

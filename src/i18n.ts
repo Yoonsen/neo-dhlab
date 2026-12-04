@@ -202,6 +202,7 @@ export interface UiStrings {
   noBooksLabel: string;
   gridBinNote: (years: number, wanted: number) => string;
   showCentreLabel: string;
+  circleSizeLabel: string;
   metricLabel: string;
   moreOptionsBtn: string;
   downloadMenuBtn: string;
@@ -438,6 +439,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     rowScaleShared: 'Felles',
     noBooksLabel: 'ingen bøker',
     showCentreLabel: 'Tyngdepunkt',
+    circleSizeLabel: 'Sirkelstørrelse',
     metricLabel: 'Målestokk',
     moreOptionsBtn: 'Flere valg',
     downloadMenuBtn: 'Last ned',
@@ -684,6 +686,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     rowScaleShared: 'Shared',
     noBooksLabel: 'no books',
     showCentreLabel: 'Centre of gravity',
+    circleSizeLabel: 'Circle size',
     metricLabel: 'Measure',
     moreOptionsBtn: 'More options',
     downloadMenuBtn: 'Download',
