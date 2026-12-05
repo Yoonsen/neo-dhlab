@@ -42,6 +42,8 @@ interface BookFano {
   q75: number[];
   /** The baseline word whose curve lies closest to the median across scales (log distance). */
   typical: { word: string; count: number; rank: number; types: number } | null;
+  /** Per chunk size: the baseline word whose Fano lies closest to the median at that size. */
+  medianWords: (string | null)[];
   terms: { label: string; color: string; hits: number; fano: (number | null)[] }[];
 }
 
@@ -115,6 +117,22 @@ function analyse(data: ChunksDetailResponse, groups: string[][]): BookFano {
   perScale.forEach((a) => a.sort((x, y) => x - y));
   const median = perScale.map((a) => quantile(a, 0.5));
 
+  // Per chunk size: the word closest to the median at that size (log distance)
+  const medianWords = factors.map((_, j) => {
+    let bestWord: string | null = null;
+    let bestD = Infinity;
+    for (const [form, curve] of curves) {
+      const f = curve[j];
+      if (f === null || f <= 0) continue;
+      const d = Math.abs(Math.log(f / median[j]));
+      if (d < bestD) {
+        bestD = d;
+        bestWord = form;
+      }
+    }
+    return bestWord;
+  });
+
   // Typical word: smallest mean squared log distance to the median, among words defined at every scale
   let typical: BookFano['typical'] = null;
   let best = Infinity;
@@ -160,6 +178,7 @@ function analyse(data: ChunksDetailResponse, groups: string[][]): BookFano {
     q25: perScale.map((a) => quantile(a, 0.25)),
     median,
     typical,
+    medianWords,
     q75: perScale.map((a) => quantile(a, 0.75)),
     terms,
   };
@@ -289,6 +308,11 @@ const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: st
               : t.fanoMedianLabel}
           </title>
         </polyline>
+        {b.sizes.map((s, i) => (
+          <circle key={`m${s}`} cx={xOf(s)} cy={yOf(b.median[i])} r={2.5} fill="var(--text-muted)">
+            <title>{t.fanoMedianPointTitle(s, fmt(b.median[i]), b.medianWords[i])}</title>
+          </circle>
+        ))}
         <line x1={PAD.left} x2={PAD.left + PLOT_W} y1={yOf(1)} y2={yOf(1)}
           stroke="var(--text-muted)" strokeDasharray="4 4" strokeOpacity={0.7} />
         <text x={PAD.left + PLOT_W + 6} y={labelY.get('poisson')} className="chart-axis-text">{t.fanoPoissonLabel}</text>

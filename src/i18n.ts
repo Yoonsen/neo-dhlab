@@ -173,6 +173,7 @@ export interface UiStrings {
   fanoPoissonLabel: string;
   fanoMedianLabel: string;
   fanoTypicalTitle: (word: string, rank: number, count: number, types: number) => string;
+  fanoMedianPointTitle: (size: number, fano: string, word: string | null) => string;
   fanoLoading: string;
   fanoTooShort: string;
   fanoMaxBooks: (n: number) => string;
@@ -456,6 +457,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     fanoYLabel: 'Fano: varians / snitt (log) →',
     fanoPoissonLabel: 'tilfeldig (1)',
     fanoMedianLabel: 'typisk ord',
+    fanoMedianPointTitle: (size, fano, word) =>
+      `Median med bolker på ${size.toLocaleString('nb-NO')} ord: Fano ${fano}` + (word ? `. Nærmest medianen her: «${word}»` : ''),
     fanoTypicalTitle: (word, rank, count, types) =>
       `Linja er medianen av Fano for bokas ${types.toLocaleString('nb-NO')} ordtyper med minst 20 forekomster, regnet for hver bolkstørrelse. ` +
       `Hver ordtype teller én gang, uansett frekvens. Ordet som følger linja best, er «${word}» ` +
@@ -810,6 +813,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     fanoYLabel: 'Fano: variance / mean (log) →',
     fanoPoissonLabel: 'random (1)',
     fanoMedianLabel: 'typical word',
+    fanoMedianPointTitle: (size, fano, word) =>
+      `Median with chunks of ${size.toLocaleString('en-GB')} words: Fano ${fano}` + (word ? `. Closest to the median here: "${word}"` : ''),
     fanoTypicalTitle: (word, rank, count, types) =>
       `The line is the median Fano of the book's ${types.toLocaleString('en-GB')} word types with at least 20 occurrences, computed for each chunk size. ` +
       `Each word type counts once, whatever its frequency. The word that follows the line best is "${word}" ` +
