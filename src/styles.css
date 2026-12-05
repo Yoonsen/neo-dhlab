@@ -2431,9 +2431,3 @@ tbody th {
   cursor: not-allowed;
 }
 
-.cfano-lists {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1rem;
-  font-size: 0.86rem;
-}

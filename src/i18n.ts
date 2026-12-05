@@ -164,20 +164,6 @@ export interface UiStrings {
   dispEmptyHint: string;
   dispViewArc: string;
   dispViewFano: string;
-  dispViewFanoCorpus: string;
-  cfanoTitle: string;
-  cfanoNeedCorpus: string;
-  cfanoLoading: string;
-  cfanoBooks: (n: number) => string;
-  cfanoSample: (n: number) => string;
-  cfanoXLabel: string;
-  cfanoYLabel: string;
-  cfanoPointTitle: (word: string, fano: string, ppm: string, books: number, total: number, index: string) => string;
-  cfanoClumpedHead: string;
-  cfanoEvenHead: string;
-  cfanoMissing: (words: string) => string;
-  cfanoFewHits: (n: number) => string;
-  cfanoNote: (topN: number, minTokens: number) => string;
   fanoTitle: string;
   fanoXLabel: string;
   fanoYLabel: string;
@@ -452,26 +438,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       'Hold pekeren over den narrative buen for å se tetthet gjennom teksten.',
     dispViewArc: 'Bue',
     dispViewFano: 'Fano: bok',
-    dispViewFanoCorpus: 'Fano: korpus',
-    cfanoTitle: 'Klumpet eller jevn over bøkene',
-    cfanoNeedCorpus: 'Fano over korpuset trenger et aktivt korpus. Velg eller bygg et korpus først.',
-    cfanoLoading: 'Henter ordlister per bok …',
-    cfanoBooks: (n) => `${n.toLocaleString('nb-NO')} bøker`,
-    cfanoSample: (n) => `bruker de første ${n.toLocaleString('nb-NO')} bøkene`,
-    cfanoXLabel: 'frekvens i korpuset, per million ord (log) →',
-    cfanoYLabel: 'Fano over bøkene (log) →',
-    cfanoPointTitle: (word, fano, ppm, books, total, index) =>
-      `${word}: Fano ${fano}, ${ppm} per million, i ${books.toLocaleString('nb-NO')} av ${total.toLocaleString('nb-NO')} bøker, ${index} × medianen for samme frekvens`,
-    cfanoClumpedHead: 'Mest klumpet (samler seg i noen bøker)',
-    cfanoEvenHead: 'Jevnest (spredt over bøkene)',
-    cfanoMissing: (words) => `Ingen treff i korpuset: ${words}`,
-    cfanoFewHits: (n) => `bare ${n} treff, for få til å si mye`,
-    cfanoNote: (topN, minTokens) =>
-      'Hvert punkt er et ord. Fano måler hvor ujevnt treffene fordeler seg på bøkene, justert for boklengde: ' +
-      '1 betyr tilfeldig spredning, høyere betyr at ordet samler seg i noen bøker. Alle ord klumper mer jo vanligere de er, ' +
-      'så sammenlign med båndet: det grå båndet er den midterste halvdelen av ord med samme frekvens, og linja er medianen. ' +
-      `Den grå skyen er korpusets ${topN.toLocaleString('nb-NO')} vanligste ordformer (små bokstaver); bøker under ${minTokens.toLocaleString('nb-NO')} ord er utelatt. ` +
-      'Målet sier ikke hvor i bøkene ordet står eller hva det betyr, bare hvor ujevnt det er fordelt.',
     fanoTitle: 'Fano-kurve',
     fanoXLabel: 'ord per bolk (log) →',
     fanoYLabel: 'Fano: varians / snitt (log) →',
@@ -777,26 +743,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       'Hover over the narrative arc to inspect density across the text.',
     dispViewArc: 'Arc',
     dispViewFano: 'Fano: book',
-    dispViewFanoCorpus: 'Fano: corpus',
-    cfanoTitle: 'Clumped or even across the books',
-    cfanoNeedCorpus: 'Fano across the corpus needs an active corpus. Pick or build a corpus first.',
-    cfanoLoading: 'Fetching word lists per book …',
-    cfanoBooks: (n) => `${n.toLocaleString('en-GB')} books`,
-    cfanoSample: (n) => `using the first ${n.toLocaleString('en-GB')} books`,
-    cfanoXLabel: 'frequency in the corpus, per million words (log) →',
-    cfanoYLabel: 'Fano across books (log) →',
-    cfanoPointTitle: (word, fano, ppm, books, total, index) =>
-      `${word}: Fano ${fano}, ${ppm} per million, in ${books.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')} books, ${index} × the median at this frequency`,
-    cfanoClumpedHead: 'Most clumped (gathers in some books)',
-    cfanoEvenHead: 'Most even (spread across the books)',
-    cfanoMissing: (words) => `No hits in the corpus: ${words}`,
-    cfanoFewHits: (n) => `only ${n} hits, too few to say much`,
-    cfanoNote: (topN, minTokens) =>
-      'Each point is a word. Fano measures how unevenly its hits fall across the books, adjusted for book length: ' +
-      '1 means random spread, higher means the word gathers in some books. Every word clumps more the more common it is, ' +
-      'so compare with the band: the grey band is the middle half of words with the same frequency, and the line is the median. ' +
-      `The grey cloud is the corpus's ${topN.toLocaleString('en-GB')} most frequent word forms (lower case); books under ${minTokens.toLocaleString('en-GB')} words are left out. ` +
-      'The measure does not say where in the books a word occurs or what it means, only how unevenly it is spread.',
     fanoTitle: 'Fano curve',
     fanoXLabel: 'words per chunk (log) →',
     fanoYLabel: 'Fano: variance / mean (log) →',
