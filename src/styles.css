@@ -2457,3 +2457,16 @@ tbody th {
 .fano-guide li + li {
   margin-block-start: 0.2rem;
 }
+
+.fano-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.fano-downloads {
+  display: inline-flex;
+  gap: 0.3rem;
+}

@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookMetadataRow, ChunksDetailResponse, fetchChunks, normalizeAuthorName } from '../api';
+import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
+import { downloadPng, downloadSvg, fileStem } from '../svgExport';
 import { SERIES_COLORS } from './TrendChart';
 
 interface Props {
@@ -167,7 +169,26 @@ const fmt = (v: number) =>
   v >= 10 ? v.toLocaleString('nb-NO', { maximumFractionDigits: 0 })
   : v.toLocaleString('nb-NO', { maximumFractionDigits: 1 });
 
+/**
+ * Spread labels vertically so none overlap: each item keeps its order and moves the least needed.
+ * `h` is the space the label needs below its baseline position before the next label.
+ */
+function declutter(items: { id: string; y: number; h: number }[], top: number, bottom: number): Map<string, number> {
+  const sorted = [...items].sort((a, b) => a.y - b.y);
+  const ys = sorted.map((it) => it.y);
+  for (let i = 0; i < ys.length; i++) {
+    if (i === 0) ys[i] = Math.max(ys[i], top);
+    else ys[i] = Math.max(ys[i], ys[i - 1] + sorted[i - 1].h);
+  }
+  for (let i = ys.length - 1; i >= 0; i--) {
+    const limit = i === ys.length - 1 ? bottom : ys[i + 1] - sorted[i].h;
+    ys[i] = Math.min(ys[i], limit);
+  }
+  return new Map(sorted.map((it, i) => [it.id, ys[i]]));
+}
+
 const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: string }> = ({ t, b, title, author }) => {
+  const svgRef = useRef<SVGSVGElement>(null);
   const values = [
     ...b.q25, ...b.q75, 1,
     ...b.terms.flatMap((x) => x.fano.filter((v): v is number => v !== null)),
@@ -189,14 +210,54 @@ const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: st
     }),
   ].join(' ');
 
+  // Labels at the right edge: search words that end at the largest chunk size, the typical word and «random (1)»
+  const lastSize = b.sizes[b.sizes.length - 1];
+  const termEnds = b.terms.map((term) => {
+    const pts = b.sizes
+      .map((s, i) => ({ s, f: term.fano[i] }))
+      .filter((p): p is { s: number; f: number } => p.f !== null && p.f > 0);
+    return pts.length > 0 ? pts[pts.length - 1] : null;
+  });
+  const labelY = declutter(
+    [
+      ...termEnds.flatMap((p, i) => (p && p.s === lastSize ? [{ id: `t${i}`, y: yOf(p.f) + 4, h: 14 }] : [])),
+      { id: 'median', y: yOf(b.median[b.median.length - 1]) + 4, h: b.typical ? 28 : 14 },
+      { id: 'poisson', y: yOf(1) + 4, h: 14 },
+    ],
+    PAD.top + 8,
+    HEIGHT - PAD.bottom + 4
+  );
+
+  const heading = [title, [author, `${b.tokens.toLocaleString('nb-NO')} ${t.wordsUnit}`].filter(Boolean).join(' · ')];
+  const stem = fileStem('fano', title);
+  const exportXlsx = () => {
+    const header = [t.fanoXLabel.replace(/\s*\(log\).*$/, ''), 'q25', t.fanoMedianLabel, 'q75',
+      ...b.terms.map((x) => `${x.label} (${x.hits})`)];
+    const rows = b.sizes.map((s, i) => [
+      s, b.q25[i], b.median[i], b.q75[i],
+      ...b.terms.map((x) => x.fano[i] ?? ''),
+    ]);
+    const note = b.typical ? [[`${t.fanoMedianLabel}: ${b.typical.word}`]] : [];
+    downloadExcelFile(`${stem}.xlsx`, [[title], [heading[1]], ...note, [], header, ...rows]);
+  };
+
   return (
     <figure className="chart-figure stacked-arc-card">
-      <div className="stacked-arc-title">
-        <strong>{title}</strong>
-        {author && <span className="muted"> · {author}</span>}
-        <span className="muted"> · {b.tokens.toLocaleString('nb-NO')} {t.wordsUnit}</span>
+      <div className="stacked-arc-title fano-title-row">
+        <span>
+          <strong>{title}</strong>
+          {author && <span className="muted"> · {author}</span>}
+          <span className="muted"> · {b.tokens.toLocaleString('nb-NO')} {t.wordsUnit}</span>
+        </span>
+        <span className="fano-downloads">
+          <button type="button" className="btn-tiny"
+            onClick={() => svgRef.current && downloadPng(svgRef.current, stem, heading)}>PNG</button>
+          <button type="button" className="btn-tiny"
+            onClick={() => svgRef.current && downloadSvg(svgRef.current, stem, heading)}>SVG</button>
+          <button type="button" className="btn-tiny" onClick={exportXlsx}>Excel</button>
+        </span>
       </div>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="trend-svg" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
+      <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="trend-svg" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
         role="img" aria-label={`${t.fanoTitle}: ${title}`}>
         {yTicks.map((v) => (
           <g key={`y${v}`}>
@@ -230,8 +291,8 @@ const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: st
         </polyline>
         <line x1={PAD.left} x2={PAD.left + PLOT_W} y1={yOf(1)} y2={yOf(1)}
           stroke="var(--text-muted)" strokeDasharray="4 4" strokeOpacity={0.7} />
-        <text x={PAD.left + PLOT_W + 6} y={yOf(1) + 4} className="chart-axis-text">{t.fanoPoissonLabel}</text>
-        <text x={PAD.left + PLOT_W + 6} y={yOf(b.median[b.median.length - 1]) + 4} className="chart-axis-text">
+        <text x={PAD.left + PLOT_W + 6} y={labelY.get('poisson')} className="chart-axis-text">{t.fanoPoissonLabel}</text>
+        <text x={PAD.left + PLOT_W + 6} y={labelY.get('median')} className="chart-axis-text">
           {t.fanoMedianLabel}
           {b.typical && (
             <tspan x={PAD.left + PLOT_W + 6} dy={14}>«{b.typical.word}»</tspan>
@@ -243,7 +304,7 @@ const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: st
           </title>
         </text>
 
-        {b.terms.map((term) => {
+        {b.terms.map((term, ti) => {
           const pts = b.sizes
             .map((s, i) => ({ s, f: term.fano[i] }))
             .filter((p): p is { s: number; f: number } => p.f !== null && p.f > 0);
@@ -260,7 +321,8 @@ const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: st
                   <title>{t.fanoPointTitle(term.label, p.s, fmt(p.f), term.hits)}</title>
                 </circle>
               ))}
-              <text x={xOf(last.s) + 8} y={yOf(last.f) + 4} style={{ fill: term.color, fontSize: 12, fontWeight: 600 }}>
+              <text x={xOf(last.s) + 8} y={labelY.get(`t${ti}`) ?? yOf(last.f) + 4}
+                style={{ fill: term.color, fontSize: 12, fontWeight: 600 }}>
                 {term.label}
               </text>
             </g>
