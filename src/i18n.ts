@@ -171,6 +171,7 @@ export interface UiStrings {
   fanoYLabel: string;
   fanoPoissonLabel: string;
   fanoMedianLabel: string;
+  fanoTypicalTitle: (word: string, rank: number, count: number, types: number) => string;
   fanoLoading: string;
   fanoTooShort: string;
   fanoMaxBooks: (n: number) => string;
@@ -448,7 +449,11 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     fanoXLabel: 'ord per bolk (log) →',
     fanoYLabel: 'Fano: varians / snitt (log) →',
     fanoPoissonLabel: 'tilfeldig (1)',
-    fanoMedianLabel: 'medianordet',
+    fanoMedianLabel: 'typisk ord',
+    fanoTypicalTitle: (word, rank, count, types) =>
+      `Linja er medianen av Fano for bokas ${types.toLocaleString('nb-NO')} ordtyper med minst 20 forekomster, regnet for hver bolkstørrelse. ` +
+      `Hver ordtype teller én gang, uansett frekvens. Ordet som følger linja best, er «${word}» ` +
+      `(${count.toLocaleString('nb-NO')} forekomster, nr. ${rank.toLocaleString('nb-NO')} i frekvens i boka).`,
     fanoLoading: 'Henter ordsekker per bolk …',
     fanoTooShort: 'Noen bøker er for korte til Fano-kurve (trenger minst 8 bolker på 300 ord).',
     fanoMaxBooks: (n) => `Viser de ${n} første bøkene.`,
@@ -457,7 +462,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     fanoNote: (baseChunk, minCount) =>
       `Boka deles i bolker på ${baseChunk} ord, og nabobolker slås sammen til større bolker. Fano er variansen delt på snittet av antall treff per bolk: ` +
       '1 betyr tilfeldig spredning, høyere betyr at ordet klumper seg. Det grå båndet er den midterste halvdelen av bokas egne ord ' +
-      `(med minst ${minCount} forekomster), og den grå linja er medianordet. ` +
+      `(med minst ${minCount} forekomster), og den grå linja er medianen, regnet for hver bolkstørrelse. Ved linja står det ordet som følger den best; hold musa over linja for frekvens og rang. ` +
       'En kurve som stiger og flater ut, viser episoder av den lengden; en kurve som stiger hele veien, viser en trend gjennom boka; under 1 betyr jevn rytme.',
     dispEmptyHint:
       'Velg en bok fra listen over (eller klikk «📈 Bue» på en linje i Konkordans) for å se den narrative buen gjennom teksten.',
@@ -757,7 +762,11 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     fanoXLabel: 'words per chunk (log) →',
     fanoYLabel: 'Fano: variance / mean (log) →',
     fanoPoissonLabel: 'random (1)',
-    fanoMedianLabel: 'median word',
+    fanoMedianLabel: 'typical word',
+    fanoTypicalTitle: (word, rank, count, types) =>
+      `The line is the median Fano of the book's ${types.toLocaleString('en-GB')} word types with at least 20 occurrences, computed for each chunk size. ` +
+      `Each word type counts once, whatever its frequency. The word that follows the line best is "${word}" ` +
+      `(${count.toLocaleString('en-GB')} occurrences, rank ${rank.toLocaleString('en-GB')} by frequency in the book).`,
     fanoLoading: 'Fetching word bags per chunk …',
     fanoTooShort: 'Some books are too short for a Fano curve (needs at least 8 chunks of 300 words).',
     fanoMaxBooks: (n) => `Showing the first ${n} books.`,
@@ -766,7 +775,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     fanoNote: (baseChunk, minCount) =>
       `The book is split into chunks of ${baseChunk} words, and neighbouring chunks are joined into larger ones. Fano is the variance divided by the mean of the hits per chunk: ` +
       '1 means random spread, higher means the word clumps. The grey band is the middle half of the book\'s own words ' +
-      `(with at least ${minCount} occurrences), and the grey line is the median word. ` +
+      `(with at least ${minCount} occurrences), and the grey line is their median, computed for each chunk size. The word that follows it best is shown by the line; hover the line for its frequency and rank. ` +
       'A curve that rises and flattens shows episodes of that length; one that keeps rising shows a trend through the book; below 1 means an even rhythm.',
     dispEmptyHint:
       'Select a book above (or click "📈 Arc" on a line in Concordance) to view its narrative arc across the text.',

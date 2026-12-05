@@ -38,6 +38,8 @@ interface BookFano {
   q25: number[];
   median: number[];
   q75: number[];
+  /** The baseline word whose curve lies closest to the median across scales (log distance). */
+  typical: { word: string; count: number; rank: number; types: number } | null;
   terms: { label: string; color: string; hits: number; fano: (number | null)[] }[];
 }
 
@@ -100,13 +102,38 @@ function analyse(data: ChunksDetailResponse, groups: string[][]): BookFano {
     }
   });
   const perScale: number[][] = factors.map(() => []);
-  for (const arr of series.values()) {
-    factors.forEach((k, j) => {
-      const f = fano(arr, k);
+  const curves = new Map<string, (number | null)[]>();
+  for (const [form, arr] of series) {
+    const curve = factors.map((k) => fano(arr, k));
+    curves.set(form, curve);
+    curve.forEach((f, j) => {
       if (f !== null) perScale[j].push(f);
     });
   }
   perScale.forEach((a) => a.sort((x, y) => x - y));
+  const median = perScale.map((a) => quantile(a, 0.5));
+
+  // Typical word: smallest mean squared log distance to the median, among words defined at every scale
+  let typical: BookFano['typical'] = null;
+  let best = Infinity;
+  for (const [form, curve] of curves) {
+    if (curve.some((f) => f === null || f <= 0)) continue;
+    let d = 0;
+    curve.forEach((f, j) => {
+      d += Math.log(f as number / median[j]) ** 2;
+    });
+    if (d < best) {
+      best = d;
+      typical = { word: form, count: totals.get(form) ?? 0, rank: 0, types: series.size };
+    }
+  }
+  if (typical) {
+    // Frequency rank among all letter-initial forms in the book (1 = most frequent)
+    const n = typical.count;
+    let rank = 1;
+    for (const [form, c] of totals) if (c > n && /^\p{L}/u.test(form)) rank++;
+    typical.rank = rank;
+  }
 
   const terms = groups.map((g, gi) => {
     const match = termMatcher(g);
@@ -129,7 +156,8 @@ function analyse(data: ChunksDetailResponse, groups: string[][]): BookFano {
     tokens: data.tokens,
     sizes,
     q25: perScale.map((a) => quantile(a, 0.25)),
-    median: perScale.map((a) => quantile(a, 0.5)),
+    median,
+    typical,
     q75: perScale.map((a) => quantile(a, 0.75)),
     terms,
   };
@@ -189,11 +217,30 @@ const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: st
           points={b.sizes.map((s, i) => `${xOf(s).toFixed(1)},${yOf(b.median[i]).toFixed(1)}`).join(' ')}
           fill="none" stroke="var(--text-muted)" strokeWidth={1.4}
         />
+        {/* Wide invisible stroke so the median line is easy to hover */}
+        <polyline
+          points={b.sizes.map((s, i) => `${xOf(s).toFixed(1)},${yOf(b.median[i]).toFixed(1)}`).join(' ')}
+          fill="none" stroke="transparent" strokeWidth={12} style={{ pointerEvents: 'stroke' }}
+        >
+          <title>
+            {b.typical
+              ? t.fanoTypicalTitle(b.typical.word, b.typical.rank, b.typical.count, b.typical.types)
+              : t.fanoMedianLabel}
+          </title>
+        </polyline>
         <line x1={PAD.left} x2={PAD.left + PLOT_W} y1={yOf(1)} y2={yOf(1)}
           stroke="var(--text-muted)" strokeDasharray="4 4" strokeOpacity={0.7} />
         <text x={PAD.left + PLOT_W + 6} y={yOf(1) + 4} className="chart-axis-text">{t.fanoPoissonLabel}</text>
         <text x={PAD.left + PLOT_W + 6} y={yOf(b.median[b.median.length - 1]) + 4} className="chart-axis-text">
           {t.fanoMedianLabel}
+          {b.typical && (
+            <tspan x={PAD.left + PLOT_W + 6} dy={14}>«{b.typical.word}»</tspan>
+          )}
+          <title>
+            {b.typical
+              ? t.fanoTypicalTitle(b.typical.word, b.typical.rank, b.typical.count, b.typical.types)
+              : t.fanoMedianLabel}
+          </title>
         </text>
 
         {b.terms.map((term) => {
