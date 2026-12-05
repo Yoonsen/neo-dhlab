@@ -82,31 +82,31 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
     Map<string, { labels: string[]; window: number | null; bins: number | null; book: DispersionBookResult }>
   >(new Map());
 
-  // Trekk ut opptil 10 søkeord / OR-grupper fra alle uttrykkene i søkefeltet
-  const dispersionGroups = useMemo(() => {
+  // One series per typed expression, exactly as written. A single word, wildcard or OR-group is one
+  // series; an expression with several words (NEAR, phrase, "a b") is never split into its words.
+  // /dispersion cannot count such hits yet, so those expressions are listed as not shown.
+  const { dispersionGroups, countableParsed, uncountedExpressions } = useMemo(() => {
     const groups: string[][] = [];
+    const countable: ParsedQuery[] = [];
+    const uncounted: string[] = [];
     const seen = new Set<string>();
-
     for (const p of parsedList) {
+      if (p.parseError || p.terms.length === 0) continue;
       const rawGroups =
-        p.termGroups && p.termGroups.length > 0
-          ? p.termGroups
-          : p.terms.map((w) => [w]);
-      for (const g of rawGroups) {
-        const cleaned = g
-          .map((w) => w.replace(/^\^/, '').trim())
-          .filter(Boolean);
-        if (cleaned.length === 0) continue;
-        const key = cleaned.join('|').toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          groups.push(cleaned);
-        }
-        if (groups.length >= 10) break;
+        p.termGroups && p.termGroups.length > 0 ? p.termGroups : p.terms.map((w) => [w]);
+      if (rawGroups.length !== 1) {
+        uncounted.push(p.raw.trim());
+        continue;
       }
-      if (groups.length >= 10) break;
+      const cleaned = rawGroups[0].map((w) => w.replace(/^\^/, '').trim()).filter(Boolean);
+      if (cleaned.length === 0) continue;
+      const key = cleaned.join('|').toLowerCase();
+      if (seen.has(key) || groups.length >= 10) continue;
+      seen.add(key);
+      groups.push(cleaned);
+      countable.push(p);
     }
-    return groups;
+    return { dispersionGroups: groups, countableParsed: countable, uncountedExpressions: uncounted };
   }, [parsedList]);
 
   // Stable key for the search expressions, so the book list only reloads when they change
@@ -123,14 +123,14 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
         if (corpus.enabled && corpus.corpusToken && corpus.size > 0 && corpus.size <= 1000) {
           const fields = ['urn', 'title', 'authors', 'year'];
           const rowsById = new Map<number, BookMetadataRow>();
-          const queries = parsedList.filter((p) => p.terms.length > 0 && !p.parseError);
+          const queries = countableParsed;
           if (queries.length === 0) {
             // No search expressions yet: show the whole corpus
             const { data } = await fetchMetadata(baseUrl, { corpusToken: corpus.corpusToken, fields });
             for (const r of data.rows) rowsById.set(r.dhlabid, r);
             if (!cancelled) setCorpusHitInfo(null);
           } else {
-            // One /near_query per expression with returnCorpus gives the corpus books with hits; union them
+            // One /near_query per shown expression with returnCorpus gives the corpus books with hits; union them
             const tokens = await Promise.all(
               queries.map(async (p) => {
                 const { corpus: effective } = await resolveEffectiveCorpus(baseUrl, p, corpus);
@@ -967,6 +967,12 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
           </div>
         )}
       </section>
+
+      {uncountedExpressions.length > 0 && (
+        <div className="muted" style={{ fontSize: '0.86rem', margin: '0.25rem 0 0.5rem' }}>
+          {t.dispUncounted(uncountedExpressions.join(', '))}
+        </div>
+      )}
 
       {/* 2. VERKTØYLINJE FOR NARRATIV BUE */}
       <div className="trend-toolbar">
