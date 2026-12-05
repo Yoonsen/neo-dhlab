@@ -3,13 +3,16 @@ import {
   ActiveCorpus,
   BookMetadataRow,
   buildCorpusRequest,
+  buildNearQueryPayload,
   buildNbItemUrl,
   DispersionBookResult,
   DispersionResponse,
   fetchDispersion,
   fetchMetadata,
+  fetchNearCount,
   normalizeAuthorName,
   ParsedQuery,
+  resolveEffectiveCorpus,
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
@@ -68,6 +71,8 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const [corpusSampleBooks, setCorpusSampleBooks] = useState<BookMetadataRow[]>([]);
+  /** For a small corpus: how many of its books have hits for the search expressions. */
+  const [corpusHitInfo, setCorpusHitInfo] = useState<{ hits: number; total: number } | null>(null);
   const [authorSearchBooks, setAuthorSearchBooks] = useState<BookMetadataRow[]>([]);
   const [bookSearchText, setBookSearchText] = useState<string>('');
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -104,27 +109,57 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
     return groups;
   }, [parsedList]);
 
-  // Hent et utvalg bøker fra aktivt korpus (hvis korpuset har <= 1000 bøker) eller konkordans-kandidater
+  // Stable key for the search expressions, so the book list only reloads when they change
+  const parsedKey = parsedList.map((p) => p.raw).join('\n');
+  // The parent passes a new array on every render; key on its content so the effect does not loop
+  const candidateKey = candidateBookIdsFromConcordance.join(',');
+
+  // Small corpus (<= 1000 books): list only the corpus books where at least one search expression hits.
+  // Otherwise: take the books from the concordance hits.
   useEffect(() => {
     let cancelled = false;
     const loadCandidateBooks = async () => {
       try {
         if (corpus.enabled && corpus.corpusToken && corpus.size > 0 && corpus.size <= 1000) {
-          const { data } = await fetchMetadata(baseUrl, {
-            corpusToken: corpus.corpusToken,
-            fields: ['urn', 'title', 'authors', 'year'],
-          });
-          if (!cancelled && data.rows.length > 0) {
-            onNewMetadata(data.rows);
-            const sorted = [...data.rows].sort(
-              (a, b) => (a.year ?? 9999) - (b.year ?? 9999)
+          const fields = ['urn', 'title', 'authors', 'year'];
+          const rowsById = new Map<number, BookMetadataRow>();
+          const queries = parsedList.filter((p) => p.terms.length > 0 && !p.parseError);
+          if (queries.length === 0) {
+            // No search expressions yet: show the whole corpus
+            const { data } = await fetchMetadata(baseUrl, { corpusToken: corpus.corpusToken, fields });
+            for (const r of data.rows) rowsById.set(r.dhlabid, r);
+            if (!cancelled) setCorpusHitInfo(null);
+          } else {
+            // One /near_query per expression with returnCorpus gives the corpus books with hits; union them
+            const tokens = await Promise.all(
+              queries.map(async (p) => {
+                const { corpus: effective } = await resolveEffectiveCorpus(baseUrl, p, corpus);
+                const { data } = await fetchNearCount(
+                  baseUrl,
+                  buildNearQueryPayload(p, effective, { returnCorpus: true, maxCorpusDocs: 1000000 })
+                );
+                return data.docs > 0 ? data.corpusToken ?? null : null;
+              })
             );
-            setCorpusSampleBooks(sorted);
-            if (selectedBookIds.length === 0) {
-              onSelectedBookIdsChange([sorted[0].dhlabid]);
+            for (const token of tokens) {
+              if (!token) continue;
+              const { data } = await fetchMetadata(baseUrl, { corpusToken: token, fields });
+              for (const r of data.rows) rowsById.set(r.dhlabid, r);
             }
+            if (!cancelled) setCorpusHitInfo({ hits: rowsById.size, total: corpus.size });
           }
+          if (cancelled) return;
+          const sorted = Array.from(rowsById.values()).sort(
+            (a, b) => (a.year ?? 9999) - (b.year ?? 9999)
+          );
+          if (sorted.length > 0) onNewMetadata(sorted);
+          setCorpusSampleBooks(sorted);
+          // Drop selected books without hits; fall back to the first book with hits
+          const kept = selectedBookIds.filter((id) => rowsById.has(id));
+          const next = kept.length > 0 ? kept : sorted.length > 0 ? [sorted[0].dhlabid] : [];
+          if (next.join(',') !== selectedBookIds.join(',')) onSelectedBookIdsChange(next);
         } else if (candidateBookIdsFromConcordance.length > 0) {
+          setCorpusHitInfo(null);
           const missingIds = candidateBookIdsFromConcordance.filter(
             (id) => !knownMetadata[id]
           );
@@ -152,10 +187,11 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     baseUrl,
-    candidateBookIdsFromConcordance,
+    candidateKey,
     corpus.corpusToken,
     corpus.enabled,
     corpus.size,
+    parsedKey,
   ]);
 
   // Sikre at vi har metadata for alle valgte bøker
@@ -808,6 +844,13 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
             <span className="muted" style={{ fontSize: '0.84rem' }}>
               {t.dispHeaderSub}
             </span>
+            {corpusHitInfo && (
+              <div className="muted" style={{ fontSize: '0.84rem' }}>
+                {corpusHitInfo.hits > 0
+                  ? t.dispCorpusHits(corpusHitInfo.hits, corpusHitInfo.total)
+                  : t.dispCorpusNoHits(corpusHitInfo.total)}
+              </div>
+            )}
           </div>
 
           <form onSubmit={handleAddManualId} className="field-inline">

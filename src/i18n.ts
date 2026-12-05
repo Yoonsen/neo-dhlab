@@ -135,6 +135,8 @@ export interface UiStrings {
   // Vonnegut arcs (Dispersion)
   dispHeaderTitle: (count: number) => string;
   dispHeaderSub: string;
+  dispCorpusHits: (hits: number, total: number) => string;
+  dispCorpusNoHits: (total: number) => string;
   dispFilterPlaceholder: string;
   dispAddIdBtn: string;
   dispKeepFirstBtn: string;
@@ -406,6 +408,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       `Etter «${word}» → (+${w} ord · μ₀=${mu0})`,
     // Vonnegut arcs (Dispersion)
     dispHeaderTitle: (count) => `Vonnegut-bue · Bøker (${count}/10):`,
+    dispCorpusHits: (hits, total) =>
+      `Viser ${hits.toLocaleString('nb-NO')} av ${total.toLocaleString('nb-NO')} bøker i korpuset, de som har treff på søket.`,
+    dispCorpusNoHits: (total) =>
+      `Ingen av de ${total.toLocaleString('nb-NO')} bøkene i korpuset har treff på søket.`,
     dispHeaderSub:
       'Narrativ bue gjennom teksten – velg 1–10 bøker fra korpuset eller klikk «📈 Bue» i Konkordans',
     dispFilterPlaceholder: 'Filtrer tittel/forfatter eller dhlabid…',
@@ -711,6 +717,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       `After "${word}" → (+${w} words · μ₀=${mu0})`,
     // Vonnegut arcs (Dispersion)
     dispHeaderTitle: (count) => `Vonnegut arcs · Books (${count}/10):`,
+    dispCorpusHits: (hits, total) =>
+      `Showing ${hits.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')} books in the corpus, the ones with hits for the search.`,
+    dispCorpusNoHits: (total) =>
+      `None of the ${total.toLocaleString('en-GB')} books in the corpus has hits for the search.`,
     dispHeaderSub:
       'Narrative arc across the text – select 1–10 books from the corpus or click "📈 Arc" in Concordance',
     dispFilterPlaceholder: 'Filter title/author or dhlabid…',
