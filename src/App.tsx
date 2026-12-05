@@ -45,6 +45,11 @@ const SEEN_CHANGELOG_KEY = 'neo_dhlab_seen_changelog_v1';
 
 type ThemeVolume = 'calm' | 'peach' | 'dark';
 
+/** The arc tab lists a small corpus's own books; otherwise it takes its books from the concordance hits. */
+function dispersionUsesCorpusBooks(c: ActiveCorpus): boolean {
+  return c.enabled && !!c.corpusToken && c.size > 0 && c.size <= 1000;
+}
+
 function loadThemeVolume(): ThemeVolume {
   try {
     const val = localStorage.getItem(THEME_VOLUME_KEY);
@@ -583,6 +588,8 @@ export const App: React.FC = () => {
       void executeCountQueue(targetList, targetCorpus);
     } else if (tab === 'trends') {
       void executeTrendQueue(targetList, startYear, endYear, targetCorpus);
+    } else if (tab === 'dispersion' && targetList[0] && !dispersionUsesCorpusBooks(targetCorpus)) {
+      void executeConcordanceSearch(targetList[0], concOptions, targetCorpus);
     } else if (tab === 'concordance') {
       const targetConc = targetList[0];
       if (targetConc) {
@@ -673,6 +680,10 @@ export const App: React.FC = () => {
     setActiveTab(nextTab);
     if (nextTab === 'dispersion' || nextTab === 'collocations') {
       setSubmittedDispParsedList(parsedList);
+      if (nextTab === 'dispersion' && !concData && parsedList[0] && !dispersionUsesCorpusBooks(corpus)) {
+        // The arc tab picks books from the concordance hits, so fetch them if there are none yet.
+        void executeConcordanceSearch(parsedList[0], concOptions, corpus);
+      }
     } else if (nextTab === 'trends' && trendSeries.length === 0) {
       void executeTrendQueue(parsedList, startYear, endYear, corpus);
     } else if (

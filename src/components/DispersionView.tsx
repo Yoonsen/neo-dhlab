@@ -14,6 +14,7 @@ import {
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { FanoView } from './FanoView';
+import { CorpusFanoView } from './CorpusFanoView';
 import { SERIES_COLORS } from './TrendChart';
 
 interface DispersionViewProps {
@@ -49,7 +50,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
   const strokeWidthSliderId = useId();
   const strokeAlphaSliderId = useId();
 
-  const [dispView, setDispView] = useState<'arc' | 'fano'>('arc');
+  const [dispView, setDispView] = useState<'arc' | 'fano' | 'cfano'>('arc');
   const [axisMode, setAxisMode] = useState<AxisMode>('bins');
   const [binsCount, setBinsCount] = useState<number>(100);
   const [windowTokens, setWindowTokens] = useState<number>(1000);
@@ -928,7 +929,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
       {/* 2. VERKTØYLINJE FOR NARRATIV BUE */}
       <div className="trend-toolbar">
         <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
-          {(['arc', 'fano'] as const).map((v) => (
+          {(['arc', 'fano', 'cfano'] as const).map((v) => (
             <button
               type="button"
               key={v}
@@ -936,7 +937,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
               aria-pressed={dispView === v}
               onClick={() => setDispView(v)}
             >
-              {v === 'arc' ? t.dispViewArc : t.dispViewFano}
+              {v === 'arc' ? t.dispViewArc : v === 'fano' ? t.dispViewFano : t.dispViewFanoCorpus}
             </button>
           ))}
         </div>
@@ -1064,7 +1065,9 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
         )}
       </div>
 
-      {dispView === 'fano' ? (
+      {dispView === 'cfano' ? (
+        <CorpusFanoView t={t} baseUrl={baseUrl} corpus={corpus} groups={dispersionGroups} />
+      ) : dispView === 'fano' ? (
         <FanoView
           t={t}
           baseUrl={baseUrl}

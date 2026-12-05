@@ -1844,6 +1844,112 @@ export async function fetchChunks(
   return data;
 }
 
+/** Sparse book × word count table from /counts with by: 'book' (casefold forms, counts only). */
+export interface BookCountTable {
+  books: number[];
+  /** Tokens per book, aligned with `books`. */
+  tokens: number[];
+  words: string[];
+  corpusBooks: number;
+  missingBooks: number;
+  unknownWords: string[];
+  rows: Uint32Array | number[];
+  cols: Uint32Array | number[];
+  counts: Uint32Array | number[];
+}
+
+/** Most frequent `topN` forms per book for the first `limit` books of a corpus (binary layout, one call). */
+export async function fetchBookCountsTopN(
+  baseUrl: string,
+  corpusToken: string,
+  topN: number,
+  limit: number,
+  signal?: AbortSignal
+): Promise<BookCountTable> {
+  const url = `${baseUrl.replace(/\/+$/, '')}/counts`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ corpusToken, by: 'book', topN, limit, format: 'binary' }),
+    signal,
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const j = await res.json();
+      detail = typeof j?.detail === 'string' ? j.detail : JSON.stringify(j?.detail ?? j);
+    } catch {
+      // ignore json parse error
+    }
+    throw new Error(formatFriendlyError(res.status, detail));
+  }
+  const buf = await res.arrayBuffer();
+  const view = new DataView(buf);
+  const headLen = view.getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, headLen)));
+  const n: number = head.cells;
+  const off = 4 + headLen;
+  // The server pads the header so the tables start on a 4-byte boundary; copy if it ever does not.
+  const table = (i: number) =>
+    (off + 4 * n * i) % 4 === 0
+      ? new Uint32Array(buf, off + 4 * n * i, n)
+      : new Uint32Array(buf.slice(off + 4 * n * i, off + 4 * n * (i + 1)));
+  return {
+    books: head.books,
+    tokens: head.tokens,
+    words: head.columns.words,
+    corpusBooks: head.corpusBooks,
+    missingBooks: head.missingBooks ?? 0,
+    unknownWords: head.unknownWords ?? [],
+    rows: table(0),
+    cols: table(1),
+    counts: table(2),
+  };
+}
+
+/** The corpus's `topN` most frequent casefold forms, most frequent first (/vocab). */
+export async function fetchVocabWords(
+  baseUrl: string,
+  corpusToken: string,
+  topN: number,
+  signal?: AbortSignal
+): Promise<string[]> {
+  const { data } = await timedPost<{ words: string[] }>(baseUrl, '/vocab', { corpusToken, topN }, signal);
+  return data.words;
+}
+
+/** Counts per book for given forms (casefold) for the first `limit` books of a corpus. */
+export async function fetchBookCountsWords(
+  baseUrl: string,
+  corpusToken: string,
+  words: string[],
+  limit: number,
+  signal?: AbortSignal
+): Promise<BookCountTable> {
+  const { data } = await timedPost<{
+    books: number[];
+    tokens: number[];
+    columns: { words: string[] };
+    corpusBooks: number;
+    missingBooks?: number;
+    unknownWords?: string[];
+    rows: number[];
+    cols: number[];
+    counts: number[];
+  }>(baseUrl, '/counts', { corpusToken, by: 'book', words, limit }, signal);
+  return {
+    books: data.books,
+    tokens: data.tokens,
+    words: data.columns.words,
+    corpusBooks: data.corpusBooks,
+    missingBooks: data.missingBooks ?? 0,
+    unknownWords: data.unknownWords ?? [],
+    rows: data.rows,
+    cols: data.cols,
+    counts: data.counts,
+  };
+}
+
 export async function fetchCollocationsDist(
   baseUrl: string,
   parsed: ParsedQuery,
