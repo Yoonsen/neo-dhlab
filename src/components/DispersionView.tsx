@@ -13,6 +13,7 @@ import {
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
+import { FanoView } from './FanoView';
 import { SERIES_COLORS } from './TrendChart';
 
 interface DispersionViewProps {
@@ -48,6 +49,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
   const strokeWidthSliderId = useId();
   const strokeAlphaSliderId = useId();
 
+  const [dispView, setDispView] = useState<'arc' | 'fano'>('arc');
   const [axisMode, setAxisMode] = useState<AxisMode>('bins');
   const [binsCount, setBinsCount] = useState<number>(100);
   const [windowTokens, setWindowTokens] = useState<number>(1000);
@@ -925,6 +927,21 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
 
       {/* 2. VERKTØYLINJE FOR NARRATIV BUE */}
       <div className="trend-toolbar">
+        <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
+          {(['arc', 'fano'] as const).map((v) => (
+            <button
+              type="button"
+              key={v}
+              className="view-switch-btn"
+              aria-pressed={dispView === v}
+              onClick={() => setDispView(v)}
+            >
+              {v === 'arc' ? t.dispViewArc : t.dispViewFano}
+            </button>
+          ))}
+        </div>
+        {dispView === 'arc' && (
+        <>
         <div className="conc-controls">
           <div className="field-inline">
             <label htmlFor={modeSelectId}>{t.dispAxisLabel}</label>
@@ -1043,8 +1060,20 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
             Excel (.xlsx)
           </button>
         </div>
+      </>
+        )}
       </div>
 
+      {dispView === 'fano' ? (
+        <FanoView
+          t={t}
+          baseUrl={baseUrl}
+          groups={dispersionGroups}
+          bookIds={orderedSelectedIds}
+          knownMetadata={knownMetadata}
+        />
+      ) : (
+      <>
       {showStyleBox && (
         <div className="curve-style-toolbox" role="region" aria-label={t.curveStyleBtn}>
           <div className="slider-wrap">
@@ -1494,6 +1523,8 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
 
       {orderedSelectedIds.length === 0 && !loading && (
         <div className="empty-box">{t.dispEmptyHint}</div>
+      )}
+      </>
       )}
     </div>
   );

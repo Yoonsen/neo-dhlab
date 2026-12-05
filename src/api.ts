@@ -1817,6 +1817,33 @@ export async function fetchCorpusTextStats(
   return { books: data.books, tokens: data.tokens, missingBooks: data.missingBooks ?? 0 };
 }
 
+export interface ChunksDetailResponse {
+  dhlabid: number;
+  tokens: number;
+  chunkSize: number;
+  forms: 'surface' | 'casefold';
+  /** Tokens in each chunk; the last one can be longer (a short rest is merged into it). */
+  lengths: number[];
+  /** One bag of words per chunk: form -> count. */
+  chunks: Record<string, number>[];
+}
+
+/** Bags of words per chunk for one book (/chunks with detail). Counts only, no running text. */
+export async function fetchChunks(
+  baseUrl: string,
+  dhlabid: number,
+  chunkSize = 300,
+  signal?: AbortSignal
+): Promise<ChunksDetailResponse> {
+  const { data } = await timedPost<ChunksDetailResponse>(
+    baseUrl,
+    '/chunks',
+    { dhlabid, chunk_size: chunkSize, forms: 'casefold', detail: true },
+    signal
+  );
+  return data;
+}
+
 export async function fetchCollocationsDist(
   baseUrl: string,
   parsed: ParsedQuery,

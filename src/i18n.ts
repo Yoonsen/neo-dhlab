@@ -162,6 +162,18 @@ export interface UiStrings {
   dispRawLabel: string;
   dispHoverHint: string;
   dispEmptyHint: string;
+  dispViewArc: string;
+  dispViewFano: string;
+  fanoTitle: string;
+  fanoXLabel: string;
+  fanoYLabel: string;
+  fanoPoissonLabel: string;
+  fanoMedianLabel: string;
+  fanoLoading: string;
+  fanoTooShort: string;
+  fanoMaxBooks: (n: number) => string;
+  fanoPointTitle: (word: string, size: number, fano: string, hits: number) => string;
+  fanoNote: (baseChunk: number, minCount: number) => string;
   // CorpusBuilder
   corpusModalTitle: string;
   uploadFileTitle: string;
@@ -424,6 +436,23 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     dispRawLabel: 'rå',
     dispHoverHint:
       'Hold pekeren over den narrative buen for å se tetthet gjennom teksten.',
+    dispViewArc: 'Bue',
+    dispViewFano: 'Fano',
+    fanoTitle: 'Fano-kurve',
+    fanoXLabel: 'ord per bolk (log) →',
+    fanoYLabel: 'Fano: varians / snitt (log) →',
+    fanoPoissonLabel: 'tilfeldig (1)',
+    fanoMedianLabel: 'medianordet',
+    fanoLoading: 'Henter ordposer per bolk …',
+    fanoTooShort: 'Noen bøker er for korte til Fano-kurve (trenger minst 8 bolker på 300 ord).',
+    fanoMaxBooks: (n) => `Viser de ${n} første bøkene.`,
+    fanoPointTitle: (word, size, fano, hits) =>
+      `${word}: Fano ${fano} med bolker på ${size.toLocaleString('nb-NO')} ord (${hits.toLocaleString('nb-NO')} treff i boka)`,
+    fanoNote: (baseChunk, minCount) =>
+      `Boka deles i bolker på ${baseChunk} ord, og nabobolker slås sammen til større bolker. Fano er variansen delt på snittet av antall treff per bolk: ` +
+      '1 betyr tilfeldig spredning, høyere betyr at ordet klumper seg. Det grå båndet er den midterste halvdelen av bokas egne ord ' +
+      `(med minst ${minCount} forekomster), og den grå linja er medianordet. ` +
+      'En kurve som stiger og flater ut, viser episoder av den lengden; en kurve som stiger hele veien, viser en trend gjennom boka; under 1 betyr jevn rytme.',
     dispEmptyHint:
       'Velg en bok fra listen over (eller klikk «📈 Bue» på en linje i Konkordans) for å se den narrative buen gjennom teksten.',
     // CorpusBuilder
@@ -712,6 +741,23 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     dispRawLabel: 'raw',
     dispHoverHint:
       'Hover over the narrative arc to inspect density across the text.',
+    dispViewArc: 'Arc',
+    dispViewFano: 'Fano',
+    fanoTitle: 'Fano curve',
+    fanoXLabel: 'words per chunk (log) →',
+    fanoYLabel: 'Fano: variance / mean (log) →',
+    fanoPoissonLabel: 'random (1)',
+    fanoMedianLabel: 'median word',
+    fanoLoading: 'Fetching bags of words per chunk …',
+    fanoTooShort: 'Some books are too short for a Fano curve (needs at least 8 chunks of 300 words).',
+    fanoMaxBooks: (n) => `Showing the first ${n} books.`,
+    fanoPointTitle: (word, size, fano, hits) =>
+      `${word}: Fano ${fano} with chunks of ${size.toLocaleString('en-GB')} words (${hits.toLocaleString('en-GB')} hits in the book)`,
+    fanoNote: (baseChunk, minCount) =>
+      `The book is split into chunks of ${baseChunk} words, and neighbouring chunks are joined into larger ones. Fano is the variance divided by the mean of the hits per chunk: ` +
+      '1 means random spread, higher means the word clumps. The grey band is the middle half of the book\'s own words ' +
+      `(with at least ${minCount} occurrences), and the grey line is the median word. ` +
+      'A curve that rises and flattens shows episodes of that length; one that keeps rising shows a trend through the book; below 1 means an even rhythm.',
     dispEmptyHint:
       'Select a book above (or click "📈 Arc" on a line in Concordance) to view its narrative arc across the text.',
     // CorpusBuilder

@@ -1,0 +1,313 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { BookMetadataRow, ChunksDetailResponse, fetchChunks, normalizeAuthorName } from '../api';
+import { UiStrings } from '../i18n';
+import { SERIES_COLORS } from './TrendChart';
+
+interface Props {
+  t: UiStrings;
+  baseUrl: string;
+  /** Search groups (OR within a group); `*` is a wildcard. */
+  groups: string[][];
+  bookIds: number[];
+  knownMetadata: Record<number, BookMetadataRow>;
+}
+
+/** Smallest chunk the server gives (tokens). Larger chunks are sums of neighbours. */
+const BASE_CHUNK = 300;
+/** Neighbour counts to sum: 300, 600, 1 500, 3 000, 7 500, 15 000, 30 000 tokens. */
+const FACTORS = [1, 2, 5, 10, 25, 50, 100];
+/** A scale needs at least this many chunks for a variance worth showing. */
+const MIN_CHUNKS = 8;
+/** Words with fewer hits in the book are left out of the baseline (too noisy). */
+const BASELINE_MIN_COUNT = 20;
+const MAX_BOOKS = 6;
+
+const WIDTH = 920;
+const HEIGHT = 300;
+const PAD = { left: 56, right: 120, top: 14, bottom: 40 };
+const PLOT_W = WIDTH - PAD.left - PAD.right;
+const PLOT_H = HEIGHT - PAD.top - PAD.bottom;
+
+// Cache per book for the session: the bags only change with a new backend build.
+const chunkCache = new Map<number, ChunksDetailResponse>();
+
+interface BookFano {
+  dhlabid: number;
+  tokens: number;
+  sizes: number[]; // tokens per chunk at each scale
+  q25: number[];
+  median: number[];
+  q75: number[];
+  terms: { label: string; color: string; hits: number; fano: (number | null)[] }[];
+}
+
+/** Variance / mean (sample variance) of the sums of k neighbouring chunks; the incomplete tail is dropped. */
+function fano(series: Float64Array | number[], k: number): number | null {
+  const n = Math.floor(series.length / k);
+  if (n < MIN_CHUNKS) return null;
+  const sums = new Float64Array(n);
+  for (let i = 0; i < n * k; i++) sums[Math.floor(i / k)] += series[i];
+  let mean = 0;
+  for (const v of sums) mean += v;
+  mean /= n;
+  if (mean <= 0) return null;
+  let v2 = 0;
+  for (const v of sums) v2 += (v - mean) ** 2;
+  return v2 / (n - 1) / mean;
+}
+
+function quantile(sorted: number[], q: number): number {
+  if (sorted.length === 0) return NaN;
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+function termMatcher(group: string[]): (form: string) => boolean {
+  const exact = new Set<string>();
+  const patterns: RegExp[] = [];
+  for (const raw of group) {
+    const w = raw.toLowerCase();
+    if (w.includes('*')) {
+      const esc = w.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+      patterns.push(new RegExp(`^${esc}$`, 'u'));
+    } else {
+      exact.add(w);
+    }
+  }
+  return (form) => exact.has(form) || patterns.some((re) => re.test(form));
+}
+
+function analyse(data: ChunksDetailResponse, groups: string[][]): BookFano {
+  const nChunks = data.chunks.length;
+  const factors = FACTORS.filter((k) => Math.floor(nChunks / k) >= MIN_CHUNKS);
+  const sizes = factors.map((k) => k * BASE_CHUNK);
+
+  // Series per form for the baseline: words (letters first) with enough hits.
+  const totals = new Map<string, number>();
+  for (const bag of data.chunks) {
+    for (const [form, c] of Object.entries(bag)) totals.set(form, (totals.get(form) ?? 0) + c);
+  }
+  const series = new Map<string, Float64Array>();
+  for (const [form, n] of totals) {
+    if (n >= BASELINE_MIN_COUNT && /^\p{L}/u.test(form)) series.set(form, new Float64Array(nChunks));
+  }
+  data.chunks.forEach((bag, i) => {
+    for (const [form, c] of Object.entries(bag)) {
+      const arr = series.get(form);
+      if (arr) arr[i] = c;
+    }
+  });
+  const perScale: number[][] = factors.map(() => []);
+  for (const arr of series.values()) {
+    factors.forEach((k, j) => {
+      const f = fano(arr, k);
+      if (f !== null) perScale[j].push(f);
+    });
+  }
+  perScale.forEach((a) => a.sort((x, y) => x - y));
+
+  const terms = groups.map((g, gi) => {
+    const match = termMatcher(g);
+    const arr = new Float64Array(nChunks);
+    data.chunks.forEach((bag, i) => {
+      for (const [form, c] of Object.entries(bag)) if (match(form)) arr[i] += c;
+    });
+    let hits = 0;
+    for (const v of arr) hits += v;
+    return {
+      label: g.join(' | '),
+      color: SERIES_COLORS[gi % SERIES_COLORS.length],
+      hits,
+      fano: factors.map((k) => fano(arr, k)),
+    };
+  });
+
+  return {
+    dhlabid: data.dhlabid,
+    tokens: data.tokens,
+    sizes,
+    q25: perScale.map((a) => quantile(a, 0.25)),
+    median: perScale.map((a) => quantile(a, 0.5)),
+    q75: perScale.map((a) => quantile(a, 0.75)),
+    terms,
+  };
+}
+
+const fmt = (v: number) =>
+  v >= 10 ? v.toLocaleString('nb-NO', { maximumFractionDigits: 0 })
+  : v.toLocaleString('nb-NO', { maximumFractionDigits: 1 });
+
+const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: string }> = ({ t, b, title, author }) => {
+  const values = [
+    ...b.q25, ...b.q75, 1,
+    ...b.terms.flatMap((x) => x.fano.filter((v): v is number => v !== null)),
+  ].filter((v) => Number.isFinite(v) && v > 0);
+  const yMin = Math.min(0.5, ...values) / 1.2;
+  const yMax = Math.max(2, ...values) * 1.2;
+  const xMin = b.sizes[0] / 1.15;
+  const xMax = b.sizes[b.sizes.length - 1] * 1.15;
+  const xOf = (v: number) =>
+    PAD.left + ((Math.log10(v) - Math.log10(xMin)) / (Math.log10(xMax) - Math.log10(xMin))) * PLOT_W;
+  const yOf = (v: number) =>
+    PAD.top + PLOT_H - ((Math.log10(v) - Math.log10(yMin)) / (Math.log10(yMax) - Math.log10(yMin))) * PLOT_H;
+  const yTicks = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].filter((v) => v >= yMin && v <= yMax);
+  const band = [
+    ...b.sizes.map((s, i) => `${xOf(s).toFixed(1)},${yOf(b.q75[i]).toFixed(1)}`),
+    ...[...b.sizes].reverse().map((s, i) => {
+      const j = b.sizes.length - 1 - i;
+      return `${xOf(s).toFixed(1)},${yOf(b.q25[j]).toFixed(1)}`;
+    }),
+  ].join(' ');
+
+  return (
+    <figure className="chart-figure stacked-arc-card">
+      <div className="stacked-arc-title">
+        <strong>{title}</strong>
+        {author && <span className="muted"> · {author}</span>}
+        <span className="muted"> · {b.tokens.toLocaleString('nb-NO')} {t.wordsUnit}</span>
+      </div>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="trend-svg" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
+        role="img" aria-label={`${t.fanoTitle}: ${title}`}>
+        {yTicks.map((v) => (
+          <g key={`y${v}`}>
+            <line x1={PAD.left} x2={PAD.left + PLOT_W} y1={yOf(v)} y2={yOf(v)} stroke="var(--border-subtle)" />
+            <text x={PAD.left - 8} y={yOf(v) + 4} textAnchor="end" className="chart-axis-text">{fmt(v)}</text>
+          </g>
+        ))}
+        {b.sizes.map((s) => (
+          <g key={`x${s}`}>
+            <line x1={xOf(s)} x2={xOf(s)} y1={PAD.top} y2={PAD.top + PLOT_H} stroke="var(--border-subtle)" />
+            <text x={xOf(s)} y={PAD.top + PLOT_H + 16} textAnchor="middle" className="chart-axis-text">
+              {s.toLocaleString('nb-NO')}
+            </text>
+          </g>
+        ))}
+        <polygon points={band} fill="var(--text-muted)" fillOpacity={0.15} />
+        <polyline
+          points={b.sizes.map((s, i) => `${xOf(s).toFixed(1)},${yOf(b.median[i]).toFixed(1)}`).join(' ')}
+          fill="none" stroke="var(--text-muted)" strokeWidth={1.4}
+        />
+        <line x1={PAD.left} x2={PAD.left + PLOT_W} y1={yOf(1)} y2={yOf(1)}
+          stroke="var(--text-muted)" strokeDasharray="4 4" strokeOpacity={0.7} />
+        <text x={PAD.left + PLOT_W + 6} y={yOf(1) + 4} className="chart-axis-text">{t.fanoPoissonLabel}</text>
+        <text x={PAD.left + PLOT_W + 6} y={yOf(b.median[b.median.length - 1]) + 4} className="chart-axis-text">
+          {t.fanoMedianLabel}
+        </text>
+
+        {b.terms.map((term) => {
+          const pts = b.sizes
+            .map((s, i) => ({ s, f: term.fano[i] }))
+            .filter((p): p is { s: number; f: number } => p.f !== null && p.f > 0);
+          if (pts.length === 0) return null;
+          const last = pts[pts.length - 1];
+          return (
+            <g key={term.label}>
+              <polyline
+                points={pts.map((p) => `${xOf(p.s).toFixed(1)},${yOf(p.f).toFixed(1)}`).join(' ')}
+                fill="none" stroke={term.color} strokeWidth={2.2} strokeLinejoin="round"
+              />
+              {pts.map((p) => (
+                <circle key={p.s} cx={xOf(p.s)} cy={yOf(p.f)} r={3.5} fill={term.color}>
+                  <title>{t.fanoPointTitle(term.label, p.s, fmt(p.f), term.hits)}</title>
+                </circle>
+              ))}
+              <text x={xOf(last.s) + 8} y={yOf(last.f) + 4} style={{ fill: term.color, fontSize: 12, fontWeight: 600 }}>
+                {term.label}
+              </text>
+            </g>
+          );
+        })}
+
+        <text x={PAD.left + PLOT_W} y={HEIGHT - 4} textAnchor="end" className="chart-axis-text">{t.fanoXLabel}</text>
+        <text x={12} y={PAD.top + PLOT_H / 2} textAnchor="middle" className="chart-axis-text"
+          transform={`rotate(-90 12 ${PAD.top + PLOT_H / 2})`}>{t.fanoYLabel}</text>
+      </svg>
+    </figure>
+  );
+};
+
+/**
+ * Fano factor (variance / mean of the counts per chunk) against chunk size, for the searched words in
+ * each selected book. Poisson gives 1 at every size. The grey band is the middle half of the book's own
+ * vocabulary, so a word above it clumps more than ordinary words do at that size. A curve that rises and
+ * flattens marks episodes of that length; one that keeps rising marks a trend through the book.
+ */
+export const FanoView: React.FC<Props> = ({ t, baseUrl, groups, bookIds, knownMetadata }) => {
+  const ids = bookIds.slice(0, MAX_BOOKS);
+  const [data, setData] = useState<Record<number, ChunksDetailResponse>>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const missing = ids.filter((id) => !chunkCache.has(id));
+    const fromCache = () => {
+      const out: Record<number, ChunksDetailResponse> = {};
+      for (const id of ids) {
+        const d = chunkCache.get(id);
+        if (d) out[id] = d;
+      }
+      setData(out);
+    };
+    if (missing.length === 0) {
+      fromCache();
+      return;
+    }
+    const ctrl = new AbortController();
+    setLoading(true);
+    setError(null);
+    Promise.all(
+      missing.map((id) =>
+        fetchChunks(baseUrl, id, BASE_CHUNK, ctrl.signal).then((d) => {
+          chunkCache.set(id, d);
+        })
+      )
+    )
+      .then(fromCache)
+      .catch((e: unknown) => {
+        if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
+    return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseUrl, ids.join(',')]);
+
+  const analysed = useMemo(
+    () =>
+      ids
+        .map((id) => data[id])
+        .filter((d): d is ChunksDetailResponse => !!d && d.chunks.length >= MIN_CHUNKS)
+        .map((d) => analyse(d, groups)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, ids.join(','), JSON.stringify(groups)]
+  );
+
+  if (groups.length === 0 || ids.length === 0) return <div className="empty-box">{t.dispEmptyHint}</div>;
+
+  return (
+    <div className="stacked-arcs-list">
+      {loading && <div className="muted">{t.fanoLoading}</div>}
+      {error && <div role="alert" className="error-banner">{error}</div>}
+      {bookIds.length > MAX_BOOKS && <div className="muted">{t.fanoMaxBooks(MAX_BOOKS)}</div>}
+      {analysed.map((b) => {
+        const meta = knownMetadata[b.dhlabid];
+        return (
+          <FanoPanel
+            key={b.dhlabid}
+            t={t}
+            b={b}
+            title={meta?.title?.trim() || `dhlabid ${b.dhlabid}`}
+            author={normalizeAuthorName(meta?.authors)}
+          />
+        );
+      })}
+      {ids.some((id) => data[id] && data[id].chunks.length < MIN_CHUNKS) && (
+        <div className="muted">{t.fanoTooShort}</div>
+      )}
+      {analysed.length > 0 && <p className="chart-caption">{t.fanoNote(BASE_CHUNK, BASELINE_MIN_COUNT)}</p>}
+    </div>
+  );
+};
