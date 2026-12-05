@@ -20,6 +20,9 @@ export interface UiStrings {
   bookSingularUnit: string;
   wordsUnit: string;
   billionWords: string;
+  corpusWords: (tokens: number) => string;
+  corpusMissingText: (books: number) => string;
+  corpusMissingTextTitle: string;
   myCorpora: string;
   defineCorpus: string;
   editCorpus: string;
@@ -259,6 +262,15 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     bookSingularUnit: 'bok',
     wordsUnit: 'ord',
     billionWords: '38,5 mrd. ord',
+    corpusWords: (tokens) =>
+      tokens >= 1e9
+        ? `${(tokens / 1e9).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} mrd. ord`
+        : tokens >= 1e6
+          ? `${(tokens / 1e6).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} mill. ord`
+          : `${tokens.toLocaleString('nb-NO')} ord`,
+    corpusMissingText: (books) => `${books.toLocaleString('nb-NO')} ${books === 1 ? 'bok' : 'bøker'} uten tekst`,
+    corpusMissingTextTitle:
+      'Disse bøkene finnes i katalogen, men teksten er ikke med i korpusmotoren ennå. De telles ikke i søk og statistikk.',
     myCorpora: 'Mine korpus',
     defineCorpus: 'Definer korpus…',
     editCorpus: 'Nytt / endre korpus…',
@@ -533,6 +545,15 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     bookSingularUnit: 'book',
     wordsUnit: 'words',
     billionWords: '38.5B words',
+    corpusWords: (tokens) =>
+      tokens >= 1e9
+        ? `${(tokens / 1e9).toLocaleString('en-GB', { maximumFractionDigits: 1 })}B words`
+        : tokens >= 1e6
+          ? `${(tokens / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 1 })}M words`
+          : `${tokens.toLocaleString('en-GB')} words`,
+    corpusMissingText: (books) => `${books.toLocaleString('en-GB')} ${books === 1 ? 'book' : 'books'} without text`,
+    corpusMissingTextTitle:
+      'These books are in the catalogue, but their text is not in the corpus engine yet. They are not counted in searches or statistics.',
     myCorpora: 'My corpora',
     defineCorpus: 'Define corpus…',
     editCorpus: 'New / edit corpus…',

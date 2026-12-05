@@ -7,7 +7,9 @@ import {
   checkHealth,
   ConcordanceResponse,
   DEFAULT_BASE_URL,
+  CorpusTextStats,
   fetchConcordancePublic,
+  fetchCorpusTextStats,
   fetchMetadata,
   fetchNearCount,
   fetchYearTrend,
@@ -16,6 +18,7 @@ import {
   parseMultiSearchQuery,
   resolveEffectiveCorpus,
   setResponseCacheEnabled,
+  TEXT_STATS_MAX_BOOKS,
 } from './api';
 import {
   CURRENT_BUILD_ID,
@@ -173,6 +176,8 @@ export const App: React.FC = () => {
     size: 0,
     sourceDescription: '',
   });
+  // Words in the corpus and books that have metadata but no text yet; fetched in the background.
+  const [corpusTextStats, setCorpusTextStats] = useState<CorpusTextStats | null>(null);
   const [corpusDialogOpen, setCorpusDialogOpen] = useState<boolean>(false);
   const [helpDialogOpen, setHelpDialogOpen] = useState<boolean>(false);
   const [changelogOpen, setChangelogOpen] = useState<boolean>(false);
@@ -346,6 +351,19 @@ export const App: React.FC = () => {
       })
       .catch(() => setHealth(null));
   }, [baseUrl]);
+
+  useEffect(() => {
+    setCorpusTextStats(null);
+    const token = corpus.enabled ? corpus.corpusToken : null;
+    if (!token || corpus.size <= 0 || corpus.size > TEXT_STATS_MAX_BOOKS) return;
+    const ctrl = new AbortController();
+    fetchCorpusTextStats(baseUrl, token, ctrl.signal)
+      .then(setCorpusTextStats)
+      .catch(() => {
+        // Optional extra: the corpus works without it.
+      });
+    return () => ctrl.abort();
+  }, [baseUrl, corpus.enabled, corpus.corpusToken, corpus.size]);
 
   // Sjekk i bakgrunnen (ved vindusfokus og hvert 5. minutt) om en nyere build er rullet ut på GitHub Pages
   useEffect(() => {
@@ -867,6 +885,14 @@ export const App: React.FC = () => {
                 <span className="badge-accent">
                   {corpus.size.toLocaleString('nb-NO')} {t.booksUnit}
                 </span>
+                {corpusTextStats && (
+                  <span className="muted">{t.corpusWords(corpusTextStats.tokens)}</span>
+                )}
+                {corpusTextStats && corpusTextStats.missingBooks > 0 && (
+                  <span className="muted" title={t.corpusMissingTextTitle}>
+                    · {t.corpusMissingText(corpusTextStats.missingBooks)}
+                  </span>
+                )}
                 <span className="muted">{corpus.sourceDescription}</span>
               </div>
             ) : (

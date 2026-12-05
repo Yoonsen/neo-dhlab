@@ -1790,6 +1790,33 @@ export async function fetchDispersion(
   return timedPost<DispersionResponse>(baseUrl, '/dispersion', req, signal);
 }
 
+export interface CorpusTextStats {
+  /** Books in the corpus that have text in the engine. */
+  books: number;
+  /** Real tokens in those books. */
+  tokens: number;
+  /** Books that are in the metadata but have no text (not digitised as text yet). */
+  missingBooks: number;
+}
+
+/** Largest corpus /counts accepts in one call; above it the server answers 413. */
+export const TEXT_STATS_MAX_BOOKS = 50_000;
+
+/** Books with text, tokens and books without text for a corpus, from one cheap /counts call. */
+export async function fetchCorpusTextStats(
+  baseUrl: string,
+  corpusToken: string,
+  signal?: AbortSignal
+): Promise<CorpusTextStats> {
+  const { data } = await timedPost<CorpusTextStats>(
+    baseUrl,
+    '/counts',
+    { corpusToken, by: 'corpus', words: ['.'] },
+    signal
+  );
+  return { books: data.books, tokens: data.tokens, missingBooks: data.missingBooks ?? 0 };
+}
+
 export async function fetchCollocationsDist(
   baseUrl: string,
   parsed: ParsedQuery,
