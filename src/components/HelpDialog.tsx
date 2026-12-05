@@ -350,6 +350,13 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
               Vonnegut-buer.
             </li>
             <li>
+              <strong>Fano: bok:</strong> Viser om søkeordene kommer spredt
+              eller i klumper gjennom boka, og hvor lange klumpene er, målt
+              mot bokas egne ord (det grå båndet og «typisk ord»). Under
+              figuren ligger <strong>Slik leser du Fano-figuren</strong>, som
+              forklarer høyden, formen og når figuren ikke kan leses.
+            </li>
+            <li>
               <strong>Kurvestil & eksport:</strong> Både i{' '}
               <strong>Trender</strong> og <strong>Narrative buer</strong> kan du
               justere linjetykkelse, gjennomsiktighet (alpha) og fyll under

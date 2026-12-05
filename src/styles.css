@@ -2431,3 +2431,29 @@ tbody th {
   cursor: not-allowed;
 }
 
+
+.fano-guide {
+  font-size: 0.88rem;
+  color: var(--text);
+  max-inline-size: 70ch;
+}
+
+.fano-guide summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.fano-guide h4 {
+  margin: 0.9rem 0 0.25rem;
+  font-size: 0.9rem;
+}
+
+.fano-guide ul {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+
+.fano-guide li + li {
+  margin-block-start: 0.2rem;
+}

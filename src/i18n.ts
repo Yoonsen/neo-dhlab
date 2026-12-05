@@ -178,6 +178,9 @@ export interface UiStrings {
   fanoMaxBooks: (n: number) => string;
   fanoPointTitle: (word: string, size: number, fano: string, hits: number) => string;
   fanoNote: (baseChunk: number, minCount: number) => string;
+  fanoGuideTitle: string;
+  fanoGuideIntro: string;
+  fanoGuideSections: { title: string; items: string[] }[];
   // CorpusBuilder
   corpusModalTitle: string;
   uploadFileTitle: string;
@@ -462,6 +465,45 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     fanoMaxBooks: (n) => `Viser de ${n} første bøkene.`,
     fanoPointTitle: (word, size, fano, hits) =>
       `${word}: Fano ${fano} med bolker på ${size.toLocaleString('nb-NO')} ord (${hits.toLocaleString('nb-NO')} treff i boka)`,
+    fanoGuideTitle: 'Slik leser du Fano-figuren',
+    fanoGuideIntro:
+      'Fano leter etter signal mot støy. Figuren svarer på to spørsmål: kommer treffene i klumper, og hvor lange er i så fall klumpene, målt i ord? ' +
+      'Buen viser hvor i boka ordet står; Fano viser hvordan det kommer, spredt eller i klumper.',
+    fanoGuideSections: [
+      {
+        title: 'De tre referansene',
+        items: [
+          'Stiplet linje ved 1: ren støy. Treffene er strødd tilfeldig, uavhengig av hverandre.',
+          'Grått bånd og «typisk ord»: bokas egen grunntekstur. Nesten alle ord i ekte tekst klumper litt, så sammenlign søkeordet med båndet, ikke med 1.',
+          'Søkeordets kurve: signalet.',
+        ],
+      },
+      {
+        title: 'Høyden: hvor sterkt ordet klumper',
+        items: [
+          'Fano kan leses omtrent som hvor mange treff som kommer sammen. Ligger kurven på 5, kommer treffene i grupper på rundt fem.',
+          'Inne i båndet oppfører ordet seg som grammatikk. Over båndet er det noe tematisk eller episodisk ved det.',
+        ],
+      },
+      {
+        title: 'Formen: hvor lange klumpene er',
+        items: [
+          'Flat ved 1: ingen struktur, ordet er jevnt fordelt på alle skalaer.',
+          'Stiger og flater ut: episoder. Der kurven flater ut, er bolkene større enn episodene, så knekkpunktet viser omtrent hvor lange de er.',
+          'Stiger og faller igjen: episoder av en bestemt lengde, spredt jevnt nok over boka til at store bolker jevner dem ut.',
+          'Stiger hele veien: en trend gjennom boka, for eksempel at ordet hører til én del eller blir vanligere mot slutten. Se på buen.',
+          'Under 1: treffene kommer jevnere enn tilfeldig, i en fast rytme.',
+        ],
+      },
+      {
+        title: 'Når figuren ikke kan leses',
+        items: [
+          'Få treff: med under 20–30 treff er kurven mest støy. Antall treff står når du holder pekeren over et punkt.',
+          'Store bolker: til høyre i figuren er det få bolker (ned til 8), så verdiene kan hoppe uten at det betyr noe. Les formen til venstre og i midten tryggest.',
+          'Fano sier ikke hvor i boka klumpene ligger, bare at de finnes og hvor store de er.',
+        ],
+      },
+    ],
     fanoNote: (baseChunk, minCount) =>
       `Boka deles i bolker på ${baseChunk} ord, og nabobolker slås sammen til større bolker. Fano er variansen delt på snittet av antall treff per bolk: ` +
       '1 betyr tilfeldig spredning, høyere betyr at ordet klumper seg. Det grå båndet er den midterste halvdelen av bokas egne ord ' +
@@ -777,6 +819,45 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     fanoMaxBooks: (n) => `Showing the first ${n} books.`,
     fanoPointTitle: (word, size, fano, hits) =>
       `${word}: Fano ${fano} with chunks of ${size.toLocaleString('en-GB')} words (${hits.toLocaleString('en-GB')} hits in the book)`,
+    fanoGuideTitle: 'How to read the Fano chart',
+    fanoGuideIntro:
+      'Fano looks for signal against noise. The chart answers two questions: do the hits come in clumps, and if so, how long are the clumps, in words? ' +
+      'The arc shows where in the book a word occurs; Fano shows how it comes, spread out or in clumps.',
+    fanoGuideSections: [
+      {
+        title: 'The three references',
+        items: [
+          'Dashed line at 1: pure noise. The hits are scattered at random, independently of each other.',
+          'Grey band and "typical word": the book\'s own background texture. Almost every word in real text clumps a little, so compare the search word with the band, not with 1.',
+          'The search word\'s curve: the signal.',
+        ],
+      },
+      {
+        title: 'Height: how strongly the word clumps',
+        items: [
+          'Fano can be read roughly as how many hits come together. A curve at 5 means the hits come in groups of about five.',
+          'Inside the band the word behaves like grammar. Above the band there is something thematic or episodic about it.',
+        ],
+      },
+      {
+        title: 'Shape: how long the clumps are',
+        items: [
+          'Flat at 1: no structure, the word is evenly spread at every scale.',
+          'Rises and levels off: episodes. Where the curve levels off, the chunks have grown larger than the episodes, so the bend shows roughly how long they are.',
+          'Rises and falls again: episodes of a certain length, spread evenly enough through the book that large chunks even them out.',
+          'Keeps rising: a trend through the book, for example a word that belongs to one part or grows more common towards the end. Look at the arc.',
+          'Below 1: the hits come more evenly than chance, in a steady rhythm.',
+        ],
+      },
+      {
+        title: 'When the chart cannot be read',
+        items: [
+          'Few hits: with fewer than 20–30 hits the curve is mostly noise. The number of hits shows when you hover over a point.',
+          'Large chunks: on the right of the chart there are few chunks (down to 8), so values can jump without meaning anything. Read the shape on the left and in the middle with most confidence.',
+          'Fano does not say where in the book the clumps are, only that they exist and how large they are.',
+        ],
+      },
+    ],
     fanoNote: (baseChunk, minCount) =>
       `The book is split into chunks of ${baseChunk} words, and neighbouring chunks are joined into larger ones. Fano is the variance divided by the mean of the hits per chunk: ` +
       '1 means random spread, higher means the word clumps. The grey band is the middle half of the book\'s own words ' +

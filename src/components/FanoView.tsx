@@ -355,6 +355,22 @@ export const FanoView: React.FC<Props> = ({ t, baseUrl, groups, bookIds, knownMe
         <div className="muted">{t.fanoTooShort}</div>
       )}
       {analysed.length > 0 && <p className="chart-caption">{t.fanoNote(BASE_CHUNK, BASELINE_MIN_COUNT)}</p>}
+      {analysed.length > 0 && (
+        <details className="fano-guide">
+          <summary>{t.fanoGuideTitle}</summary>
+          <p>{t.fanoGuideIntro}</p>
+          {t.fanoGuideSections.map((sec) => (
+            <section key={sec.title}>
+              <h4>{sec.title}</h4>
+              <ul>
+                {sec.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </details>
+      )}
     </div>
   );
 };
