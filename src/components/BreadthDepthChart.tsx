@@ -51,6 +51,10 @@ const HEIGHT = 520;
 const PAD = { left: 64, right: 24, top: 16, bottom: 46 };
 const PLOT_W = WIDTH - PAD.left - PAD.right;
 const PLOT_H = HEIGHT - PAD.top - PAD.bottom;
+/** Speed panel below the main chart: how far each word moves per decade. */
+const SPEED_TOP = HEIGHT + 14;
+const SPEED_H = 130;
+const TOTAL_H = SPEED_TOP + SPEED_H + 40;
 const MAX_POINTS = 24;
 /** Points resting on fewer books than this are left out: a handful of books gives noise. */
 export const MIN_DOCS = 10;
@@ -161,12 +165,45 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
   const clip = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   const axisFont = { fontSize: 11 * fontScale };
 
+  // Speed: length of each segment in log10 units (coverage across, intensity up), per decade.
+  // 1 means the word moved as far as a tenfold change in one decade.
+  const speeds = paths.map(({ s, points }) => ({
+    s,
+    segs: points.slice(1).map((p, i) => {
+      const prev = points[i];
+      const dist = Math.hypot(
+        Math.log10(p.coverage) - Math.log10(prev.coverage),
+        Math.log10(p.y) - Math.log10(prev.y),
+      );
+      const years = Math.max(1, p.key - prev.key);
+      return {
+        from: prev.key,
+        to: p.key,
+        mid: (prev.key + p.key) / 2 + binSize / 2,
+        speed: (dist / years) * 10,
+        gap: p.key - prev.key > binSize,
+      };
+    }),
+  }));
+  const allSegs = speeds.flatMap((x) => x.segs);
+  const tMin = allSegs.length ? Math.min(...allSegs.map((g) => g.mid)) : 0;
+  const tMax = allSegs.length ? Math.max(...allSegs.map((g) => g.mid)) : 1;
+  const sMax = Math.max(0.05, ...allSegs.map((g) => g.speed)) * 1.1;
+  const tOf = (yr: number) => PAD.left + (tMax > tMin ? ((yr - tMin) / (tMax - tMin)) * PLOT_W : PLOT_W / 2);
+  const sOf = (v: number) => SPEED_TOP + SPEED_H - (v / sMax) * SPEED_H;
+  const tStep = pickBinSize(tMax - tMin + 1, 8) <= 5 ? 10 : pickBinSize(tMax - tMin + 1, 8);
+  const tTicks: number[] = [];
+  for (let yr = Math.ceil(tMin / tStep) * tStep; yr <= tMax; yr += tStep) tTicks.push(yr);
+  const sStep = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5].find((st) => sMax / st <= 4) ?? 10;
+  const sTicks: number[] = [];
+  for (let v = 0; v <= sMax + 1e-9; v += sStep) sTicks.push(Number(v.toFixed(3)));
+
   return (
     <svg
       ref={svgRef}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      viewBox={`0 0 ${WIDTH} ${TOTAL_H}`}
       className="trend-svg"
-      style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
+      style={{ aspectRatio: `${WIDTH} / ${TOTAL_H}` }}
       role="img"
       aria-label={`${t.viewBreadth}: ${series.map((s) => s.query).join(', ')}`}
     >
@@ -278,6 +315,53 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
           </g>
         );
       })}
+
+      {allSegs.length > 0 && (
+        <g>
+          <text x={PAD.left} y={SPEED_TOP - 2} className="chart-axis-text" style={{ ...axisFont, fontWeight: 600 }}>
+            {t.breadthSpeedLabel}
+          </text>
+          {sTicks.map((v) => (
+            <g key={`s${v}`}>
+              <line x1={PAD.left} x2={PAD.left + PLOT_W} y1={sOf(v)} y2={sOf(v)} stroke="var(--border-subtle)" />
+              <text x={PAD.left - 8} y={sOf(v) + 4} textAnchor="end" className="chart-axis-text" style={axisFont}>
+                {fmt(v)}
+              </text>
+            </g>
+          ))}
+          {tTicks.map((yr) => (
+            <text
+              key={`t${yr}`} x={tOf(yr)} y={SPEED_TOP + SPEED_H + 16}
+              textAnchor="middle" className="chart-axis-text" style={axisFont}
+            >
+              {yr}
+            </text>
+          ))}
+          {speeds.map(({ s, segs }) => (
+            <g key={`speed-${s.query}`}>
+              {segs.slice(1).map((g, i) => {
+                const prev = segs[i];
+                return (
+                  <line
+                    key={`sl${g.from}`}
+                    x1={tOf(prev.mid)} y1={sOf(prev.speed)} x2={tOf(g.mid)} y2={sOf(g.speed)}
+                    stroke={s.color} strokeWidth={lineWidth * 0.8} strokeOpacity={0.75}
+                    strokeDasharray={g.gap || prev.gap ? '5 5' : undefined}
+                  />
+                );
+              })}
+              {segs.map((g) => (
+                <circle
+                  key={`sc${g.from}`} cx={tOf(g.mid)} cy={sOf(g.speed)} r={2.5 * pointScale}
+                  fill={s.color}
+                >
+                  <title>{t.breadthSpeedTitle(s.query, g.from, g.to, fmt(g.speed))}</title>
+                </circle>
+              ))}
+            </g>
+          ))}
+        </g>
+      )}
 
       {(() => {
         if (!hover) return null;

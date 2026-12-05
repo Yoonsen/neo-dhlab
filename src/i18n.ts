@@ -211,6 +211,8 @@ export interface UiStrings {
   breadthBinLabel: string;
   breadthBinAuto: (years: number) => string;
   breadthBinYears: (years: number) => string;
+  breadthSpeedLabel: string;
+  breadthSpeedTitle: (word: string, from: number, to: number, speed: string) => string;
   breadthHoverStats: (coverage: string, intensity: string, ppm: string, clumping: string) => [string, string];
   rowSortLabel: string;
   rowSortInput: string;
@@ -472,6 +474,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     breadthIsoLabel: (lambda) => `${lambda} treff/bok`,
     breadthIsoLabelPpm: (ppm) => `${ppm} per mill.`,
     breadthNormLabel: 'Juster for boklengde',
+    breadthSpeedLabel: 'Fart: hvor langt ordet flytter seg per tiår (1 = tidobling)',
+    breadthSpeedTitle: (word, from, to, speed) => `${word}, ${from}–${to}: ${speed} per tiår`,
     breadthBinLabel: 'Periode',
     breadthBinAuto: (years) => `Automatisk (${years} år)`,
     breadthBinYears: (years) => `${years} år`,
@@ -758,6 +762,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     breadthIsoLabel: (lambda) => `${lambda} hits/book`,
     breadthIsoLabelPpm: (ppm) => `${ppm} per mill.`,
     breadthNormLabel: 'Adjust for book length',
+    breadthSpeedLabel: 'Speed: how far the word moves per decade (1 = tenfold)',
+    breadthSpeedTitle: (word, from, to, speed) => `${word}, ${from}–${to}: ${speed} per decade`,
     breadthBinLabel: 'Period',
     breadthBinAuto: (years) => `Automatic (${years} years)`,
     breadthBinYears: (years) => `${years} years`,
