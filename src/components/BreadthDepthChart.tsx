@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { YearCountRow } from '../api';
 import { UiStrings } from '../i18n';
 
@@ -70,6 +70,7 @@ const fmt = (v: number) =>
  * where a word spread at random (Poisson) would lie; the height above it is clumping.
  */
 export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, normalize }) => {
+  const [hover, setHover] = useState<{ query: string; index: number } | null>(null);
   const binSize = years.length > 0 ? pickBinSize(years[years.length - 1] - years[0] + 1, MAX_POINTS) : 10;
 
   const paths = useMemo(() => {
@@ -211,7 +212,7 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
         const last = points[points.length - 1];
         // Year labels on the first and last point and on round years only, so paths that
         // cross in a cluster stay readable; every point has its years in the tooltip.
-        const labelEvery = binSize * 5;
+        const labelEvery = binSize >= 20 ? binSize * 2 : binSize * 5;
         const labelled = (i: number) =>
           i === 0 || i === points.length - 1 || points[i].from % labelEvery === 0;
         return (
@@ -220,30 +221,34 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
               points={points.map((p) => `${xOf(p.coverage).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(' ')}
               fill="none" stroke={s.color} strokeWidth={2} strokeOpacity={0.75} strokeLinejoin="round"
             />
-            {points.map((p, i) => (
-              <g key={p.from}>
-                <circle
-                  cx={xOf(p.coverage)} cy={yOf(p.y)}
-                  r={i === points.length - 1 ? 5.5 : 3.5}
-                  fill={i === 0 ? 'var(--surface)' : s.color}
-                  stroke={s.color} strokeWidth={1.5}
+            {points.map((p, i) => {
+              const isHover = hover?.query === s.query && hover.index === i;
+              return (
+                <g
+                  key={p.from}
+                  onMouseEnter={() => setHover({ query: s.query, index: i })}
+                  onMouseLeave={() => setHover(null)}
                 >
-                  <title>
-                    {`${s.query}, ${p.from === p.to ? p.from : `${p.from}–${p.to}`}: ${t.breadthPointTitle(
-                      fmt(p.coverage * 100), fmt(p.intensity), fmt(p.ppm), fmt(p.lambda), p.clumping.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                    )}`}
-                  </title>
-                </circle>
-                {labelled(i) && (
-                  <text
-                    x={xOf(p.coverage) + 6} y={yOf(p.y) + 12}
-                    className="chart-axis-text" style={{ fontSize: 9 }}
-                  >
-                    {p.from}
-                  </text>
-                )}
-              </g>
-            ))}
+                  {/* Larger invisible target so small points are easy to hit. */}
+                  <circle cx={xOf(p.coverage)} cy={yOf(p.y)} r={10} fill="transparent" />
+                  <circle
+                    cx={xOf(p.coverage)} cy={yOf(p.y)}
+                    r={isHover ? 7 : i === points.length - 1 ? 5.5 : 3.5}
+                    fill={i === 0 ? 'var(--surface)' : s.color}
+                    stroke={s.color} strokeWidth={1.5}
+                    style={{ pointerEvents: 'none' }}
+                  />
+                  {labelled(i) && !isHover && (
+                    <text
+                      x={xOf(p.coverage) + 6} y={yOf(p.y) + 12}
+                      className="chart-axis-text" style={{ fontSize: 9, pointerEvents: 'none' }}
+                    >
+                      {p.from}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
             <text
               x={xOf(last.coverage) + 9} y={yOf(last.y) - 6}
               style={{ fill: s.color, fontSize: 12, fontWeight: 600 }}
@@ -253,6 +258,37 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
           </g>
         );
       })}
+
+      {(() => {
+        if (!hover) return null;
+        const path = paths.find((p) => p.s.query === hover.query);
+        const p = path?.points[hover.index];
+        if (!path || !p) return null;
+        const period = p.from === p.to ? `${p.from}` : `${p.from}–${p.to}`;
+        const [line1, line2] = t.breadthHoverStats(
+          fmt(p.coverage * 100), fmt(p.intensity), fmt(p.ppm),
+          p.clumping.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        );
+        const w = Math.max(150, Math.max(line1.length, line2.length) * 6.2 + 20);
+        const h = 58;
+        const px = xOf(p.coverage);
+        const py = yOf(p.y);
+        const bx = px + 14 + w > WIDTH - 4 ? px - 14 - w : px + 14;
+        const by = Math.min(Math.max(py - h / 2, 4), HEIGHT - h - 4);
+        return (
+          <g style={{ pointerEvents: 'none' }}>
+            <rect
+              x={bx} y={by} width={w} height={h} rx={6}
+              fill="var(--surface)" stroke={path.s.color} strokeWidth={1.2} opacity={0.97}
+            />
+            <text x={bx + 10} y={by + 20} style={{ fill: path.s.color, fontSize: 15, fontWeight: 700 }}>
+              {period} <tspan style={{ fontSize: 12, fontWeight: 600 }}>{path.s.query}</tspan>
+            </text>
+            <text x={bx + 10} y={by + 36} className="chart-axis-text" style={{ fontSize: 11 }}>{line1}</text>
+            <text x={bx + 10} y={by + 50} className="chart-axis-text" style={{ fontSize: 11 }}>{line2}</text>
+          </g>
+        );
+      })()}
 
       <text x={PAD.left + PLOT_W} y={HEIGHT - 6} textAnchor="end" className="chart-axis-text">
         {t.breadthXLabel}

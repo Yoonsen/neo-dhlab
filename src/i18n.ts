@@ -202,8 +202,8 @@ export interface UiStrings {
   breadthIsoLabel: (lambda: string) => string;
   breadthIsoLabelPpm: (ppm: string) => string;
   breadthNormLabel: string;
-  breadthPointTitle: (coverage: string, intensity: string, ppm: string, lambda: string, clumping: string) => string;
   breadthNote: (years: number, minDocs: number, normalize: boolean) => string;
+  breadthHoverStats: (coverage: string, intensity: string, ppm: string, clumping: string) => [string, string];
   rowSortLabel: string;
   rowSortInput: string;
   rowSortPeak: string;
@@ -453,8 +453,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     breadthIsoLabel: (lambda) => `${lambda} treff/bok`,
     breadthIsoLabelPpm: (ppm) => `${ppm} per mill.`,
     breadthNormLabel: 'Juster for boklengde',
-    breadthPointTitle: (coverage, intensity, ppm, lambda, clumping) =>
-      `dekning ${coverage} %, intensitet ${intensity} treff/bok, ${ppm} per million ord, ${lambda} treff per bok i korpuset, klumping ${clumping}×`,
+    breadthHoverStats: (coverage, intensity, ppm, clumping) => [
+      `dekning ${coverage} %, intensitet ${intensity} treff/bok`,
+      `${ppm} per million ord, klumping ${clumping}×`,
+    ],
     breadthNote: (years, minDocs, normalize) =>
       `Hvert punkt er ${years === 1 ? 'ett år' : `${years} år`} (bare perioder med minst ${minDocs} bøker med treff); åpen ring = første, stor prikk = siste. ` +
       'Bortover: ordet når flere bøker. Oppover: det brukes mer i bøkene der det står. ' +
@@ -722,8 +724,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     breadthIsoLabel: (lambda) => `${lambda} hits/book`,
     breadthIsoLabelPpm: (ppm) => `${ppm} per mill.`,
     breadthNormLabel: 'Adjust for book length',
-    breadthPointTitle: (coverage, intensity, ppm, lambda, clumping) =>
-      `coverage ${coverage} %, intensity ${intensity} hits/book, ${ppm} per million words, ${lambda} hits per book in the corpus, clumping ${clumping}×`,
+    breadthHoverStats: (coverage, intensity, ppm, clumping) => [
+      `coverage ${coverage} %, intensity ${intensity} hits/book`,
+      `${ppm} per million words, clumping ${clumping}×`,
+    ],
     breadthNote: (years, minDocs, normalize) =>
       `Each point is ${years === 1 ? 'one year' : `${years} years`} (only periods with at least ${minDocs} books with a hit); open ring = first, large dot = last. ` +
       'Across: the word reaches more books. Up: it is used more in the books it is in. ' +
