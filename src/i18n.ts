@@ -203,6 +203,9 @@ export interface UiStrings {
   breadthIsoLabelPpm: (ppm: string) => string;
   breadthNormLabel: string;
   breadthNote: (years: number, minDocs: number, normalize: boolean) => string;
+  breadthBinLabel: string;
+  breadthBinAuto: (years: number) => string;
+  breadthBinYears: (years: number) => string;
   breadthHoverStats: (coverage: string, intensity: string, ppm: string, clumping: string) => [string, string];
   rowSortLabel: string;
   rowSortInput: string;
@@ -453,6 +456,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     breadthIsoLabel: (lambda) => `${lambda} treff/bok`,
     breadthIsoLabelPpm: (ppm) => `${ppm} per mill.`,
     breadthNormLabel: 'Juster for boklengde',
+    breadthBinLabel: 'Periode',
+    breadthBinAuto: (years) => `Automatisk (${years} år)`,
+    breadthBinYears: (years) => `${years} år`,
     breadthHoverStats: (coverage, intensity, ppm, clumping) => [
       `dekning ${coverage} %, intensitet ${intensity} treff/bok`,
       `${ppm} per million ord, klumping ${clumping}×`,
@@ -460,6 +466,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     breadthNote: (years, minDocs, normalize) =>
       `Hvert punkt er ${years === 1 ? 'ett år' : `${years} år`} (bare perioder med minst ${minDocs} bøker med treff); åpen ring = første, stor prikk = siste. ` +
       'Bortover: ordet når flere bøker. Oppover: det brukes mer i bøkene der det står. ' +
+      'Lange streker betyr stor endring, ikke lang tid; stiplet strek = perioder uten nok bøker er hoppet over. ' +
       (normalize
         ? 'Intensiteten er delt på gjennomsnittlig boklengde i perioden, så skrå linjer viser lik frekvens per million ord. ' +
           'Hold pekeren over et punkt for tall og klumping.'
@@ -724,6 +731,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     breadthIsoLabel: (lambda) => `${lambda} hits/book`,
     breadthIsoLabelPpm: (ppm) => `${ppm} per mill.`,
     breadthNormLabel: 'Adjust for book length',
+    breadthBinLabel: 'Period',
+    breadthBinAuto: (years) => `Automatic (${years} years)`,
+    breadthBinYears: (years) => `${years} years`,
     breadthHoverStats: (coverage, intensity, ppm, clumping) => [
       `coverage ${coverage} %, intensity ${intensity} hits/book`,
       `${ppm} per million words, clumping ${clumping}×`,
@@ -731,6 +741,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     breadthNote: (years, minDocs, normalize) =>
       `Each point is ${years === 1 ? 'one year' : `${years} years`} (only periods with at least ${minDocs} books with a hit); open ring = first, large dot = last. ` +
       'Across: the word reaches more books. Up: it is used more in the books it is in. ' +
+      'Long segments mean large change, not long time; a dashed segment skips periods with too few books. ' +
       (normalize
         ? 'Intensity is divided by the mean book length of the period, so diagonals show equal frequency per million words. ' +
           'Hover over a point for numbers and clumping.'

@@ -24,9 +24,12 @@ interface Props {
   svgRef: React.RefObject<SVGSVGElement>;
   /** Divide intensity by the period's mean book length, so the diagonals become per-million frequencies. */
   normalize: boolean;
+  /** Years per point; 0 picks a round size from the visible span. */
+  binYears: number;
 }
 
 interface Point {
+  key: number; // start year of the bin, before clipping to the visible span
   from: number;
   to: number;
   coverage: number; // share of books with a hit, 0..1
@@ -69,9 +72,9 @@ const fmt = (v: number) =>
  * and intensity up, both on log scales, so equal λ falls on diagonals. The dashed curve is
  * where a word spread at random (Poisson) would lie; the height above it is clumping.
  */
-export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, normalize }) => {
+export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, normalize, binYears }) => {
   const [hover, setHover] = useState<{ query: string; index: number } | null>(null);
-  const binSize = years.length > 0 ? pickBinSize(years[years.length - 1] - years[0] + 1, MAX_POINTS) : 10;
+  const binSize = breadthBinSize(years, binYears);
 
   const paths = useMemo(() => {
     if (years.length === 0) return [];
@@ -98,6 +101,7 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
           const lambda = b.total / b.books;
           const meanLength = b.tokens / b.books;
           return {
+            key: from,
             from: Math.max(from, years[0]),
             to: Math.min(from + binSize - 1, years[years.length - 1]),
             coverage: b.docs / b.books,
@@ -217,10 +221,19 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
           i === 0 || i === points.length - 1 || points[i].from % labelEvery === 0;
         return (
           <g key={s.query}>
-            <polyline
-              points={points.map((p) => `${xOf(p.coverage).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(' ')}
-              fill="none" stroke={s.color} strokeWidth={2} strokeOpacity={0.75} strokeLinejoin="round"
-            />
+            {points.slice(1).map((p, i) => {
+              // Dashed where periods in between were left out (too few books), so a gap is visible.
+              const prev = points[i];
+              const gap = p.key - prev.key > binSize;
+              return (
+                <line
+                  key={`seg${p.key}`}
+                  x1={xOf(prev.coverage)} y1={yOf(prev.y)} x2={xOf(p.coverage)} y2={yOf(p.y)}
+                  stroke={s.color} strokeWidth={2} strokeOpacity={gap ? 0.55 : 0.75}
+                  strokeDasharray={gap ? '5 5' : undefined} strokeLinecap="round"
+                />
+              );
+            })}
             {points.map((p, i) => {
               const isHover = hover?.query === s.query && hover.index === i;
               return (
@@ -303,5 +316,8 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
   );
 };
 
-export const breadthBinSize = (years: number[]) =>
-  years.length > 0 ? pickBinSize(years[years.length - 1] - years[0] + 1, MAX_POINTS) : 10;
+export const BREADTH_BIN_CHOICES = [0, 5, 10, 25, 50] as const;
+
+export const breadthBinSize = (years: number[], binYears = 0) =>
+  binYears > 0 ? binYears
+  : years.length > 0 ? pickBinSize(years[years.length - 1] - years[0] + 1, MAX_POINTS) : 10;
