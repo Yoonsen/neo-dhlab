@@ -132,7 +132,7 @@ export interface UiStrings {
   collColZ: string;
   collCaptionBefore: (word: string, w: number, mu0: string) => string;
   collCaptionAfter: (word: string, w: number, mu0: string) => string;
-  // Vonnegut arcs (Dispersion)
+  // Narrative arcs (Dispersion)
   dispHeaderTitle: (count: number) => string;
   dispHeaderSub: string;
   dispCorpusHits: (hits: number, total: number) => string;
@@ -298,7 +298,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabConcordance: 'Konkordans',
     tabCollocations: 'Kollokasjoner',
     tabTrends: 'Trender',
-    tabDispersion: 'Vonnegut-bue',
+    tabDispersion: 'Narrative buer',
     searchPlaceholder: 'Søk: demokrati, diktatur eller NEAR(skib storm, 10)',
     recentSearches: 'Siste søk ▾',
     recentSearchesHeader: 'Siste søk (lagret i nettleseren)',
@@ -377,7 +377,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     colRight: 'Høyre kontekst',
     colArc: 'Bue',
     arcBtnLabel: '📈 Bue',
-    arcBtnTitle: (title) => `Vis Vonnegut-bue (narrativ bue) i «${title}»`,
+    arcBtnTitle: (title) => `Vis narrativ bue i «${title}»`,
     linesFromBooks: (lines, books) => `${lines} linjer fra ${books} bøker`,
     // Collocations
     collDirLabel: 'Retning:',
@@ -407,8 +407,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       `← Foran «${word}» (−${w} ord · μ₀=${mu0})`,
     collCaptionAfter: (word, w, mu0) =>
       `Etter «${word}» → (+${w} ord · μ₀=${mu0})`,
-    // Vonnegut arcs (Dispersion)
-    dispHeaderTitle: (count) => `Vonnegut-bue · Bøker (${count}/10):`,
+    // Narrative arcs (Dispersion)
+    dispHeaderTitle: (count) => `Narrative buer · Bøker (${count}/10):`,
     dispCorpusHits: (hits, total) =>
       `Viser ${hits.toLocaleString('nb-NO')} av ${total.toLocaleString('nb-NO')} bøker i korpuset, de som har treff på søket.`,
     dispCorpusNoHits: (total) =>
@@ -435,7 +435,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     dispSmooth3: '±1 del (3)',
     dispSmooth5: '±2 deler (5)',
     dispSmooth9: '±4 deler (9)',
-    dispSmooth15: 'Vonnegut-bue (±7)',
+    dispSmooth15: 'Grov bue (±7)',
     dispLoading: 'Beregner narrativ bue gjennom teksten…',
     dispHoverSegment: (seg, total, pct) =>
       `Del ${seg} / ${total} (${pct} % ut i forløpet):`,
@@ -610,7 +610,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabConcordance: 'Concordance',
     tabCollocations: 'Collocations',
     tabTrends: 'Trends',
-    tabDispersion: 'Vonnegut arcs',
+    tabDispersion: 'Narrative arcs',
     searchPlaceholder: 'Search: demokrati, diktatur or NEAR(skib storm, 10)',
     recentSearches: 'Recent ▾',
     recentSearchesHeader: 'Recent searches (saved in browser)',
@@ -690,7 +690,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     colArc: 'Arc',
     arcBtnLabel: '📈 Arc',
     arcBtnTitle: (title) =>
-      `View Vonnegut arc (narrative dispersion) in "${title}"`,
+      `View narrative arc in "${title}"`,
     linesFromBooks: (lines, books) => `${lines} lines from ${books} books`,
     // Collocations
     collDirLabel: 'Direction:',
@@ -720,8 +720,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       `← Before "${word}" (−${w} words · μ₀=${mu0})`,
     collCaptionAfter: (word, w, mu0) =>
       `After "${word}" → (+${w} words · μ₀=${mu0})`,
-    // Vonnegut arcs (Dispersion)
-    dispHeaderTitle: (count) => `Vonnegut arcs · Books (${count}/10):`,
+    // Narrative arcs (Dispersion)
+    dispHeaderTitle: (count) => `Narrative arcs · Books (${count}/10):`,
     dispCorpusHits: (hits, total) =>
       `Showing ${hits.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')} books in the corpus, the ones with hits for the search.`,
     dispCorpusNoHits: (total) =>
@@ -748,7 +748,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     dispSmooth3: '±1 bin (3)',
     dispSmooth5: '±2 bins (5)',
     dispSmooth9: '±4 bins (9)',
-    dispSmooth15: 'Vonnegut arc (±7)',
+    dispSmooth15: 'Broad arc (±7)',
     dispLoading: 'Computing narrative arc across the text…',
     dispHoverSegment: (seg, total, pct) =>
       `Segment ${seg} / ${total} (${pct}% through text):`,

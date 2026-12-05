@@ -317,7 +317,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
         </section>
 
         <section className="help-section">
-          <h3>5. Konkordans, Kollokasjoner og Vonnegut-bue</h3>
+          <h3>5. Konkordans, Kollokasjoner og Narrative buer</h3>
           <ul>
             <li>
               <strong>Fargemerket Konkordans & Nettbiblioteket:</strong> Støtter
@@ -338,17 +338,20 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
               for å sammenligne venstre- og høyrekollokater direkte.
             </li>
             <li>
-              <strong>Vonnegut-bue (<code>/dispersion</code>):</strong> Klikk{' '}
+              <strong>Narrative buer (<code>/dispersion</code>):</strong> Klikk{' '}
               <strong>📈 Bue</strong> på en konkordansrad (eller åpne fanen{' '}
-              <strong>Vonnegut-bue</strong>) for å plotte hvordan søkeordene
+              <strong>Narrative buer</strong>) for å plotte hvordan søkeordene
               eller tegnene (f.eks. <code>., \,</code>) fordeler seg gjennom
               bokas tekstforløp (0–100 % eller faste ordvinduer). Velg opptil 10
               bøker for å sammenligne et forfatterskap etter hverandre, under
-              hverandre eller summert oppå hverandre.
+              hverandre eller summert oppå hverandre. Med et lite korpus viser
+              fanen bare bøkene som har treff på søket. Buene er i slekt med
+              Kurt Vonneguts «shapes of stories», og kalles derfor også
+              Vonnegut-buer.
             </li>
             <li>
               <strong>Kurvestil & eksport:</strong> Både i{' '}
-              <strong>Trender</strong> og <strong>Vonnegut-bue</strong> kan du
+              <strong>Trender</strong> og <strong>Narrative buer</strong> kan du
               justere linjetykkelse, gjennomsiktighet (alpha) og fyll under
               kurve via <strong>Kurvestil ▾</strong>, og laste ned høyoppløselig{' '}
               <strong>PNG</strong> eller <strong>Excel (.xlsx)</strong>.

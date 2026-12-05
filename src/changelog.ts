@@ -18,9 +18,29 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-02.4';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-06.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-06.1',
+    date: '2026-12-06',
+    title: {
+      no: 'Narrative buer og Fano-kurver',
+      en: 'Narrative arcs and Fano curves',
+    },
+    items: {
+      no: [
+        'Fanen heter nå «Narrative buer». Buene er i slekt med Kurt Vonneguts «shapes of stories», men navnet beskriver hva de viser.',
+        'Med et lite korpus (inntil 1 000 bøker) viser fanen bare bøkene som har treff på søket, og sier hvor mange av korpusets bøker det er.',
+        '«Fano: bok» viser hvor mye søkeordene klumper seg i boka ved ulike bolkstørrelser, sammenlignet med bokas egne ord. Den grå linja er «typisk ord», og ordet som følger den best, står ved linja.',
+      ],
+      en: [
+        'The tab is now called "Narrative arcs". The arcs are related to Kurt Vonnegut\'s "shapes of stories", but the name says what they show.',
+        'With a small corpus (up to 1,000 books) the tab lists only the books with hits for the search, and says how many of the corpus books that is.',
+        '"Fano: book" shows how much the search words clump in the book at different chunk sizes, compared with the book\'s own words. The grey line is the "typical word", and the word that follows it best is shown by the line.',
+      ],
+    },
+  },
   {
     version: '2026-12-02.4',
     date: '2026-12-02',
