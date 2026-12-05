@@ -26,6 +26,12 @@ interface Props {
   normalize: boolean;
   /** Years per point; 0 picks a round size from the visible span. */
   binYears: number;
+  /** Stroke width of the paths, in px. */
+  lineWidth: number;
+  /** Scale for the point radii. */
+  pointScale: number;
+  /** Scale for all text in the chart. */
+  fontScale: number;
 }
 
 interface Point {
@@ -72,7 +78,7 @@ const fmt = (v: number) =>
  * and intensity up, both on log scales, so equal λ falls on diagonals. The dashed curve is
  * where a word spread at random (Poisson) would lie; the height above it is clumping.
  */
-export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, normalize, binYears }) => {
+export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, normalize, binYears, lineWidth, pointScale, fontScale }) => {
   const [hover, setHover] = useState<{ query: string; index: number } | null>(null);
   const binSize = breadthBinSize(years, binYears);
 
@@ -153,6 +159,7 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
   }
 
   const clip = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  const axisFont = { fontSize: 11 * fontScale };
 
   return (
     <svg
@@ -166,7 +173,7 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
       {xTicks.map((v) => (
         <g key={`x${v}`}>
           <line x1={xOf(v)} x2={xOf(v)} y1={PAD.top} y2={PAD.top + PLOT_H} stroke="var(--border-subtle)" />
-          <text x={xOf(v)} y={PAD.top + PLOT_H + 16} textAnchor="middle" className="chart-axis-text">
+          <text x={xOf(v)} y={PAD.top + PLOT_H + 16} textAnchor="middle" className="chart-axis-text" style={axisFont}>
             {fmt(v * 100)} %
           </text>
         </g>
@@ -174,7 +181,7 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
       {yTicks.map((v) => (
         <g key={`y${v}`}>
           <line x1={PAD.left} x2={PAD.left + PLOT_W} y1={yOf(v)} y2={yOf(v)} stroke="var(--border-subtle)" />
-          <text x={PAD.left - 8} y={yOf(v) + 4} textAnchor="end" className="chart-axis-text">
+          <text x={PAD.left - 8} y={yOf(v) + 4} textAnchor="end" className="chart-axis-text" style={axisFont}>
             {fmt(v)}
           </text>
         </g>
@@ -192,7 +199,7 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
               x1={xOf(c0)} y1={yOf(l / c0)} x2={xOf(c1)} y2={yOf(l / c1)}
               stroke="var(--text-muted)" strokeOpacity={0.35} strokeDasharray="2 4"
             />
-            <text x={xOf(labelC) + 4} y={yOf(l / labelC) - 4} className="chart-axis-text" fillOpacity={0.8}>
+            <text x={xOf(labelC) + 4} y={yOf(l / labelC) - 4} className="chart-axis-text" style={axisFont} fillOpacity={0.8}>
               {normalize ? t.breadthIsoLabelPpm(fmt(l)) : t.breadthIsoLabel(fmt(l))}
             </text>
           </g>
@@ -205,7 +212,7 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
             points={poisson.join(' ')}
             fill="none" stroke="var(--text-muted)" strokeWidth={1.4} strokeDasharray="6 4"
           />
-          <text x={PAD.left + 6} y={yOf(1) - 6} className="chart-axis-text">
+          <text x={PAD.left + 6} y={yOf(1) - 6} className="chart-axis-text" style={axisFont}>
             {t.breadthRandomLabel}
           </text>
         </g>
@@ -229,7 +236,7 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
                 <line
                   key={`seg${p.key}`}
                   x1={xOf(prev.coverage)} y1={yOf(prev.y)} x2={xOf(p.coverage)} y2={yOf(p.y)}
-                  stroke={s.color} strokeWidth={2} strokeOpacity={gap ? 0.55 : 0.75}
+                  stroke={s.color} strokeWidth={lineWidth} strokeOpacity={gap ? 0.55 : 0.75}
                   strokeDasharray={gap ? '5 5' : undefined} strokeLinecap="round"
                 />
               );
@@ -243,18 +250,18 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
                   onMouseLeave={() => setHover(null)}
                 >
                   {/* Larger invisible target so small points are easy to hit. */}
-                  <circle cx={xOf(p.coverage)} cy={yOf(p.y)} r={10} fill="transparent" />
+                  <circle cx={xOf(p.coverage)} cy={yOf(p.y)} r={Math.max(10, 7 * pointScale)} fill="transparent" />
                   <circle
                     cx={xOf(p.coverage)} cy={yOf(p.y)}
-                    r={isHover ? 7 : i === points.length - 1 ? 5.5 : 3.5}
+                    r={(isHover ? 7 : i === points.length - 1 ? 5.5 : 3.5) * pointScale}
                     fill={i === 0 ? 'var(--surface)' : s.color}
                     stroke={s.color} strokeWidth={1.5}
                     style={{ pointerEvents: 'none' }}
                   />
                   {labelled(i) && !isHover && (
                     <text
-                      x={xOf(p.coverage) + 6} y={yOf(p.y) + 12}
-                      className="chart-axis-text" style={{ fontSize: 9, pointerEvents: 'none' }}
+                      x={xOf(p.coverage) + 3 + 3 * pointScale} y={yOf(p.y) + 3 + 9 * fontScale}
+                      className="chart-axis-text" style={{ fontSize: 9 * fontScale, pointerEvents: 'none' }}
                     >
                       {p.from}
                     </text>
@@ -263,8 +270,8 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
               );
             })}
             <text
-              x={xOf(last.coverage) + 9} y={yOf(last.y) - 6}
-              style={{ fill: s.color, fontSize: 12, fontWeight: 600 }}
+              x={xOf(last.coverage) + 4 + 5 * pointScale} y={yOf(last.y) - 6}
+              style={{ fill: s.color, fontSize: 12 * fontScale, fontWeight: 600 }}
             >
               {s.query}
             </text>
@@ -303,11 +310,11 @@ export const BreadthDepthChart: React.FC<Props> = ({ t, series, years, svgRef, n
         );
       })()}
 
-      <text x={PAD.left + PLOT_W} y={HEIGHT - 6} textAnchor="end" className="chart-axis-text">
+      <text x={PAD.left + PLOT_W} y={HEIGHT - 6} textAnchor="end" className="chart-axis-text" style={axisFont}>
         {t.breadthXLabel}
       </text>
       <text
-        x={14} y={PAD.top + PLOT_H / 2} textAnchor="middle" className="chart-axis-text"
+        x={14} y={PAD.top + PLOT_H / 2} textAnchor="middle" className="chart-axis-text" style={axisFont}
         transform={`rotate(-90 14 ${PAD.top + PLOT_H / 2})`}
       >
         {normalize ? t.breadthYLabelNorm : t.breadthYLabel}

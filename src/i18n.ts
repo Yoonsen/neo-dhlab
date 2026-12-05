@@ -89,6 +89,8 @@ export interface UiStrings {
   noTrendData: string;
   curveStyleBtn: string;
   curveThicknessLabel: string;
+  pointSizeLabel: string;
+  fontSizeLabel: string;
   curveAlphaLabel: string;
   curveFillLabel: string;
   curveResetBtn: string;
@@ -342,6 +344,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     noTrendData: 'Ingen årsdata funnet for dette søket/korpuset.',
     curveStyleBtn: 'Kurvestil ▾',
     curveThicknessLabel: 'Tykkelse:',
+    pointSizeLabel: 'Punktstørrelse:',
+    fontSizeLabel: 'Skriftstørrelse:',
     curveAlphaLabel: 'Alpha (dekkevne):',
     curveFillLabel: 'Fyll under kurve',
     curveResetBtn: 'Nullstill',
@@ -625,6 +629,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     noTrendData: 'No yearly data found for this query/corpus.',
     curveStyleBtn: 'Curve style ▾',
     curveThicknessLabel: 'Thickness:',
+    pointSizeLabel: 'Point size:',
+    fontSizeLabel: 'Font size:',
     curveAlphaLabel: 'Alpha (opacity):',
     curveFillLabel: 'Fill area under curve',
     curveResetBtn: 'Reset',

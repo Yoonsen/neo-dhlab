@@ -55,6 +55,9 @@ interface TrendStyle {
   circleSize: number;
   breadthNorm: boolean;
   breadthBin: number;
+  breadthLine: number;
+  breadthPoint: number;
+  breadthFont: number;
 }
 
 const DEFAULT_TREND_STYLE: TrendStyle = {
@@ -70,6 +73,9 @@ const DEFAULT_TREND_STYLE: TrendStyle = {
   circleSize: 1,
   breadthNorm: true,
   breadthBin: 0,
+  breadthLine: 2,
+  breadthPoint: 1,
+  breadthFont: 1,
 };
 
 function loadTrendStyle(): TrendStyle {
@@ -92,6 +98,9 @@ function loadTrendStyle(): TrendStyle {
       breadthBin: (BREADTH_BIN_CHOICES as readonly number[]).includes(raw.breadthBin)
         ? raw.breadthBin
         : DEFAULT_TREND_STYLE.breadthBin,
+      breadthLine: num(raw.breadthLine, 0.8, 6, DEFAULT_TREND_STYLE.breadthLine),
+      breadthPoint: num(raw.breadthPoint, 0.5, 3, DEFAULT_TREND_STYLE.breadthPoint),
+      breadthFont: num(raw.breadthFont, 0.7, 2, DEFAULT_TREND_STYLE.breadthFont),
     };
   } catch {
     return DEFAULT_TREND_STYLE;
@@ -156,6 +165,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [circleSize, setCircleSize] = useState<number>(initialStyle.circleSize);
   const [breadthNorm, setBreadthNorm] = useState<boolean>(initialStyle.breadthNorm);
   const [breadthBin, setBreadthBin] = useState<number>(initialStyle.breadthBin);
+  const [breadthLine, setBreadthLine] = useState<number>(initialStyle.breadthLine);
+  const [breadthPoint, setBreadthPoint] = useState<number>(initialStyle.breadthPoint);
+  const [breadthFont, setBreadthFont] = useState<number>(initialStyle.breadthFont);
   const isGrid = view === 'heatmap' || view === 'circles';
   // Breadth and depth: its own chart, drawn from the raw year counts (no measure, no smoothing).
   const isBreadth = view === 'breadth';
@@ -175,12 +187,15 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         circleSize,
         breadthNorm,
         breadthBin,
+        breadthLine,
+        breadthPoint,
+        breadthFont,
       };
       localStorage.setItem(TREND_STYLE_KEY, JSON.stringify(style));
     } catch {
       // storage unavailable (private mode etc.): the chart still works with defaults
     }
-  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale, showCentre, circleSize, breadthNorm, breadthBin]);
+  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale, showCentre, circleSize, breadthNorm, breadthBin, breadthLine, breadthPoint, breadthFont]);
   const [hoverIndexRaw, setHoverIndex] = useState<number | null>(null);
 
   const dataBounds = useMemo(() => {
@@ -916,7 +931,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           className="btn-secondary"
           aria-expanded={showStyleBox}
           onClick={() => setShowStyleBox((v) => !v)}
-          disabled={computedSeries.length === 0 || isBreadth}
+          disabled={computedSeries.length === 0}
         >
           ⚙ {t.moreOptionsBtn}
         </button>
@@ -981,9 +996,45 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         </div>
       </div>
 
-      {showStyleBox && !isBreadth && computedSeries.length > 0 && (
+      {showStyleBox && computedSeries.length > 0 && (
         <div className="curve-style-toolbox" role="region" aria-label={t.moreOptionsBtn}>
-          {isGrid ? (
+          {isBreadth ? (
+            <>
+              <div className="slider-wrap">
+                <label htmlFor={`${smoothSelectId}-breadth-line`}>
+                  {t.curveThicknessLabel} <strong>{breadthLine.toFixed(1)} px</strong>
+                </label>
+                <input
+                  id={`${smoothSelectId}-breadth-line`}
+                  type="range" min={0.8} max={6} step={0.2}
+                  value={breadthLine}
+                  onChange={(e) => setBreadthLine(Number(e.target.value))}
+                />
+              </div>
+              <div className="slider-wrap">
+                <label htmlFor={`${smoothSelectId}-breadth-point`}>
+                  {t.pointSizeLabel} <strong>{breadthPoint.toFixed(1)}×</strong>
+                </label>
+                <input
+                  id={`${smoothSelectId}-breadth-point`}
+                  type="range" min={0.5} max={3} step={0.1}
+                  value={breadthPoint}
+                  onChange={(e) => setBreadthPoint(Number(e.target.value))}
+                />
+              </div>
+              <div className="slider-wrap">
+                <label htmlFor={`${smoothSelectId}-breadth-font`}>
+                  {t.fontSizeLabel} <strong>{breadthFont.toFixed(1)}×</strong>
+                </label>
+                <input
+                  id={`${smoothSelectId}-breadth-font`}
+                  type="range" min={0.7} max={2} step={0.1}
+                  value={breadthFont}
+                  onChange={(e) => setBreadthFont(Number(e.target.value))}
+                />
+              </div>
+            </>
+          ) : isGrid ? (
             <>
               <div className="field-inline">
                 <label htmlFor={`${smoothSelectId}-sort`}>{t.rowSortLabel}</label>
@@ -1144,6 +1195,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 svgRef={svgRef}
                 normalize={breadthNorm}
                 binYears={breadthBin}
+                lineWidth={breadthLine}
+                pointScale={breadthPoint}
+                fontScale={breadthFont}
               />
             ) : (
             <svg
