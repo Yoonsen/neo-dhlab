@@ -1774,6 +1774,37 @@ export async function fetchMetadata(
   );
 }
 
+/** One search as its own /dispersion series, in the same form as /concordance_public. */
+export interface DispersionQuery {
+  terms?: string[];
+  termGroups?: string[][];
+  matchMode?: 'near' | 'sequence';
+  window?: number;
+  symmetric?: boolean;
+  label?: string;
+}
+
+/**
+ * A parsed search expression as a /dispersion query. Hits are counted where the anchor stands (the first
+ * group, or the group marked with ^; for a phrase, its first word), so a series sums to the same total as
+ * /near_query with ^ on that group.
+ */
+export function buildDispersionQuery(parsed: ParsedQuery): DispersionQuery {
+  const q: DispersionQuery = { label: parsed.raw.trim() };
+  if (parsed.hasWildcardOrGroup && parsed.termGroups) {
+    q.termGroups = parsed.termGroups;
+  } else {
+    q.terms = parsed.terms;
+  }
+  if (parsed.matchMode === 'sequence') {
+    q.matchMode = 'sequence';
+  } else if (parsed.terms.length >= 2) {
+    q.window = Math.min(24, Math.max(1, parsed.window));
+    if (!parsed.symmetric) q.symmetric = false;
+  }
+  return q;
+}
+
 export async function fetchDispersion(
   baseUrl: string,
   req: {
@@ -1781,6 +1812,7 @@ export async function fetchDispersion(
     corpusToken?: string;
     terms?: string[];
     termGroups?: string[][];
+    queries?: DispersionQuery[];
     maxVariants?: number;
     window?: number;
     bins?: number;

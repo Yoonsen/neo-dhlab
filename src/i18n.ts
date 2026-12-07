@@ -137,7 +137,6 @@ export interface UiStrings {
   dispHeaderSub: string;
   dispCorpusHits: (hits: number, total: number) => string;
   dispCorpusNoHits: (total: number) => string;
-  dispUncounted: (expressions: string) => string;
   dispFilterPlaceholder: string;
   dispAddIdBtn: string;
   dispKeepFirstBtn: string;
@@ -416,8 +415,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     dispHeaderTitle: (count) => `Narrative buer · Bøker (${count}/10):`,
     dispCorpusHits: (hits, total) =>
       `Viser ${hits.toLocaleString('nb-NO')} av ${total.toLocaleString('nb-NO')} bøker i korpuset, de som har treff på søket.`,
-    dispUncounted: (expressions) =>
-      `Vises ikke: ${expressions}. Buene kan foreløpig bare telle uttrykk med ett ord (eller ordvarianter med * og |), ikke uttrykk med flere ord.`,
     dispCorpusNoHits: (total) =>
       `Ingen av de ${total.toLocaleString('nb-NO')} bøkene i korpuset har treff på søket.`,
     dispHeaderSub:
@@ -772,8 +769,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     dispHeaderTitle: (count) => `Narrative arcs · Books (${count}/10):`,
     dispCorpusHits: (hits, total) =>
       `Showing ${hits.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')} books in the corpus, the ones with hits for the search.`,
-    dispUncounted: (expressions) =>
-      `Not shown: ${expressions}. The arcs can so far only count one-word expressions (or word variants with * and |), not expressions with several words.`,
     dispCorpusNoHits: (total) =>
       `None of the ${total.toLocaleString('en-GB')} books in the corpus has hits for the search.`,
     dispHeaderSub:

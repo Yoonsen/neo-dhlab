@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookMetadataRow, ChunksDetailResponse, fetchChunks, normalizeAuthorName } from '../api';
+import {
+  BookMetadataRow,
+  ChunksDetailResponse,
+  DispersionQuery,
+  fetchChunks,
+  fetchDispersion,
+  normalizeAuthorName,
+} from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { downloadPng, downloadSvg, fileStem } from '../svgExport';
@@ -8,8 +15,8 @@ import { SERIES_COLORS } from './TrendChart';
 interface Props {
   t: UiStrings;
   baseUrl: string;
-  /** Search groups (OR within a group); `*` is a wildcard. */
-  groups: string[][];
+  /** One /dispersion query per typed search expression (words, OR-groups, phrases, NEAR). */
+  queries: DispersionQuery[];
   bookIds: number[];
   knownMetadata: Record<number, BookMetadataRow>;
 }
@@ -32,6 +39,8 @@ const PLOT_H = HEIGHT - PAD.top - PAD.bottom;
 
 // Cache per book for the session: the bags only change with a new backend build.
 const chunkCache = new Map<number, ChunksDetailResponse>();
+// Search hits per 300-word window, keyed by the queries and the book.
+const termCache = new Map<string, { label: string; counts: number[] }[]>();
 
 interface BookFano {
   dhlabid: number;
@@ -70,22 +79,10 @@ function quantile(sorted: number[], q: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
-function termMatcher(group: string[]): (form: string) => boolean {
-  const exact = new Set<string>();
-  const patterns: RegExp[] = [];
-  for (const raw of group) {
-    const w = raw.toLowerCase();
-    if (w.includes('*')) {
-      const esc = w.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-      patterns.push(new RegExp(`^${esc}$`, 'u'));
-    } else {
-      exact.add(w);
-    }
-  }
-  return (form) => exact.has(form) || patterns.some((re) => re.test(form));
-}
+/** Search hits per 300-word window for one book, one array per query (from /dispersion). */
+type TermCounts = { label: string; counts: number[] }[];
 
-function analyse(data: ChunksDetailResponse, groups: string[][]): BookFano {
+function analyse(data: ChunksDetailResponse, termCounts: TermCounts): BookFano {
   const nChunks = data.chunks.length;
   const factors = FACTORS.filter((k) => Math.floor(nChunks / k) >= MIN_CHUNKS);
   const sizes = factors.map((k) => k * BASE_CHUNK);
@@ -155,16 +152,12 @@ function analyse(data: ChunksDetailResponse, groups: string[][]): BookFano {
     typical.rank = rank;
   }
 
-  const terms = groups.map((g, gi) => {
-    const match = termMatcher(g);
-    const arr = new Float64Array(nChunks);
-    data.chunks.forEach((bag, i) => {
-      for (const [form, c] of Object.entries(bag)) if (match(form)) arr[i] += c;
-    });
+  const terms = termCounts.map((tc, gi) => {
+    const arr = tc.counts;
     let hits = 0;
     for (const v of arr) hits += v;
     return {
-      label: g.join(' | '),
+      label: tc.label,
       color: SERIES_COLORS[gi % SERIES_COLORS.length],
       hits,
       fano: factors.map((k) => fano(arr, k)),
@@ -367,9 +360,11 @@ const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: st
  * vocabulary, so a word above it clumps more than ordinary words do at that size. A curve that rises and
  * flattens marks episodes of that length; one that keeps rising marks a trend through the book.
  */
-export const FanoView: React.FC<Props> = ({ t, baseUrl, groups, bookIds, knownMetadata }) => {
+export const FanoView: React.FC<Props> = ({ t, baseUrl, queries, bookIds, knownMetadata }) => {
   const ids = bookIds.slice(0, MAX_BOOKS);
   const [data, setData] = useState<Record<number, ChunksDetailResponse>>({});
+  const [termData, setTermData] = useState<Record<number, TermCounts>>({});
+  const queriesKey = JSON.stringify(queries);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -408,17 +403,54 @@ export const FanoView: React.FC<Props> = ({ t, baseUrl, groups, bookIds, knownMe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseUrl, ids.join(',')]);
 
+  // Search hits per 300-word window from /dispersion, so phrases and NEAR searches count the same way
+  // as in the arcs and in /near_query (at the anchor).
+  useEffect(() => {
+    if (queries.length === 0 || ids.length === 0) {
+      setTermData({});
+      return;
+    }
+    const missing = ids.filter((id) => !termCache.has(`${queriesKey}::${id}`));
+    const fromCache = () => {
+      const out: Record<number, TermCounts> = {};
+      for (const id of ids) {
+        const d = termCache.get(`${queriesKey}::${id}`);
+        if (d) out[id] = d;
+      }
+      setTermData(out);
+    };
+    if (missing.length === 0) {
+      fromCache();
+      return;
+    }
+    const ctrl = new AbortController();
+    fetchDispersion(baseUrl, { dhlabids: missing, queries, window: BASE_CHUNK }, ctrl.signal)
+      .then(({ data: res }) => {
+        for (const book of res.books) {
+          termCache.set(
+            `${queriesKey}::${book.dhlabid}`,
+            res.labels.map((label, gi) => ({ label, counts: book.counts[gi] ?? [] }))
+          );
+        }
+        fromCache();
+      })
+      .catch((e: unknown) => {
+        if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : String(e));
+      });
+    return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseUrl, ids.join(','), queriesKey]);
+
   const analysed = useMemo(
     () =>
       ids
-        .map((id) => data[id])
-        .filter((d): d is ChunksDetailResponse => !!d && d.chunks.length >= MIN_CHUNKS)
-        .map((d) => analyse(d, groups)),
+        .filter((id) => data[id] && data[id].chunks.length >= MIN_CHUNKS && termData[id])
+        .map((id) => analyse(data[id], termData[id])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, ids.join(','), JSON.stringify(groups)]
+    [data, termData, ids.join(',')]
   );
 
-  if (groups.length === 0 || ids.length === 0) return <div className="empty-box">{t.dispEmptyHint}</div>;
+  if (queries.length === 0 || ids.length === 0) return <div className="empty-box">{t.dispEmptyHint}</div>;
 
   return (
     <div className="stacked-arcs-list">

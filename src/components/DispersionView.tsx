@@ -3,9 +3,11 @@ import {
   ActiveCorpus,
   BookMetadataRow,
   buildCorpusRequest,
+  buildDispersionQuery,
   buildNearQueryPayload,
   buildNbItemUrl,
   DispersionBookResult,
+  DispersionQuery,
   DispersionResponse,
   fetchDispersion,
   fetchMetadata,
@@ -82,31 +84,23 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
     Map<string, { labels: string[]; window: number | null; bins: number | null; book: DispersionBookResult }>
   >(new Map());
 
-  // One series per typed expression, exactly as written. A single word, wildcard or OR-group is one
-  // series; an expression with several words (NEAR, phrase, "a b") is never split into its words.
-  // /dispersion cannot count such hits yet, so those expressions are listed as not shown.
-  const { dispersionGroups, countableParsed, uncountedExpressions } = useMemo(() => {
-    const groups: string[][] = [];
+  // One series per typed expression, exactly as written: single words, wildcards, OR-groups, phrases and
+  // NEAR searches each become one /dispersion query, labelled with the text the user typed.
+  const { dispersionQueries, countableParsed } = useMemo(() => {
+    const queries: DispersionQuery[] = [];
     const countable: ParsedQuery[] = [];
-    const uncounted: string[] = [];
     const seen = new Set<string>();
     for (const p of parsedList) {
       if (p.parseError || p.terms.length === 0) continue;
-      const rawGroups =
-        p.termGroups && p.termGroups.length > 0 ? p.termGroups : p.terms.map((w) => [w]);
-      if (rawGroups.length !== 1) {
-        uncounted.push(p.raw.trim());
-        continue;
-      }
-      const cleaned = rawGroups[0].map((w) => w.replace(/^\^/, '').trim()).filter(Boolean);
-      if (cleaned.length === 0) continue;
-      const key = cleaned.join('|').toLowerCase();
-      if (seen.has(key) || groups.length >= 10) continue;
+      const q = buildDispersionQuery(p);
+      const { label: _label, ...shape } = q;
+      const key = JSON.stringify(shape).toLowerCase();
+      if (seen.has(key) || queries.length >= 10) continue;
       seen.add(key);
-      groups.push(cleaned);
+      queries.push(q);
       countable.push(p);
     }
-    return { dispersionGroups: groups, countableParsed: countable, uncountedExpressions: uncounted };
+    return { dispersionQueries: queries, countableParsed: countable };
   }, [parsedList]);
 
   // Stable key for the search expressions, so the book list only reloads when they change
@@ -226,7 +220,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
 
   // Kjør /dispersion når valgte bøker, ordgrupper eller modus endres (henter KUN bøker som ikke allerede ligger i bookDispCacheRef!)
   useEffect(() => {
-    if (orderedSelectedIds.length === 0 || dispersionGroups.length === 0) {
+    if (orderedSelectedIds.length === 0 || dispersionQueries.length === 0) {
       setDispData(null);
       return;
     }
@@ -235,7 +229,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
       axisMode === 'bins' ||
       (orderedSelectedIds.length > 1 && multiLayout === 'sum');
     const querySignature = JSON.stringify({
-      groups: dispersionGroups,
+      queries: dispersionQueries,
       mode: useBins ? `bins:${binsCount}` : `win:${Math.max(100, windowTokens)}`,
     });
 
@@ -246,7 +240,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
 
     const buildFromCache = (): DispersionResponse | null => {
       const books: DispersionBookResult[] = [];
-      let labels: string[] = dispersionGroups.map((g) => g.join('|'));
+      let labels: string[] = dispersionQueries.map((q) => q.label ?? '');
       let winVal: number | null = useBins ? null : Math.max(100, windowTokens);
       let binsVal: number | null = useBins ? binsCount : null;
 
@@ -288,19 +282,13 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
       try {
         const req: {
           dhlabids: number[];
-          terms?: string[];
-          termGroups?: string[][];
+          queries: DispersionQuery[];
           window?: number;
           bins?: number;
         } = {
           dhlabids: missingIds,
+          queries: dispersionQueries,
         };
-        const anyGroupMulti = dispersionGroups.some((g) => g.length > 1);
-        if (anyGroupMulti) {
-          req.termGroups = dispersionGroups;
-        } else {
-          req.terms = dispersionGroups.map((g) => g[0]);
-        }
 
         if (useBins) {
           req.bins = binsCount;
@@ -341,7 +329,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
     axisMode,
     baseUrl,
     binsCount,
-    dispersionGroups,
+    dispersionQueries,
     multiLayout,
     orderedSelectedIds,
     windowTokens,
@@ -968,12 +956,6 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
         )}
       </section>
 
-      {uncountedExpressions.length > 0 && (
-        <div className="muted" style={{ fontSize: '0.86rem', margin: '0.25rem 0 0.5rem' }}>
-          {t.dispUncounted(uncountedExpressions.join(', '))}
-        </div>
-      )}
-
       {/* 2. VERKTØYLINJE FOR NARRATIV BUE */}
       <div className="trend-toolbar">
         <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
@@ -1117,7 +1099,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
         <FanoView
           t={t}
           baseUrl={baseUrl}
-          groups={dispersionGroups}
+          queries={dispersionQueries}
           bookIds={orderedSelectedIds}
           knownMetadata={knownMetadata}
         />

@@ -18,9 +18,29 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-06.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-08.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-08.1',
+    date: '2026-12-08',
+    title: {
+      no: 'Alle søkeuttrykk i narrative buer og Fano',
+      en: 'Every search expression in narrative arcs and Fano',
+    },
+    items: {
+      no: [
+        'Fraser («i båten») og nærhetssøk (NEAR, «demokrati fred») får nå sin egen bue og Fano-kurve, med uttrykket slik du skrev det som navn. Før ble de delt opp i enkeltord eller utelatt.',
+        'Et treff telles der ankeret står: det første ordet, eller ordet merket med ^. Med ^ blir summen den samme som i Telling.',
+        'Fano-figurene kan lastes ned som PNG, SVG og Excel, og under figuren forklarer «Slik leser du Fano-figuren» hva kurvene betyr.',
+      ],
+      en: [
+        'Phrases ("in the boat") and proximity searches (NEAR, "democracy peace") now get their own arc and Fano curve, named as you typed them. Before, they were split into single words or left out.',
+        'A hit is counted where the anchor stands: the first word, or the word marked with ^. With ^ the sum equals the one in Counts.',
+        'Fano charts can be downloaded as PNG, SVG and Excel, and "How to read the Fano chart" below the chart explains what the curves mean.',
+      ],
+    },
+  },
   {
     version: '2026-12-06.1',
     date: '2026-12-06',
