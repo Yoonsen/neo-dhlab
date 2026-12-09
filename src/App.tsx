@@ -35,7 +35,7 @@ import { DispersionView } from './components/DispersionView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
-import { TRANSLATIONS, UI_LANG_OPTIONS, UiLang } from './i18n';
+import { TRANSLATIONS, UI_LANG_OPTIONS, UiLang, adaptStrings, collectionDocs } from './i18n';
 
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion';
 
@@ -136,10 +136,10 @@ export const App: React.FC = () => {
   const [baseUrl] = useState<string>(DEFAULT_BASE_URL);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthMs, setHealthMs] = useState<number | null>(null);
-  const [doctype, setDoctype] = useState<string[]>(getAppDoctype());
   const [themeVolume, setThemeVolume] = useState<ThemeVolume>(loadThemeVolume);
   const [uiLang, setUiLang] = useState<UiLang>(loadUiLang);
-  const t = TRANSLATIONS[uiLang];
+  const [doctype, setDoctype] = useState<string[]>(getAppDoctype());
+  const t = useMemo(() => adaptStrings(TRANSLATIONS[uiLang], uiLang, doctype), [uiLang, doctype]);
   const [cacheEnabled, setCacheEnabled] = useState<boolean>(() => {
     const on = loadCacheEnabled();
     setResponseCacheEnabled(on);
@@ -921,7 +921,7 @@ export const App: React.FC = () => {
             ) : (
               <div className="corpus-active-summary">
                 <strong>{t.wholeCollection}</strong>
-                <span className="muted">(713 913 {t.booksUnit} · {t.billionWords})</span>
+                <span className="muted">({collectionDocs(doctype).toLocaleString('nb-NO')} {t.booksUnit} · {t.billionWords})</span>
               </div>
             )}
           </div>
@@ -1004,7 +1004,7 @@ export const App: React.FC = () => {
                   }
                 >
                   <strong>{t.wholeCollection}</strong>{' '}
-                  <span className="muted">(713 913 {t.booksUnit})</span>
+                  <span className="muted">({collectionDocs(doctype).toLocaleString('nb-NO')} {t.booksUnit})</span>
                 </button>
                 {savedCorpora.map((sc) => (
                   <div

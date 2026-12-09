@@ -467,7 +467,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     let lx = padLeft;
     let ly = 22;
     for (const s of visibleSeries) {
-      const label = `${s.query} (${s.totalHits.toLocaleString('nb-NO')} treff · ${s.totalDocs.toLocaleString('nb-NO')} bøker)`;
+      const label = `${s.query} (${s.totalHits.toLocaleString('nb-NO')} treff · ${s.totalDocs.toLocaleString('nb-NO')} ${t.booksUnit})`;
       const textW = ctx.measureText(label).width + 28;
       if (lx + textW > width - padRight && lx > padLeft) {
         lx = padLeft;
@@ -644,7 +644,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       let kx = padLeft;
       let ky = 22;
       for (const s of visibleSeries) {
-        const label = `${s.query} (${s.totalHits.toLocaleString('nb-NO')} treff · ${s.totalDocs.toLocaleString('nb-NO')} bøker)`;
+        const label = `${s.query} (${s.totalHits.toLocaleString('nb-NO')} treff · ${s.totalDocs.toLocaleString('nb-NO')} ${t.booksUnit})`;
         const textW = label.length * 6.6 + 28;
         if (kx + textW > w - padRight && kx > padLeft) {
           kx = padLeft;
@@ -828,7 +828,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const formatMetric = (v: number) => {
     if (metric === 'total' || metric === 'cumulative') return Math.round(v).toLocaleString('nb-NO');
     if (metric === 'docShare' || metric === 'cohort') return `${v.toFixed(1)} %`;
-    if (metric === 'concentration') return `${v.toFixed(2)} treff/bok`;
+    if (metric === 'concentration') return `${v.toFixed(2)} ${t.hitsPerBook}`;
     if (metric === 'clumping') return `${v.toFixed(2)}×`;
     return v.toLocaleString('nb-NO', {
       minimumFractionDigits: 2,
@@ -1627,8 +1627,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 </strong>
                 <span className="muted">
                   {s.totalHits.toLocaleString('nb-NO')} treff ·{' '}
-                  {s.totalDocs.toLocaleString('nb-NO')} bøker (
-                  {s.overallConcentration.toFixed(1)} treff/bok)
+                  {s.totalDocs.toLocaleString('nb-NO')} {t.booksUnit} (
+                  {s.overallConcentration.toFixed(1)} {t.hitsPerBook})
                 </span>
                 <span className="speed-pill">{formatClientMs(s.clientMs, t.cachedMs)}</span>
               </button>
@@ -1661,7 +1661,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     <th scope="col">Bøker i korpus</th>
                     {computedSeries.map((s) => (
                       <th key={s.query} scope="col">
-                        <code>{s.query}</code> (verdi / treff / bøker)
+                        <code>{s.query}</code> (verdi / treff / {t.booksUnit})
                       </th>
                     ))}
                   </tr>

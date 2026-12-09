@@ -981,3 +981,70 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       'Concordances respect copyright limits: max 25 words per snippet (clipped at paragraph), max 2,000 lines, and max 10% of any book.',
   },
 };
+
+/** Size of each document collection, for the «whole collection» label and coverage. */
+export const COLLECTION_SIZES: Record<string, { docs: number; billionTokens: number }> = {
+  digibok: { docs: 713913, billionTokens: 38.5 },
+  digavis: { docs: 5259070, billionTokens: 134 },
+};
+
+export function collectionDocs(doctype: string[]): number {
+  return doctype.reduce((n, d) => n + (COLLECTION_SIZES[d]?.docs ?? 0), 0) || COLLECTION_SIZES.digibok.docs;
+}
+
+type Swap = [RegExp, string];
+
+/** A whole word, not part of a longer word (works for æ, ø, å). */
+const w = (word: string, flags = 'gu') => new RegExp(`(?<!\\p{L})${word}(?!\\p{L})`, flags);
+
+function nounSwaps(lang: UiLang, doctype: string[]): Swap[] {
+  const news = doctype.length === 1 && doctype[0] === 'digavis';
+  const size = doctype.length === 1 ? COLLECTION_SIZES[doctype[0]] : undefined;
+  const docs = collectionDocs(doctype);
+  const tokens = size?.billionTokens ?? doctype.reduce((n, d) => n + (COLLECTION_SIZES[d]?.billionTokens ?? 0), 0);
+  if (lang === 'no') {
+    const [sg, def, defGen, pl, plDef, coll] = news
+      ? ['avis', 'avisa', 'avisas', 'aviser', 'avisene', 'avissamlingen']
+      : ['dokument', 'dokumentet', 'dokumentets', 'dokumenter', 'dokumentene', 'samlingen'];
+    const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
+    return [
+      [w('boksamlingen'), coll], [w('Boksamlingen'), cap(coll)],
+      [w('bøkene'), plDef], [w('Bøkene'), cap(plDef)],
+      [w('bøker'), pl], [w('Bøker'), cap(pl)],
+      [w('bokas'), defGen], [w('boka'), def], [w('Boka'), cap(def)], [w('boken'), def],
+      [w('bok'), sg], [w('Bok'), cap(sg)],
+      [/713 913/g, docs.toLocaleString('nb-NO')],
+      [/38,5 (mrd\.|milliarder)/g, `${tokens.toLocaleString('nb-NO')} $1`],
+    ];
+  }
+  const [sg, pl] = news ? ['newspaper', 'newspapers'] : ['document', 'documents'];
+  const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
+  return [
+    [w('books'), pl], [w('Books'), cap(pl)],
+    [w('book'), sg], [w('Book'), cap(sg)],
+    [/713,913/g, docs.toLocaleString('en-GB')],
+    [/38\.5( billion|B)/g, `${tokens.toLocaleString('en-GB')}$1`],
+  ];
+}
+
+/**
+ * The UI strings with «bok/bøker» swapped for the collection being searched: «avis/aviser» on a newspaper
+ * instance, «dokument/dokumenter» when several document types are searched. Books leave the strings as they are.
+ */
+export function adaptStrings(t: UiStrings, lang: UiLang, doctype: string[]): UiStrings {
+  if (doctype.length === 1 && doctype[0] === 'digibok') return t;
+  const swaps = nounSwaps(lang, doctype);
+  const swap = (text: string) => swaps.reduce((acc, [re, to]) => acc.replace(re, to), text);
+  const map = (v: unknown): unknown => {
+    if (typeof v === 'string') return swap(v);
+    if (typeof v === 'function') {
+      return (...args: unknown[]) => map((v as (...a: unknown[]) => unknown)(...args));
+    }
+    if (Array.isArray(v)) return v.map(map);
+    if (v && typeof v === 'object') {
+      return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, map(x)]));
+    }
+    return v;
+  };
+  return map(t) as UiStrings;
+}

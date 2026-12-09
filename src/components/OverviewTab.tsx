@@ -7,9 +7,10 @@ import {
   NearQueryResponse,
   ParsedQuery,
   formatClientMs,
+  getAppDoctype,
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
-import { UiStrings } from '../i18n';
+import { UiStrings, collectionDocs } from '../i18n';
 
 export interface CountSeriesItem {
   parsed: ParsedQuery;
@@ -172,7 +173,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   };
 
   const totalBooksInScope =
-    corpus.enabled && corpus.size > 0 ? corpus.size : 713913;
+    corpus.enabled && corpus.size > 0 ? corpus.size : collectionDocs(getAppDoctype());
 
   const exportCountsExcel = () => {
     const matrix: (string | number)[][] = [
