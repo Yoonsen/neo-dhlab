@@ -5,6 +5,9 @@ import {
   buildNearQueryPayload,
   downloadCorpusToken,
   checkHealth,
+  detectDoctypes,
+  ensureDoctypes,
+  getAppDoctype,
   ConcordanceResponse,
   DEFAULT_BASE_URL,
   CorpusTextStats,
@@ -133,6 +136,7 @@ export const App: React.FC = () => {
   const [baseUrl] = useState<string>(DEFAULT_BASE_URL);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthMs, setHealthMs] = useState<number | null>(null);
+  const [doctype, setDoctype] = useState<string[]>(getAppDoctype());
   const [themeVolume, setThemeVolume] = useState<ThemeVolume>(loadThemeVolume);
   const [uiLang, setUiLang] = useState<UiLang>(loadUiLang);
   const t = TRANSLATIONS[uiLang];
@@ -353,6 +357,9 @@ export const App: React.FC = () => {
       .then(({ data, clientMs }) => {
         setHealth(data);
         setHealthMs(clientMs);
+        return (data.doctypes ? detectDoctypes(baseUrl, data) : ensureDoctypes(baseUrl)).then(() =>
+          setDoctype(getAppDoctype())
+        );
       })
       .catch(() => setHealth(null));
   }, [baseUrl]);
@@ -879,6 +886,11 @@ export const App: React.FC = () => {
               <span className="status-dot" aria-hidden="true" />
               {health?.status === 'ok' ? `${healthMs} ms` : 'API'}
             </span>
+            {!doctype.includes('digibok') && (
+              <span className="status-pill status-ok" title={baseUrl}>
+                {t.doctypeBadge(doctype.join(', '))}
+              </span>
+            )}
           </div>
         </div>
       </header>

@@ -1,4 +1,6 @@
-export const DEFAULT_BASE_URL = 'https://api.nb.no/dhlab/imag/ft_bok';
+/** The public instance. `npm run dev:avis` sets VITE_API_BASE to a local proxy for testing other instances. */
+export const DEFAULT_BASE_URL: string =
+  (import.meta.env.VITE_API_BASE as string | undefined) || 'https://api.nb.no/dhlab/imag/ft_bok';
 
 export type SyntaxDialect = 'native' | 'fts5' | 'elastic';
 
@@ -163,6 +165,8 @@ export interface HealthResponse {
   version?: string;
   packed?: string;
   public?: boolean;
+  /** Document types the instance holds (asked for; not on every instance yet). */
+  doctypes?: (string | { doctype: string; docs?: number })[];
 }
 
 export interface ActiveCorpus {
@@ -1460,9 +1464,57 @@ export function formatClientMs(ms: number, cachedLabel: string): string {
   return ms === 0 ? cachedLabel : `${ms} ms`;
 }
 
-/** The app searches books. Sent on every counting call so it keeps working on an instance that also holds
- * newspapers, where calls without a corpus or doctype are refused. */
-export const APP_DOCTYPE = ['digibok'];
+/**
+ * The document type the app searches. Books by default; sent on every counting call so the app keeps working
+ * on an instance that also holds newspapers, where calls without a corpus or doctype are refused.
+ * `detectDoctypes` switches it to newspapers on an instance that only has those.
+ */
+let appDoctype: string[] = ['digibok'];
+
+export function getAppDoctype(): string[] {
+  return appDoctype;
+}
+
+/**
+ * Ask the instance which document types it holds: from `doctypes` in /health when present, otherwise from the
+ * 400 that an unknown doctype gives ("unknown doctype ['probe']; known: ['digibok']"). Books are preferred
+ * when the instance has them; otherwise the app uses what the instance has.
+ */
+const doctypeChecks = new Map<string, Promise<string[]>>();
+
+/** Runs the doctype check once per instance; counting calls wait for it so the first search uses the right type. */
+export function ensureDoctypes(baseUrl: string): Promise<string[]> {
+  const key = baseUrl.replace(/\/+$/, '');
+  let check = doctypeChecks.get(key);
+  if (!check) {
+    check = detectDoctypes(key);
+    doctypeChecks.set(key, check);
+  }
+  return check;
+}
+
+export async function detectDoctypes(baseUrl: string, health?: HealthResponse | null): Promise<string[]> {
+  let known: string[] = [];
+  if (health?.doctypes && health.doctypes.length > 0) {
+    known = health.doctypes.map((d) => (typeof d === 'string' ? d : d.doctype));
+  } else {
+    const cleanBase = baseUrl.replace(/\/+$/, '');
+    try {
+      const res = await fetch(`${cleanBase}/near_query`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ terms: ['og'], doctype: ['probe'] }),
+      });
+      const body = (await res.json()) as { detail?: unknown };
+      const m = typeof body.detail === 'string' ? body.detail.match(/known:\s*\[([^\]]*)\]/) : null;
+      if (m) known = Array.from(m[1].matchAll(/'([^']+)'/g), (x) => x[1]);
+    } catch {
+      // keep the default
+    }
+  }
+  if (known.length > 0) appDoctype = known.includes('digibok') ? ['digibok'] : [known[0]];
+  return known;
+}
 
 /** Endpoints that take `doctype` (intersected with corpusToken / dhlabids / filterIds on the server). */
 const DOCTYPE_PATHS = new Set([
@@ -1484,7 +1536,8 @@ async function timedPost<T>(
   const cleanBase = baseUrl.replace(/\/+$/, '');
   const url = `${cleanBase}${path}`;
   if (DOCTYPE_PATHS.has(path) && body.doctype === undefined) {
-    body = { ...body, doctype: APP_DOCTYPE };
+    await ensureDoctypes(cleanBase);
+    body = { ...body, doctype: appDoctype };
   }
   const bodyJson = JSON.stringify(body);
   const key = responseCacheKey(url, bodyJson);

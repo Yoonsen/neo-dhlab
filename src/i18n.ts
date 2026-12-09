@@ -247,6 +247,7 @@ export interface UiStrings {
   metricLabel: string;
   moreOptionsBtn: string;
   downloadMenuBtn: string;
+  doctypeBadge: (doctype: string) => string;
   menuPng: string;
   menuSvg: string;
   menuExcel: string;
@@ -591,6 +592,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     metricLabel: 'Målestokk',
     moreOptionsBtn: 'Flere valg',
     downloadMenuBtn: 'Last ned',
+    doctypeBadge: (d) => (d === 'digavis' ? 'Aviser' : d),
     menuPng: 'Bilde (PNG)',
     menuSvg: 'Vektorgrafikk (SVG)',
     menuExcel: 'Regneark (Excel)',
@@ -945,6 +947,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     metricLabel: 'Measure',
     moreOptionsBtn: 'More options',
     downloadMenuBtn: 'Download',
+    doctypeBadge: (d) => (d === 'digavis' ? 'Newspapers' : d),
     menuPng: 'Image (PNG)',
     menuSvg: 'Vector graphics (SVG)',
     menuExcel: 'Spreadsheet (Excel)',
