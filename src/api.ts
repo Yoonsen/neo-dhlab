@@ -1460,6 +1460,21 @@ export function formatClientMs(ms: number, cachedLabel: string): string {
   return ms === 0 ? cachedLabel : `${ms} ms`;
 }
 
+/** The app searches books. Sent on every counting call so it keeps working on an instance that also holds
+ * newspapers, where calls without a corpus or doctype are refused. */
+export const APP_DOCTYPE = ['digibok'];
+
+/** Endpoints that take `doctype` (intersected with corpusToken / dhlabids / filterIds on the server). */
+const DOCTYPE_PATHS = new Set([
+  '/near_query',
+  '/concordance_public',
+  '/collocations_dist',
+  '/vocab',
+  '/counts',
+  '/dispersion',
+  '/dispersion_stats',
+]);
+
 async function timedPost<T>(
   baseUrl: string,
   path: string,
@@ -1468,6 +1483,9 @@ async function timedPost<T>(
 ): Promise<{ data: T; clientMs: number }> {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   const url = `${cleanBase}${path}`;
+  if (DOCTYPE_PATHS.has(path) && body.doctype === undefined) {
+    body = { ...body, doctype: APP_DOCTYPE };
+  }
   const bodyJson = JSON.stringify(body);
   const key = responseCacheKey(url, bodyJson);
   const hit = responseCacheEnabled ? RESPONSE_CACHE.get(key) : undefined;
