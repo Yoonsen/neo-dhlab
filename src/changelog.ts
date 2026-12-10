@@ -30,13 +30,13 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     },
     items: {
       no: [
-        'Med «⇆ Sammenlign korpus» kan du krysse av for 2–5 korpus: alle bøker, alle aviser eller korpus du har laget. Telling og Trender kjører da søket i hvert av dem.',
+        'Med «⇆ Sammenlign korpus» kan du krysse av for 2–7 korpus: alle bøker, alle aviser eller korpus du har laget. Telling og Trender kjører da søket i hvert av dem.',
         'Telling viser treff, dokumenter med treff, dekning og per million ord for hvert korpus. Dekning og per million ord regnes ut fra korpusets egne dokumenter og ord, så store og små korpus kan sammenlignes direkte.',
         'Trender viser ett diagram per søkeuttrykk, med én linje per korpus.',
         '«Mine korpus» viser nå bare korpus som passer samlingen du har valgt i toppfeltet. Bytter du samling, går et korpus som ikke passer, tilbake til hele samlingen.',
       ],
       en: [
-        'With "⇆ Compare corpora" you can tick 2–5 corpora: all books, all newspapers or corpora you have built. Counts and Trends then run the search in each of them.',
+        'With "⇆ Compare corpora" you can tick 2–7 corpora: all books, all newspapers or corpora you have built. Counts and Trends then run the search in each of them.',
         'Counts shows hits, documents with hits, coverage and per million words for each corpus. Coverage and per million words come from each corpus\'s own documents and words, so large and small corpora can be compared directly.',
         'Trends shows one chart per search expression, with one line per corpus.',
         '"My corpora" now lists only corpora that fit the collection chosen in the header. If you switch collection, a corpus that does not fit goes back to the whole collection.',

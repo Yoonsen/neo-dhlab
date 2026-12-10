@@ -114,6 +114,7 @@ export const SERIES_COLORS = [
   '#c86d25', // Oker / rav
   '#2e6f40', // Skoggrønn
   '#5b4b8a', // Dyp fiolett
+  '#2b5ea8', // Dyp blå
 ];
 
 export const TrendChart: React.FC<TrendChartProps> = ({

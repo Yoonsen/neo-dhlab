@@ -26,7 +26,7 @@ export interface CompareTotals {
   tokens: number;
 }
 
-export const MAX_COMPARE = 5;
+export const MAX_COMPARE = 7;
 /** Requests in flight at once, so a comparison does not crowd the server. */
 export const COMPARE_CONCURRENCY = 3;
 export const WHOLE_COLLECTION_PREFIX = 'all:';
