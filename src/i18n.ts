@@ -259,6 +259,8 @@ export interface UiStrings {
   newspaperLabel: string;
   corpusDoctypeMismatch: (corpusTypes: string, searchTypes: string) => string;
   namedPeriodLabel: string;
+  weekdayLabel: string;
+  weekdayChoice: (value: string) => string;
   namedPeriodHint: string;
   noNamedPeriod: string;
   periodName: (period: string) => string;
@@ -621,6 +623,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     badDateInput: (s) => `Forstår ikke «${s}». Skriv et år (1990) eller en dato (1990-05-17, 17.05.1990 eller 19900517).`,
     newspaperLabel: 'Avis (starter med)',
     namedPeriodLabel: 'Periode hvert år',
+    weekdayLabel: 'Ukedag',
+    weekdayChoice: (w) =>
+      ({
+        '': 'Alle dager',
+        '1-5': 'Hverdager (man.–fre.)',
+        '6-7': 'Helg (lør.–søn.)',
+        '1': 'Mandag',
+        '2': 'Tirsdag',
+        '3': 'Onsdag',
+        '4': 'Torsdag',
+        '5': 'Fredag',
+        '6': 'Lørdag',
+        '7': 'Søndag',
+      })[w] ?? w,
     namedPeriodHint: 'Gjentas for hvert år fra og med Fra til og med Til.',
     noNamedPeriod: 'Hele året',
     periodName: (p) =>
@@ -1002,6 +1018,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     badDateInput: (s) => `Cannot read “${s}”. Give a year (1990) or a date (1990-05-17, 17.05.1990 or 19900517).`,
     newspaperLabel: 'Newspaper (starts with)',
     namedPeriodLabel: 'Period each year',
+    weekdayLabel: 'Weekday',
+    weekdayChoice: (w) =>
+      ({
+        '': 'Every day',
+        '1-5': 'Weekdays (Mon–Fri)',
+        '6-7': 'Weekend (Sat–Sun)',
+        '1': 'Monday',
+        '2': 'Tuesday',
+        '3': 'Wednesday',
+        '4': 'Thursday',
+        '5': 'Friday',
+        '6': 'Saturday',
+        '7': 'Sunday',
+      })[w] ?? w,
     namedPeriodHint: 'Repeated for every year from From to To.',
     noNamedPeriod: 'Whole year',
     periodName: (p) =>

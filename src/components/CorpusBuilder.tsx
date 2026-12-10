@@ -69,6 +69,7 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
   const doctypeSelectId = useId();
   const newspaperInputId = useId();
   const namedPeriodId = useId();
+  const weekdayId = useId();
   const periodsTextId = useId();
 
   const [customName, setCustomName] = useState<string>('');
@@ -93,6 +94,8 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
   const [newspaperExact, setNewspaperExact] = useState<string>('');
   const [newspaperSuggestions, setNewspaperSuggestions] = useState<FacetValue[]>([]);
   const [namedPeriod, setNamedPeriod] = useState<NamedPeriod | ''>('');
+  /** '' = every day; '1'…'7' = one ISO weekday (1 = Monday); '1-5' = weekdays; '6-7' = weekend. */
+  const [weekday, setWeekday] = useState<string>('');
   const [periodsText, setPeriodsText] = useState<string>('');
 
   // Start from the type the app searches each time the dialog opens.
@@ -344,6 +347,11 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
         if ('error' in parsed) throw new Error(t.badDateInput(parsed.error));
         ranges.push(...parsed);
         labels.push(t.periodsCount(parsed.length));
+      }
+      if (showNewspaperFields && weekday) {
+        const [a, b] = weekday.split('-').map(Number);
+        nodes.push(b ? { k: 'weekday', from: a, to: b } : { k: 'weekday', v: String(a) });
+        labels.push(t.weekdayChoice(weekday).replace(/\s*\(.*\)$/, "").toLowerCase());
       }
       if (ranges.length > MAX_RANGES) throw new Error(t.tooManyPeriods(ranges.length, MAX_RANGES));
       if (ranges.length > 0) nodes.push(rangesNode(ranges));
@@ -720,6 +728,18 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
                 {NAMED_PERIODS.map((p) => (
                   <option key={p} value={p}>
                     {t.periodName(p)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {showNewspaperFields && (
+            <div className="field-stack">
+              <label htmlFor={weekdayId}>{t.weekdayLabel}</label>
+              <select id={weekdayId} value={weekday} onChange={(e) => setWeekday(e.target.value)}>
+                {['', '1-5', '6-7', '1', '2', '3', '4', '5', '6', '7'].map((w) => (
+                  <option key={w} value={w}>
+                    {t.weekdayChoice(w)}
                   </option>
                 ))}
               </select>
