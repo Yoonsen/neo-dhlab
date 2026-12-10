@@ -15,6 +15,18 @@ import {
 } from '../api';
 import { parseCorpusFile } from '../excelCorpusParser';
 import { UiStrings } from '../i18n';
+import {
+  DateRange,
+  MAX_RANGES,
+  NAMED_PERIODS,
+  NamedPeriod,
+  asDate,
+  formatRangeEnd,
+  namedPeriodRanges,
+  parsePeriodList,
+  parseRangeEnd,
+  rangesNode,
+} from '../periods';
 
 interface CorpusBuilderProps {
   open: boolean;
@@ -27,49 +39,6 @@ interface CorpusBuilderProps {
   knownDoctypes: string[];
   /** The document types the app searches now; the builder starts from these. */
   doctype: string[];
-}
-
-/** One end of a from/to range: a year, or a date as YYYYMMDD. */
-type RangeEnd = { kind: 'year'; value: number } | { kind: 'date'; value: number };
-
-/**
- * Read a from/to field: «1990» is a year; «1990-05», «1990-05-17», «19900517» and «17.05.1990» are dates.
- * A month on its own covers the whole month (first day for «from», last day for «to»).
- */
-export function parseRangeEnd(input: string, isEnd: boolean): RangeEnd | null {
-  const s = input.trim();
-  if (!s) return null;
-  let y: number, m: number | null = null, d: number | null = null;
-  let match: RegExpMatchArray | null;
-  if ((match = s.match(/^(\d{4})$/))) {
-    return { kind: 'year', value: Number(match[1]) };
-  } else if ((match = s.match(/^(\d{4})(\d{2})(\d{2})$/))) {
-    [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  } else if ((match = s.match(/^(\d{4})[-./](\d{1,2})(?:[-./](\d{1,2}))?$/))) {
-    [y, m] = [Number(match[1]), Number(match[2])];
-    d = match[3] ? Number(match[3]) : null;
-  } else if ((match = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/))) {
-    [d, m, y] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  } else {
-    return null;
-  }
-  if (m < 1 || m > 12) return null;
-  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  if (d === null) d = isEnd ? lastDay : 1;
-  if (d < 1 || d > lastDay) return null;
-  return { kind: 'date', value: y * 10000 + m * 100 + d };
-}
-
-/** A year as the first or last day, for a date range where one end is a year. */
-function asDate(end: RangeEnd, isEnd: boolean): number {
-  return end.kind === 'date' ? end.value : end.value * 10000 + (isEnd ? 1231 : 101);
-}
-
-function formatRangeEnd(end: RangeEnd | null): string {
-  if (!end) return '*';
-  if (end.kind === 'year') return String(end.value);
-  const v = String(end.value);
-  return `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6)}`;
 }
 
 export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
@@ -99,6 +68,8 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
   const rawIdsId = useId();
   const doctypeSelectId = useId();
   const newspaperInputId = useId();
+  const namedPeriodId = useId();
+  const periodsTextId = useId();
 
   const [customName, setCustomName] = useState<string>('');
   const [textFilter, setTextFilter] = useState<string>('');
@@ -121,6 +92,8 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
   const [newspaperPrefix, setNewspaperPrefix] = useState<string>('');
   const [newspaperExact, setNewspaperExact] = useState<string>('');
   const [newspaperSuggestions, setNewspaperSuggestions] = useState<FacetValue[]>([]);
+  const [namedPeriod, setNamedPeriod] = useState<NamedPeriod | ''>('');
+  const [periodsText, setPeriodsText] = useState<string>('');
 
   // Start from the type the app searches each time the dialog opens.
   const doctypeKey = doctype.join(',');
@@ -356,7 +329,26 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
       const hi = parseRangeEnd(yearTo, true);
       if (yearFrom.trim() && !lo) throw new Error(t.badDateInput(yearFrom.trim()));
       if (yearTo.trim() && !hi) throw new Error(t.badDateInput(yearTo.trim()));
-      if (lo || hi) {
+      const ranges: DateRange[] = [];
+      const usePeriods = showNewspaperFields && (namedPeriod || periodsText.trim());
+      if (usePeriods && namedPeriod) {
+        // From/To give the years the named period repeats over.
+        if (!lo || !hi) throw new Error(t.periodNeedsYears);
+        const y0 = lo.kind === 'year' ? lo.value : Math.floor(lo.value / 10000);
+        const y1 = hi.kind === 'year' ? hi.value : Math.floor(hi.value / 10000);
+        ranges.push(...namedPeriodRanges(namedPeriod, y0, y1));
+        labels.push(`${t.periodName(namedPeriod).replace(/\s*\(.*\)$/, "").toLowerCase()} ${y0}–${y1}`);
+      }
+      if (usePeriods && periodsText.trim()) {
+        const parsed = parsePeriodList(periodsText);
+        if ('error' in parsed) throw new Error(t.badDateInput(parsed.error));
+        ranges.push(...parsed);
+        labels.push(t.periodsCount(parsed.length));
+      }
+      if (ranges.length > MAX_RANGES) throw new Error(t.tooManyPeriods(ranges.length, MAX_RANGES));
+      if (ranges.length > 0) nodes.push(rangesNode(ranges));
+
+      if ((lo || hi) && !(usePeriods && namedPeriod)) {
         // A date at either end gives a day range on `timestamp`; years alone keep using `year`.
         const byDate = lo?.kind === 'date' || hi?.kind === 'date';
         const node: Record<string, unknown> = { k: byDate ? 'timestamp' : 'year' };
@@ -713,6 +705,36 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
                   ))}
                 </div>
               )}
+            </div>
+          )}
+          {showNewspaperFields && (
+            <div className="field-stack">
+              <label htmlFor={namedPeriodId}>{t.namedPeriodLabel}</label>
+              <select
+                id={namedPeriodId}
+                value={namedPeriod}
+                title={t.namedPeriodHint}
+                onChange={(e) => setNamedPeriod(e.target.value as NamedPeriod | '')}
+              >
+                <option value="">{t.noNamedPeriod}</option>
+                {NAMED_PERIODS.map((p) => (
+                  <option key={p} value={p}>
+                    {t.periodName(p)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {showNewspaperFields && (
+            <div className="field-stack" style={{ gridColumn: '1 / -1' }}>
+              <label htmlFor={periodsTextId}>{t.periodsTextLabel}</label>
+              <textarea
+                id={periodsTextId}
+                rows={2}
+                value={periodsText}
+                placeholder="1940-04-09..1940-04-30; 1945-05-01..1945-05-31"
+                onChange={(e) => setPeriodsText(e.target.value)}
+              />
             </div>
           )}
           {showBookFields && (

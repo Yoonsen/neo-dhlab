@@ -258,6 +258,14 @@ export interface UiStrings {
   badDateInput: (input: string) => string;
   newspaperLabel: string;
   corpusDoctypeMismatch: (corpusTypes: string, searchTypes: string) => string;
+  namedPeriodLabel: string;
+  namedPeriodHint: string;
+  noNamedPeriod: string;
+  periodName: (period: string) => string;
+  periodNeedsYears: string;
+  periodsTextLabel: string;
+  periodsCount: (n: number) => string;
+  tooManyPeriods: (n: number, max: number) => string;
   menuPng: string;
   menuSvg: string;
   menuExcel: string;
@@ -612,6 +620,22 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     datePlaceholderTo: '1990 eller 1990-05-31',
     badDateInput: (s) => `Forstår ikke «${s}». Skriv et år (1990) eller en dato (1990-05-17, 17.05.1990 eller 19900517).`,
     newspaperLabel: 'Avis (starter med)',
+    namedPeriodLabel: 'Periode hvert år',
+    namedPeriodHint: 'Gjentas for hvert år fra og med Fra til og med Til.',
+    noNamedPeriod: 'Hele året',
+    periodName: (p) =>
+      ({
+        easter: 'Påske (palmesøndag–2. påskedag)',
+        whitsun: 'Pinse (lørdag–2. pinsedag)',
+        may17: '17. mai (16.–18. mai)',
+        summer: 'Fellesferie (uke 28–30)',
+        christmas: 'Jul (24.–31. desember)',
+        newyear: 'Nyttår (31. des.–2. jan.)',
+      })[p] ?? p,
+    periodNeedsYears: 'Skriv årene perioden skal gjentas over i Fra og Til, for eksempel 1950 og 2000.',
+    periodsTextLabel: 'Flere perioder (skill med ; eller linjeskift)',
+    periodsCount: (n) => `${n} ${n === 1 ? 'periode' : 'perioder'}`,
+    tooManyPeriods: (n, max) => `${n} perioder er for mange i ett korpus (høyst ${max}). Del opp årene.`,
     corpusDoctypeMismatch: (c, s) => `Korpuset er laget for ${c}, men du søker i ${s}. Treff utenfor ${s} telles ikke.`,
     menuPng: 'Bilde (PNG)',
     menuSvg: 'Vektorgrafikk (SVG)',
@@ -977,6 +1001,22 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     datePlaceholderTo: '1990 or 1990-05-31',
     badDateInput: (s) => `Cannot read “${s}”. Give a year (1990) or a date (1990-05-17, 17.05.1990 or 19900517).`,
     newspaperLabel: 'Newspaper (starts with)',
+    namedPeriodLabel: 'Period each year',
+    namedPeriodHint: 'Repeated for every year from From to To.',
+    noNamedPeriod: 'Whole year',
+    periodName: (p) =>
+      ({
+        easter: 'Easter (Palm Sunday–Easter Monday)',
+        whitsun: 'Whitsun (Saturday–Whit Monday)',
+        may17: '17 May (16–18 May)',
+        summer: 'Summer holiday (weeks 28–30)',
+        christmas: 'Christmas (24–31 December)',
+        newyear: 'New Year (31 Dec–2 Jan)',
+      })[p] ?? p,
+    periodNeedsYears: 'Give the years the period repeats over in From and To, for example 1950 and 2000.',
+    periodsTextLabel: 'More periods (separate with ; or new lines)',
+    periodsCount: (n) => `${n} ${n === 1 ? 'period' : 'periods'}`,
+    tooManyPeriods: (n, max) => `${n} periods are too many for one corpus (at most ${max}). Split the years.`,
     corpusDoctypeMismatch: (c, s) => `The corpus was built for ${c}, but you are searching ${s}. Hits outside ${s} are not counted.`,
     menuPng: 'Image (PNG)',
     menuSvg: 'Vector graphics (SVG)',
