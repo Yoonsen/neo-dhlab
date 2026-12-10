@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import {
   ActiveCorpus,
   BookMetadataRow,
+  buildCorpusRequest,
   buildNearQueryPayload,
   downloadCorpusToken,
   checkHealth,
@@ -41,7 +42,12 @@ import {
   CompareTrend,
   MAX_COMPARE,
   WHOLE_COLLECTION_PREFIX,
+  MergeOp,
   compareKey,
+  cutCorpusNode,
+  mergeDoctype,
+  mergeQuery,
+  parseYearCut,
   runPool,
 } from './compare';
 import { CollocationsView } from './components/CollocationsView';
@@ -284,6 +290,14 @@ export const App: React.FC = () => {
   // Ticking two or more corpora is the comparison; it starts empty on every visit.
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const compareIdsAtOpen = useRef<string[]>([]);
+  // A year span all compared corpora are cut to (AND with the years); empty fields mean no cut.
+  const [cutFromText, setCutFromText] = useState<string>('');
+  const [cutToText, setCutToText] = useState<string>('');
+  const compareYearCut = useMemo(() => parseYearCut(cutFromText, cutToText), [cutFromText, cutToText]);
+  const cutKey = compareYearCut ? `${compareYearCut.from}-${compareYearCut.to}` : '';
+  const cutAtOpen = useRef<string>('');
+  // Status of «merge into a new corpus» in the compare picker.
+  const [mergeStatus, setMergeStatus] = useState<{ busy: boolean; text: string } | null>(null);
   const [comparePickerOpen, setComparePickerOpen] = useState<boolean>(false);
   const [compareLists, setCompareLists] = useState<{ count: ParsedQuery[]; trend: ParsedQuery[] }>({
     count: [],
@@ -339,8 +353,14 @@ export const App: React.FC = () => {
       compareIds
         .map((id) => compareChoices.find((c) => c.id === id))
         .filter((c): c is CompareCorpus => Boolean(c))
-        .map((c, j) => ({ ...c, color: SERIES_COLORS[j % SERIES_COLORS.length] })),
-    [compareIds, compareChoices]
+        .map((c, j) => {
+          const colored = { ...c, color: SERIES_COLORS[j % SERIES_COLORS.length] };
+          if (!compareYearCut) return colored;
+          // The id carries the span, so results for another span are never mixed up with these.
+          const span = `${compareYearCut.from}–${compareYearCut.to}`;
+          return { ...colored, id: `${c.id}@${span}`, label: `${c.label} · ${span}`, yearCut: compareYearCut };
+        }),
+    [compareIds, compareChoices, compareYearCut]
   );
   const compareActive = compareCorpora.length >= 2;
 
@@ -664,6 +684,28 @@ export const App: React.FC = () => {
       const signal = startNewRequest();
       setCompareLoading(true);
       setCompareError(null);
+      // A year cut: each corpus becomes its AND with the years, built by the server (cached for the session).
+      if (corpora.some((c) => c.yearCut)) {
+        try {
+          corpora = await Promise.all(
+            corpora.map(async (c) => {
+              if (!c.yearCut) return c;
+              const { data } = await buildCorpusRequest(baseUrl, { query: cutCorpusNode(c) });
+              return {
+                ...c,
+                corpus: { ...c.corpus, enabled: true, corpusToken: data.corpusToken, filterIds: [], size: data.size },
+              };
+            })
+          );
+        } catch (err) {
+          if (!signal.aborted) {
+            setCompareError(err instanceof Error ? err.message : String(err));
+            setCompareLoading(false);
+          }
+          return;
+        }
+        if (signal.aborted) return;
+      }
       setCompareLists((prev) => ({ ...prev, [kind]: list }));
       if (kind === 'count') setCompareCounts({});
       else setCompareTrends({});
@@ -672,13 +714,19 @@ export const App: React.FC = () => {
       if (kind === 'count') {
         for (const c of corpora) {
           tasks.push(async () => {
-            const tot = await fetchCorpusTotals(
-              baseUrl,
-              c.corpus.enabled ? c.corpus.corpusToken : null,
-              c.doctype,
-              signal
-            );
-            if (!signal.aborted) setCompareTotals((prev) => ({ ...prev, [c.id]: tot }));
+            // Totals only feed coverage and per million: for a very large corpus (a whole collection cut to
+            // years) they can time out, and then those columns show – while the hits still stand.
+            try {
+              const tot = await fetchCorpusTotals(
+                baseUrl,
+                c.corpus.enabled ? c.corpus.corpusToken : null,
+                c.doctype,
+                signal
+              );
+              if (!signal.aborted) setCompareTotals((prev) => ({ ...prev, [c.id]: tot }));
+            } catch (err) {
+              if ((err as Error)?.name === 'AbortError') throw err;
+            }
           });
         }
       }
@@ -899,6 +947,49 @@ export const App: React.FC = () => {
   // Only corpora built from the chosen collection are offered; with books and newspapers together, all are.
   const visibleCorpora = savedCorpora.filter((sc) => fitsDoctype(corpusDoctypeOf(sc), doctype));
 
+  /** Puts a corpus first in «Mine korpus» (at most 25), replacing one with the same token or name. */
+  const saveCorpusEntry = (c: Omit<SavedCorpusEntry, 'id' | 'savedAt'>) => {
+    setSavedCorpora((prev) => {
+      const entry: SavedCorpusEntry = {
+        ...c,
+        id: `${Date.now()}`,
+        savedAt: new Date().toLocaleDateString('nb-NO'),
+      };
+      const filtered = prev.filter((x) => x.corpusToken !== entry.corpusToken && x.label !== entry.label);
+      const next = [entry, ...filtered].slice(0, 25);
+      try {
+        localStorage.setItem(SAVED_CORPORA_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  // The ticked corpora (with the year cut, if any) merged into one new corpus by the server.
+  const mergeCompared = async (op: MergeOp) => {
+    const parts = compareCorpora;
+    if (parts.length < 2) return;
+    const dt = mergeDoctype(op, parts);
+    if (dt.length === 0) {
+      setMergeStatus({ busy: false, text: t.compareMergeNoCommon });
+      return;
+    }
+    const label = parts.map((c) => c.label).join(` ${t.compareMergeJoin[op]} `);
+    setMergeStatus({ busy: true, text: t.compareMergeBusy });
+    try {
+      const { data } = await buildCorpusRequest(baseUrl, { query: mergeQuery(op, parts) });
+      if (data.size === 0) {
+        setMergeStatus({ busy: false, text: t.compareMergeEmpty });
+        return;
+      }
+      saveCorpusEntry({ label, corpusToken: data.corpusToken, size: data.size, sourceDescription: label, doctype: dt });
+      setMergeStatus({ busy: false, text: t.compareMerged(label, data.size) });
+    } catch (err) {
+      setMergeStatus({ busy: false, text: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
   const handleCorpusUpdate = (nextCorpus: ActiveCorpus) => {
     // A corpus built for one type switches the search to that type, so nothing in it is cut away unseen.
     if (
@@ -913,27 +1004,12 @@ export const App: React.FC = () => {
     setCorpus(nextCorpus);
     setCorpusMenuOpen(false);
     if (nextCorpus.enabled && nextCorpus.corpusToken && nextCorpus.size > 0) {
-      setSavedCorpora((prev) => {
-        const entry: SavedCorpusEntry = {
-          id: `${Date.now()}`,
-          label: nextCorpus.label,
-          corpusToken: nextCorpus.corpusToken!,
-          size: nextCorpus.size,
-          sourceDescription: nextCorpus.sourceDescription,
-          savedAt: new Date().toLocaleDateString('nb-NO'),
-          doctype: nextCorpus.doctype,
-        };
-        const filtered = prev.filter(
-          (c) =>
-            c.corpusToken !== entry.corpusToken && c.label !== entry.label
-        );
-        const next = [entry, ...filtered].slice(0, 25);
-        try {
-          localStorage.setItem(SAVED_CORPORA_KEY, JSON.stringify(next));
-        } catch {
-          // ignore storage errors
-        }
-        return next;
+      saveCorpusEntry({
+        label: nextCorpus.label,
+        corpusToken: nextCorpus.corpusToken,
+        size: nextCorpus.size,
+        sourceDescription: nextCorpus.sourceDescription,
+        doctype: nextCorpus.doctype,
       });
     }
     setTrendSeries([]);
@@ -951,6 +1027,8 @@ export const App: React.FC = () => {
   const openComparePicker = () => {
     setCorpusMenuOpen(false);
     compareIdsAtOpen.current = compareIds;
+    cutAtOpen.current = cutKey;
+    setMergeStatus(null);
     setComparePickerOpen(true);
   };
 
@@ -958,7 +1036,7 @@ export const App: React.FC = () => {
   const closeComparePicker = (force = false) => {
     setComparePickerOpen(false);
     const before = compareIdsAtOpen.current;
-    if (!force && before.join(',') === compareIds.join(',')) return;
+    if (!force && before.join(',') === compareIds.join(',') && cutAtOpen.current === cutKey) return;
     if (compareCorpora.length >= 2) {
       const tab = activeTab === 'trends' ? 'trends' : 'overview';
       if (tab !== activeTab) setActiveTab(tab);
@@ -1340,6 +1418,67 @@ export const App: React.FC = () => {
                     );
                   })}
                 </ul>
+                <div className="compare-tools">
+                  <span className="compare-tools-label">{t.compareCutLabel}</span>
+                  <div className="compare-cut-row">
+                    <input
+                      type="number"
+                      className="compare-year"
+                      inputMode="numeric"
+                      placeholder={t.compareCutFrom}
+                      aria-label={t.compareCutFrom}
+                      value={cutFromText}
+                      onChange={(e) => setCutFromText(e.target.value)}
+                    />
+                    <span aria-hidden="true">–</span>
+                    <input
+                      type="number"
+                      className="compare-year"
+                      inputMode="numeric"
+                      placeholder={t.compareCutTo}
+                      aria-label={t.compareCutTo}
+                      value={cutToText}
+                      onChange={(e) => setCutToText(e.target.value)}
+                    />
+                    {(cutFromText || cutToText) && (
+                      <button
+                        type="button"
+                        className="btn-tiny"
+                        onClick={() => {
+                          setCutFromText('');
+                          setCutToText('');
+                        }}
+                      >
+                        {t.compareCutClear}
+                      </button>
+                    )}
+                  </div>
+                  <p className="muted compare-picker-hint">{t.compareCutHint}</p>
+                </div>
+                {compareIds.length >= 2 && (
+                  <div className="compare-tools">
+                    <span className="compare-tools-label">{t.compareMergeLabel}</span>
+                    <div className="compare-merge-row">
+                      {(['and', 'or', 'minus'] as MergeOp[]).map((op) => (
+                        <button
+                          key={op}
+                          type="button"
+                          className="btn-secondary"
+                          title={t.compareMergeHint[op]}
+                          disabled={mergeStatus?.busy}
+                          onClick={() => void mergeCompared(op)}
+                        >
+                          {t.compareMergeOp[op]}
+                        </button>
+                      ))}
+                    </div>
+                    {mergeStatus && (
+                      <p role="status" aria-live="polite" className="muted compare-picker-hint">
+                        {mergeStatus.busy && <span className="spinner-mini" aria-hidden="true" />} {mergeStatus.text}
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div className="compare-picker-actions">
                   <button
                     type="button"

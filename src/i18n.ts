@@ -259,6 +259,19 @@ export interface UiStrings {
   compareHint: (max: number) => string;
   compareApply: (n: number) => string;
   compareStop: string;
+  compareCutLabel: string;
+  compareCutFrom: string;
+  compareCutTo: string;
+  compareCutClear: string;
+  compareCutHint: string;
+  compareMergeLabel: string;
+  compareMergeOp: Record<'and' | 'or' | 'minus', string>;
+  compareMergeHint: Record<'and' | 'or' | 'minus', string>;
+  compareMergeJoin: Record<'and' | 'or' | 'minus', string>;
+  compareMergeBusy: string;
+  compareMergeEmpty: string;
+  compareMergeNoCommon: string;
+  compareMerged: (label: string, size: number) => string;
   compareActiveLabel: (n: number) => string;
   compareOnlyTabs: string;
   compareExprCol: string;
@@ -643,6 +656,23 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       `Kryss av for 2–${max} korpus. Telling og Trender kjører søket i hvert av dem, så du kan se dem side om side, også bøker mot aviser.`,
     compareApply: (n) => (n < 2 ? 'Velg minst 2 korpus' : `Sammenlign ${n} korpus`),
     compareStop: 'Avslutt sammenligning',
+    compareCutLabel: 'Avgrens alle til år (og)',
+    compareCutFrom: 'Fra år',
+    compareCutTo: 'Til år',
+    compareCutClear: 'Fjern',
+    compareCutHint: 'Hvert korpus kuttes til dokumentene fra disse årene før sammenligningen. Tomme felt: ingen avgrensning.',
+    compareMergeLabel: 'Slå sammen til nytt korpus',
+    compareMergeOp: { and: 'Snitt (og)', or: 'Union (eller)', minus: 'Første minus resten (ikke)' },
+    compareMergeHint: {
+      and: 'Dokumentene som er med i alle korpusene du har krysset av',
+      or: 'Dokumentene som er med i minst ett av korpusene',
+      minus: 'Dokumentene i det første korpuset du krysset av, uten dem som er med i de andre',
+    },
+    compareMergeJoin: { and: 'og', or: 'eller', minus: 'minus' },
+    compareMergeBusy: 'Lager korpuset …',
+    compareMergeEmpty: 'Resultatet ble tomt, så ingenting er lagret.',
+    compareMergeNoCommon: 'Bøker og aviser har ingen dokumenter felles, så snittet blir tomt.',
+    compareMerged: (label, size) => `Lagret «${label}» (${size.toLocaleString('nb-NO')} dokumenter) i Mine korpus.`,
     serverBusy: (s) => `Mange bruker tjenesten nå. Prøver igjen om ${s} s …`,
     compareActiveLabel: (n) => `Sammenligner ${n} korpus`,
     compareOnlyTabs: 'gjelder Telling og Trender',
@@ -1058,6 +1088,23 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       `Tick 2–${max} corpora. Counts and Trends run the search in each of them so you can see them side by side, books against newspapers too.`,
     compareApply: (n) => (n < 2 ? 'Choose at least 2 corpora' : `Compare ${n} corpora`),
     compareStop: 'End comparison',
+    compareCutLabel: 'Limit all to years (and)',
+    compareCutFrom: 'From year',
+    compareCutTo: 'To year',
+    compareCutClear: 'Clear',
+    compareCutHint: 'Each corpus is cut to the documents from these years before comparing. Empty fields: no limit.',
+    compareMergeLabel: 'Merge into a new corpus',
+    compareMergeOp: { and: 'Intersection (and)', or: 'Union (or)', minus: 'First minus the rest (not)' },
+    compareMergeHint: {
+      and: 'The documents that are in all the ticked corpora',
+      or: 'The documents that are in at least one of the corpora',
+      minus: 'The documents in the first corpus you ticked, without those in the others',
+    },
+    compareMergeJoin: { and: 'and', or: 'or', minus: 'minus' },
+    compareMergeBusy: 'Building the corpus …',
+    compareMergeEmpty: 'The result was empty, so nothing was saved.',
+    compareMergeNoCommon: 'Books and newspapers have no documents in common, so the intersection is empty.',
+    compareMerged: (label, size) => `Saved "${label}" (${size.toLocaleString('en-GB')} documents) in My corpora.`,
     serverBusy: (s) => `Many people are using the service right now. Trying again in ${s} s …`,
     compareActiveLabel: (n) => `Comparing ${n} corpora`,
     compareOnlyTabs: 'applies to Counts and Trends',

@@ -18,9 +18,29 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-10.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-10.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-10.3',
+    date: '2026-12-10',
+    title: {
+      no: 'Avgrens og slå sammen korpus',
+      en: 'Limit and merge corpora',
+    },
+    items: {
+      no: [
+        'I «⇆ Sammenlign korpus» kan du avgrense alle korpusene til et årsspenn. Hvert korpus kuttes da til dokumentene fra disse årene (og), og navnet viser spennet.',
+        'Med to eller flere korpus krysset av kan du slå dem sammen til et nytt korpus: snitt (og), union (eller) eller det første minus resten (ikke). Det nye korpuset lagres i «Mine korpus».',
+        'Mens et søk pågår, vises en tydelig melding med sekunder brukt, også når du søker på nytt.',
+      ],
+      en: [
+        'In "⇆ Compare corpora" you can limit all the corpora to a span of years. Each corpus is then cut to the documents from those years (and), and its name shows the span.',
+        'With two or more corpora ticked you can merge them into a new corpus: intersection (and), union (or) or the first minus the rest (not). The new corpus is saved in "My corpora".',
+        'While a search runs, a clear message shows the seconds spent, also when you search again.',
+      ],
+    },
+  },
   {
     version: '2026-12-10.2',
     date: '2026-12-10',

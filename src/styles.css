@@ -2494,7 +2494,35 @@ tbody th {
   font-weight: 600;
 }
 .compare-picker {
-  max-block-size: 420px;
+  max-block-size: min(640px, 80vh);
+  overflow-y: auto;
+}
+.compare-tools {
+  padding: 0.5rem 0.25rem 0.1rem;
+  border-block-start: 1px solid var(--border);
+  margin-block-start: 0.4rem;
+}
+.compare-tools-label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-block-end: 0.3rem;
+}
+.compare-cut-row,
+.compare-merge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.compare-year {
+  inline-size: 6.5em;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
 }
 .compare-picker-hint {
   font-size: 0.82rem;
