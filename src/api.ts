@@ -1481,26 +1481,55 @@ export function getAppDoctype(): string[] {
  * when the instance has them; otherwise the app uses what the instance has.
  */
 const doctypeChecks = new Map<string, Promise<string[]>>();
+const DOCTYPE_CHOICE_KEY = 'neo-dhlab.doctype';
 
-/** Runs the doctype check once per instance; counting calls wait for it so the first search uses the right type. */
-export function ensureDoctypes(baseUrl: string): Promise<string[]> {
+/** Set the document types the app searches (for an instance that holds several). Remembered in the browser. */
+export function setAppDoctype(doctype: string[]): void {
+  if (doctype.length === 0) return;
+  appDoctype = doctype;
+  try {
+    localStorage.setItem(DOCTYPE_CHOICE_KEY, JSON.stringify(doctype));
+  } catch {
+    // storage unavailable: the choice lasts for this page only
+  }
+}
+
+function savedDoctypeChoice(known: string[]): string[] | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DOCTYPE_CHOICE_KEY) ?? 'null') as unknown;
+    if (Array.isArray(saved) && saved.length > 0 && saved.every((d) => known.includes(d))) return saved as string[];
+  } catch {
+    // ignore a broken entry
+  }
+  return null;
+}
+
+/**
+ * Runs the doctype check once per instance and returns the types it holds; counting calls wait for it so the
+ * first search uses the right type. Pass the /health answer when you have it, to skip the probe.
+ */
+export function ensureDoctypes(baseUrl: string, health?: HealthResponse | null): Promise<string[]> {
   const key = baseUrl.replace(/\/+$/, '');
   let check = doctypeChecks.get(key);
   if (!check) {
-    check = detectDoctypes(key);
+    check = detectDoctypes(key, health);
     doctypeChecks.set(key, check);
   }
   return check;
 }
 
-export async function detectDoctypes(baseUrl: string, health?: HealthResponse | null): Promise<string[]> {
+/**
+ * Ask the instance which document types it holds: from `doctypes` in /health when present, otherwise from the
+ * 400 that an unknown doctype gives ("unknown doctype ['probe']; known: ['digibok']"). The app then searches
+ * the saved choice if the instance has it, else books when the instance has them, else what it has.
+ */
+async function detectDoctypes(baseUrl: string, health?: HealthResponse | null): Promise<string[]> {
   let known: string[] = [];
   if (health?.doctypes && health.doctypes.length > 0) {
     known = health.doctypes.map((d) => (typeof d === 'string' ? d : d.doctype));
   } else {
-    const cleanBase = baseUrl.replace(/\/+$/, '');
     try {
-      const res = await fetch(`${cleanBase}/near_query`, {
+      const res = await fetch(`${baseUrl}/near_query`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ terms: ['og'], doctype: ['probe'] }),
@@ -1512,7 +1541,9 @@ export async function detectDoctypes(baseUrl: string, health?: HealthResponse | 
       // keep the default
     }
   }
-  if (known.length > 0) appDoctype = known.includes('digibok') ? ['digibok'] : [known[0]];
+  if (known.length > 0) {
+    appDoctype = savedDoctypeChoice(known) ?? (known.includes('digibok') ? ['digibok'] : [known[0]]);
+  }
   return known;
 }
 

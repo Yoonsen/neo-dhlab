@@ -248,6 +248,9 @@ export interface UiStrings {
   moreOptionsBtn: string;
   downloadMenuBtn: string;
   doctypeBadge: (doctype: string) => string;
+  doctypeChoiceLabel: string;
+  doctypeName: (doctype: string) => string;
+  doctypeAll: string;
   menuPng: string;
   menuSvg: string;
   menuExcel: string;
@@ -593,6 +596,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     moreOptionsBtn: 'Flere valg',
     downloadMenuBtn: 'Last ned',
     doctypeBadge: (d) => (d === 'digavis' ? 'Aviser' : d),
+    doctypeChoiceLabel: 'Søk i',
+    doctypeName: (d) => ({ digibok: 'Bøker', digavis: 'Aviser' })[d] ?? d,
+    doctypeAll: 'Bøker og aviser',
     menuPng: 'Bilde (PNG)',
     menuSvg: 'Vektorgrafikk (SVG)',
     menuExcel: 'Regneark (Excel)',
@@ -948,6 +954,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     moreOptionsBtn: 'More options',
     downloadMenuBtn: 'Download',
     doctypeBadge: (d) => (d === 'digavis' ? 'Newspapers' : d),
+    doctypeChoiceLabel: 'Search in',
+    doctypeName: (d) => ({ digibok: 'Books', digavis: 'Newspapers' })[d] ?? d,
+    doctypeAll: 'Books and newspapers',
     menuPng: 'Image (PNG)',
     menuSvg: 'Vector graphics (SVG)',
     menuExcel: 'Spreadsheet (Excel)',

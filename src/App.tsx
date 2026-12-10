@@ -5,9 +5,9 @@ import {
   buildNearQueryPayload,
   downloadCorpusToken,
   checkHealth,
-  detectDoctypes,
   ensureDoctypes,
   getAppDoctype,
+  setAppDoctype,
   ConcordanceResponse,
   DEFAULT_BASE_URL,
   CorpusTextStats,
@@ -139,6 +139,11 @@ export const App: React.FC = () => {
   const [themeVolume, setThemeVolume] = useState<ThemeVolume>(loadThemeVolume);
   const [uiLang, setUiLang] = useState<UiLang>(loadUiLang);
   const [doctype, setDoctype] = useState<string[]>(getAppDoctype());
+  const [knownDoctypes, setKnownDoctypes] = useState<string[]>([]);
+  const chooseDoctype = (next: string[]) => {
+    setAppDoctype(next);
+    setDoctype(next);
+  };
   const t = useMemo(() => adaptStrings(TRANSLATIONS[uiLang], uiLang, doctype), [uiLang, doctype]);
   const [cacheEnabled, setCacheEnabled] = useState<boolean>(() => {
     const on = loadCacheEnabled();
@@ -357,9 +362,10 @@ export const App: React.FC = () => {
       .then(({ data, clientMs }) => {
         setHealth(data);
         setHealthMs(clientMs);
-        return (data.doctypes ? detectDoctypes(baseUrl, data) : ensureDoctypes(baseUrl)).then(() =>
-          setDoctype(getAppDoctype())
-        );
+        return ensureDoctypes(baseUrl, data).then((known) => {
+          setKnownDoctypes(known);
+          setDoctype(getAppDoctype());
+        });
       })
       .catch(() => setHealth(null));
   }, [baseUrl]);
@@ -886,10 +892,28 @@ export const App: React.FC = () => {
               <span className="status-dot" aria-hidden="true" />
               {health?.status === 'ok' ? `${healthMs} ms` : 'API'}
             </span>
-            {!doctype.includes('digibok') && (
-              <span className="status-pill status-ok" title={baseUrl}>
-                {t.doctypeBadge(doctype.join(', '))}
-              </span>
+            {knownDoctypes.length > 1 ? (
+              <label className="doctype-choice">
+                <span className="visually-hidden">{TRANSLATIONS[uiLang].doctypeChoiceLabel}</span>
+                <select
+                  value={doctype.join(',')}
+                  onChange={(e) => chooseDoctype(e.target.value.split(','))}
+                  title={TRANSLATIONS[uiLang].doctypeChoiceLabel}
+                >
+                  {knownDoctypes.map((d) => (
+                    <option key={d} value={d}>
+                      {TRANSLATIONS[uiLang].doctypeName(d)}
+                    </option>
+                  ))}
+                  <option value={knownDoctypes.join(',')}>{TRANSLATIONS[uiLang].doctypeAll}</option>
+                </select>
+              </label>
+            ) : (
+              !doctype.includes('digibok') && (
+                <span className="status-pill status-ok" title={baseUrl}>
+                  {t.doctypeBadge(doctype.join(', '))}
+                </span>
+              )
             )}
           </div>
         </div>

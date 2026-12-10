@@ -677,6 +677,17 @@ button {
   border: 1px solid var(--border-subtle);
 }
 
+.doctype-choice select {
+  font: inherit;
+  font-size: 0.85rem;
+  padding-block: 0.3rem;
+  padding-inline: 0.6rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: inherit;
+}
+
 .status-dot {
   inline-size: 9px;
   block-size: 9px;
