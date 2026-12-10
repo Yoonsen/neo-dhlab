@@ -1560,6 +1560,44 @@ const DOCTYPE_PATHS = new Set([
   '/dispersion_stats',
 ]);
 
+/** The server turns calls away with 503 when its queue is full; the app waits and tries again. */
+export interface ServerBusyInfo {
+  waitS: number;
+  attempt: number;
+}
+type ServerBusyListener = (info: ServerBusyInfo | null) => void;
+const serverBusyListeners = new Set<ServerBusyListener>();
+const MAX_BUSY_RETRIES = 3;
+const DEFAULT_BUSY_WAIT_S = 10;
+
+/** Called with the wait when a call is retried after 503, and with null once a call gets through. */
+export function onServerBusy(listener: ServerBusyListener): () => void {
+  serverBusyListeners.add(listener);
+  return () => serverBusyListeners.delete(listener);
+}
+
+function notifyServerBusy(info: ServerBusyInfo | null) {
+  serverBusyListeners.forEach((l) => l(info));
+}
+
+function sleepUnlessAborted(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const id = window.setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(id);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 async function timedPost<T>(
   baseUrl: string,
   path: string,
@@ -1583,13 +1621,29 @@ async function timedPost<T>(
   }
 
   const t0 = performance.now();
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: bodyJson,
-    signal,
-  });
+  let res: Response;
+  for (let attempt = 1; ; attempt++) {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: bodyJson,
+      signal,
+    });
+    if (res.status !== 503 || attempt > MAX_BUSY_RETRIES) break;
+    // Busy: the body says how long to wait (the Retry-After header is not readable across origins).
+    let waitS = DEFAULT_BUSY_WAIT_S;
+    try {
+      const busyJson = await res.json();
+      const s = Number(busyJson?.detail?.retryAfterS ?? res.headers.get('Retry-After'));
+      if (Number.isFinite(s) && s > 0) waitS = Math.min(s, 60);
+    } catch {
+      // no JSON body: use the default wait
+    }
+    notifyServerBusy({ waitS, attempt });
+    await sleepUnlessAborted(waitS * 1000, signal);
+  }
   const clientMs = Math.round(performance.now() - t0);
+  notifyServerBusy(null);
 
   if (!res.ok) {
     let detail = res.statusText;
@@ -1684,6 +1738,26 @@ export async function fetchYearTrend(
     { ...payload, mode: 'year-count' },
     signal
   );
+}
+
+export interface MultiYearCountResponse {
+  corpora: { corpus: number; documents: number; total: number; tokens: number; rows: YearCountRow[] }[];
+  countMode?: string;
+  responseMs?: number;
+}
+
+/** Year counts for several corpora in one call (`corpusTokens`, 1–20); the server searches once and splits per corpus. */
+export async function fetchYearTrendMulti(
+  baseUrl: string,
+  payload: Record<string, unknown>,
+  corpusTokens: string[],
+  signal?: AbortSignal
+): Promise<{ data: MultiYearCountResponse; clientMs: number }> {
+  const body = { ...payload, mode: 'year-count', corpusTokens };
+  delete (body as Record<string, unknown>).corpusToken;
+  delete (body as Record<string, unknown>).useFilter;
+  delete (body as Record<string, unknown>).filterIds;
+  return timedPost<MultiYearCountResponse>(baseUrl, '/near_query', body, signal);
 }
 
 export async function fetchConcordancePublic(

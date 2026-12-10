@@ -266,6 +266,7 @@ export interface UiStrings {
   compareCoverageCol: string;
   comparePpmCol: string;
   compareCountNote: string;
+  serverBusy: (waitS: number) => string;
   fromDate: string;
   toDate: string;
   datePlaceholderFrom: string;
@@ -638,6 +639,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       `Kryss av for 2–${max} korpus. Telling og Trender kjører søket i hvert av dem, så du kan se dem side om side, også bøker mot aviser.`,
     compareApply: (n) => (n < 2 ? 'Velg minst 2 korpus' : `Sammenlign ${n} korpus`),
     compareStop: 'Avslutt sammenligning',
+    serverBusy: (s) => `Mange bruker tjenesten nå. Prøver igjen om ${s} s …`,
     compareActiveLabel: (n) => `Sammenligner ${n} korpus`,
     compareOnlyTabs: 'gjelder Telling og Trender',
     compareExprCol: 'Uttrykk',
@@ -1050,6 +1052,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       `Tick 2–${max} corpora. Counts and Trends run the search in each of them so you can see them side by side, books against newspapers too.`,
     compareApply: (n) => (n < 2 ? 'Choose at least 2 corpora' : `Compare ${n} corpora`),
     compareStop: 'End comparison',
+    serverBusy: (s) => `Many people are using the service right now. Trying again in ${s} s …`,
     compareActiveLabel: (n) => `Comparing ${n} corpora`,
     compareOnlyTabs: 'applies to Counts and Trends',
     compareExprCol: 'Expression',

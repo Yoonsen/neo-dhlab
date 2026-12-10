@@ -17,6 +17,9 @@ import {
   fetchMetadata,
   fetchNearCount,
   fetchYearTrend,
+  fetchYearTrendMulti,
+  onServerBusy,
+  ServerBusyInfo,
   HealthResponse,
   ParsedQuery,
   parseMultiSearchQuery,
@@ -56,6 +59,17 @@ type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersio
 
 const RECENT_STORAGE_KEY = 'neo_dhlab_recent_queries_v1';
 const SAVED_CORPORA_KEY = 'neo_dhlab_saved_corpora_v1';
+
+const NO_CORPUS: ActiveCorpus = {
+  enabled: false,
+  label: '',
+  corpusToken: null,
+  filterIds: [],
+  size: 0,
+  sourceDescription: '',
+};
+/** Most corpora the server takes in one corpusTokens call. */
+const MAX_CORPUS_TOKENS = 20;
 
 /** Corpora saved before newspapers came in were built from books. */
 const corpusDoctypeOf = (c: { doctype?: string[] }): string[] => c.doctype ?? ['digibok'];
@@ -283,6 +297,10 @@ export const App: React.FC = () => {
   const [compareRan, setCompareRan] = useState<{ count: string; trend: string }>({ count: '', trend: '' });
   const [compareLoading, setCompareLoading] = useState<boolean>(false);
   const [compareError, setCompareError] = useState<string | null>(null);
+
+  // The server queue is full: calls wait and try again; say so instead of showing an error.
+  const [serverBusy, setServerBusy] = useState<ServerBusyInfo | null>(null);
+  useEffect(() => onServerBusy(setServerBusy), []);
 
   const compareChoices = useMemo<CompareCorpus[]>(() => {
     const types = knownDoctypes.length > 0 ? knownDoctypes : ['digibok'];
@@ -667,36 +685,91 @@ export const App: React.FC = () => {
           });
         }
       }
-      list.forEach((p, i) =>
-        corpora.forEach((c) =>
-          tasks.push(async () => {
-            const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, p, c.corpus, signal, c.doctype);
-            if (signal.aborted) return;
-            const key = compareKey(i, c.id);
-            if (kind === 'count') {
-              const payload = { ...buildNearQueryPayload(p, eff), doctype: c.doctype };
-              const { data, clientMs } = await fetchNearCount(baseUrl, payload, signal);
-              if (!signal.aborted) {
-                setCompareCounts((prev) => ({ ...prev, [key]: { result: data, clientMs: clientMs + extraMs } }));
-              }
-            } else {
-              const payload = { ...buildNearQueryPayload(p, eff, { startYear, endYear }), doctype: c.doctype };
-              const { data, clientMs } = await fetchYearTrend(baseUrl, payload, signal);
-              if (!signal.aborted) {
-                setCompareTrends((prev) => ({
-                  ...prev,
-                  [key]: {
-                    rows: data.rows,
-                    countMode: data.countMode,
-                    clientMs: clientMs + extraMs,
-                    serverMs: data.responseMs,
-                  },
-                }));
+      const countOne = async (p: ParsedQuery, i: number, c: CompareCorpus) => {
+        const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, p, c.corpus, signal, c.doctype);
+        if (signal.aborted) return;
+        const payload = { ...buildNearQueryPayload(p, eff), doctype: c.doctype };
+        const { data, clientMs } = await fetchNearCount(baseUrl, payload, signal);
+        if (!signal.aborted) {
+          setCompareCounts((prev) => ({ ...prev, [compareKey(i, c.id)]: { result: data, clientMs: clientMs + extraMs } }));
+        }
+      };
+      const trendOne = async (p: ParsedQuery, i: number, c: CompareCorpus) => {
+        const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, p, c.corpus, signal, c.doctype);
+        if (signal.aborted) return;
+        const payload = { ...buildNearQueryPayload(p, eff, { startYear, endYear }), doctype: c.doctype };
+        const { data, clientMs } = await fetchYearTrend(baseUrl, payload, signal);
+        if (!signal.aborted) {
+          setCompareTrends((prev) => ({
+            ...prev,
+            [compareKey(i, c.id)]: {
+              rows: data.rows,
+              countMode: data.countMode,
+              clientMs: clientMs + extraMs,
+              serverMs: data.responseMs,
+            },
+          }));
+        }
+      };
+      // Saved corpora of the same collection share one trend call (corpusTokens); whole collections and
+      // expressions with corpus-level AND clauses go one by one.
+      const trendGroup = async (p: ParsedQuery, i: number, group: CompareCorpus[]) => {
+        try {
+          const payload = {
+            ...buildNearQueryPayload(p, NO_CORPUS, { startYear, endYear }),
+            doctype: group[0].doctype,
+          };
+          const { data, clientMs } = await fetchYearTrendMulti(
+            baseUrl,
+            payload,
+            group.map((c) => c.corpus.corpusToken as string),
+            signal
+          );
+          if (signal.aborted) return;
+          setCompareTrends((prev) => {
+            const next = { ...prev };
+            for (const r of data.corpora) {
+              const c = group[r.corpus];
+              if (c) {
+                next[compareKey(i, c.id)] = {
+                  rows: r.rows,
+                  countMode: data.countMode,
+                  clientMs,
+                  serverMs: data.responseMs,
+                };
               }
             }
-          })
-        )
-      );
+            return next;
+          });
+        } catch (err) {
+          if ((err as Error)?.name === 'AbortError') throw err;
+          // A server without corpusTokens: one call per corpus instead.
+          for (const c of group) await trendOne(p, i, c);
+        }
+      };
+
+      list.forEach((p, i) => {
+        if (kind === 'count') {
+          corpora.forEach((c) => tasks.push(() => countOne(p, i, c)));
+          return;
+        }
+        const plain = !p.corpusFilterClauses || p.corpusFilterClauses.length === 0;
+        const groups = new Map<string, CompareCorpus[]>();
+        for (const c of corpora) {
+          if (plain && c.corpus.enabled && c.corpus.corpusToken) {
+            const k = c.doctype.join(',');
+            groups.set(k, [...(groups.get(k) ?? []), c]);
+          } else {
+            tasks.push(() => trendOne(p, i, c));
+          }
+        }
+        for (const group of groups.values()) {
+          for (let k = 0; k < group.length; k += MAX_CORPUS_TOKENS) {
+            const chunk = group.slice(k, k + MAX_CORPUS_TOKENS);
+            tasks.push(chunk.length === 1 ? () => trendOne(p, i, chunk[0]) : () => trendGroup(p, i, chunk));
+          }
+        }
+      });
 
       try {
         await runPool(tasks, COMPARE_CONCURRENCY, signal);
@@ -1606,6 +1679,12 @@ export const App: React.FC = () => {
             </div>
 
             <div className="workbench-panel-area">
+              {serverBusy && (
+                <div role="status" aria-live="polite" className="server-busy-banner">
+                  <span className="spinner" aria-hidden="true" />
+                  {t.serverBusy(serverBusy.waitS)}
+                </div>
+              )}
               {/* Aktiv fane-resultat */}
               {activeTab === 'overview' && (
                 <div role="tabpanel" aria-labelledby="tab-overview">
