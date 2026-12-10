@@ -1058,6 +1058,17 @@ export const COLLECTION_SIZES: Record<string, { docs: number; billionTokens: num
   digavis: { docs: 5259070, billionTokens: 134 },
 };
 
+/**
+ * Document counts from /health `doctypes`, which also covers types the app has no fixed size for. Word totals are
+ * not in /health, so those stay fixed.
+ */
+export function setCollectionDocs(counts: { doctype: string; docs?: number }[]): void {
+  for (const { doctype, docs } of counts) {
+    if (typeof docs !== 'number' || docs <= 0) continue;
+    COLLECTION_SIZES[doctype] = { docs, billionTokens: COLLECTION_SIZES[doctype]?.billionTokens ?? 0 };
+  }
+}
+
 export function collectionDocs(doctype: string[]): number {
   return doctype.reduce((n, d) => n + (COLLECTION_SIZES[d]?.docs ?? 0), 0) || COLLECTION_SIZES.digibok.docs;
 }
@@ -1084,7 +1095,7 @@ function nounSwaps(lang: UiLang, doctype: string[]): Swap[] {
       [w('bokas'), defGen], [w('boka'), def], [w('Boka'), cap(def)], [w('boken'), def],
       [w('bok'), sg], [w('Bok'), cap(sg)],
       [/713 913/g, docs.toLocaleString('nb-NO')],
-      [/38,5 (mrd\.|milliarder)/g, `${tokens.toLocaleString('nb-NO')} $1`],
+      ...(tokens > 0 ? [[/38,5 (mrd\.|milliarder)/g, `${tokens.toLocaleString('nb-NO')} $1`] as Swap] : []),
     ];
   }
   const [sg, pl] = news ? ['newspaper', 'newspapers'] : ['document', 'documents'];
@@ -1093,7 +1104,7 @@ function nounSwaps(lang: UiLang, doctype: string[]): Swap[] {
     [w('books'), pl], [w('Books'), cap(pl)],
     [w('book'), sg], [w('Book'), cap(sg)],
     [/713,913/g, docs.toLocaleString('en-GB')],
-    [/38\.5( billion|B)/g, `${tokens.toLocaleString('en-GB')}$1`],
+    ...(tokens > 0 ? [[/38\.5( billion|B)/g, `${tokens.toLocaleString('en-GB')}$1`] as Swap] : []),
   ];
 }
 

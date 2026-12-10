@@ -35,7 +35,7 @@ import { DispersionView } from './components/DispersionView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
-import { TRANSLATIONS, UI_LANG_OPTIONS, UiLang, adaptStrings, collectionDocs } from './i18n';
+import { TRANSLATIONS, UI_LANG_OPTIONS, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion';
 
@@ -140,12 +140,17 @@ export const App: React.FC = () => {
   const [themeVolume, setThemeVolume] = useState<ThemeVolume>(loadThemeVolume);
   const [uiLang, setUiLang] = useState<UiLang>(loadUiLang);
   const [doctype, setDoctype] = useState<string[]>(getAppDoctype());
-  const [knownDoctypes, setKnownDoctypes] = useState<string[]>([]);
   const chooseDoctype = (next: string[]) => {
     setAppDoctype(next);
     setDoctype(next);
   };
-  const t = useMemo(() => adaptStrings(TRANSLATIONS[uiLang], uiLang, doctype), [uiLang, doctype]);
+  const [knownDoctypes, setKnownDoctypes] = useState<string[]>([]);
+  // knownDoctypes is set after /health, which also updates the collection sizes the strings use.
+  const t = useMemo(
+    () => adaptStrings(TRANSLATIONS[uiLang], uiLang, doctype),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [uiLang, doctype, knownDoctypes]
+  );
   const [cacheEnabled, setCacheEnabled] = useState<boolean>(() => {
     const on = loadCacheEnabled();
     setResponseCacheEnabled(on);
@@ -363,6 +368,11 @@ export const App: React.FC = () => {
       .then(({ data, clientMs }) => {
         setHealth(data);
         setHealthMs(clientMs);
+        if (data.doctypes) {
+          setCollectionDocs(
+            data.doctypes.filter((d): d is { doctype: string; docs?: number } => typeof d !== 'string')
+          );
+        }
         return ensureDoctypes(baseUrl, data).then((known) => {
           setKnownDoctypes(known);
           setDoctype(getAppDoctype());
