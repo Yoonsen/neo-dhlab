@@ -2232,10 +2232,10 @@ export function describeCountMode(
   }
 }
 
-// ---------- inspectCorpus: a random handful of the documents with hits, with excerpts and metadata ----------
-// Done in the app with three calls for now. Planned as one backend operation with a seed, so a sample can be
-// repeated; until then the pool is the server's fixed sample of up to `poolSize` documents, and the draw from it
-// is random in the browser.
+// ---------- inspectCorpus: a random handful of the documents with hits, as metadata only ----------
+// No text is fetched: the list links to Nettbiblioteket, and text stays in the concordance. Done in the app with
+// two calls for now. Planned as one backend operation with a seed, so a sample can be repeated; until then the
+// pool is the server's fixed sample of up to `poolSize` documents, and the draw from it is random in the browser.
 
 export interface InspectCorpusPool {
   /** Up to poolSize documents with hits (the server's fixed sample). */
@@ -2247,9 +2247,9 @@ export interface InspectCorpusPool {
 }
 
 export interface InspectCorpusSample {
-  rows: ConcordanceRow[];
-  meta: Record<number, BookMetadataRow>;
-  ms: { excerpts: number; metadata: number };
+  /** The drawn documents, in display order (by year, then date). */
+  rows: BookMetadataRow[];
+  ms: { metadata: number };
 }
 
 export const INSPECT_FIELDS = ['urn', 'title', 'authors', 'year', 'timestamp', 'city', 'publisher', 'doctype'];
@@ -2286,46 +2286,23 @@ function shuffleTake<T>(xs: T[], n: number): T[] {
   return a.slice(0, n);
 }
 
-/**
- * Draws `ask` documents from the pool, gets one excerpt each and keeps the first `show` that got one (a hit pair
- * across a paragraph break counts, but gives no excerpt), then metadata for those only.
- */
+/** Draws `show` documents from the pool and fetches their metadata. */
 export async function inspectCorpusSample(
   baseUrl: string,
-  parsed: ParsedQuery,
   pool: InspectCorpusPool,
   show: number,
-  ask: number,
   signal?: AbortSignal
 ): Promise<InspectCorpusSample> {
-  if (pool.ids.length === 0) return { rows: [], meta: {}, ms: { excerpts: 0, metadata: 0 } };
-  const draw = shuffleTake(pool.ids, ask);
-  const t1 = performance.now();
-  const { data: conc } = await fetchConcordancePublic(
-    baseUrl,
-    parsed,
-    { enabled: true, label: '', corpusToken: null, filterIds: draw, size: draw.length, sourceDescription: '' },
-    { before: 10, after: 10, limit: ask },
-    signal
+  if (pool.ids.length === 0) return { rows: [], ms: { metadata: 0 } };
+  const draw = shuffleTake(pool.ids, show);
+  const t0 = performance.now();
+  const { data: m } = await fetchMetadata(baseUrl, { dhlabids: draw, fields: INSPECT_FIELDS }, signal);
+  const rows = [...m.rows].sort(
+    (x, y) =>
+      (x.year ?? 0) - (y.year ?? 0) ||
+      String((x as { timestamp?: unknown }).timestamp ?? '').localeCompare(String((y as { timestamp?: unknown }).timestamp ?? ''))
   );
-  const excerpts = Math.round(performance.now() - t1);
-  const seen = new Set<number>();
-  const rows = conc.rows
-    .filter((r) => {
-      if (seen.has(r.dhlabid)) return false;
-      seen.add(r.dhlabid);
-      return true;
-    })
-    .slice(0, show);
-  const t2 = performance.now();
-  const { data: m } = await fetchMetadata(
-    baseUrl,
-    { dhlabids: rows.map((r) => r.dhlabid), fields: INSPECT_FIELDS },
-    signal
-  );
-  const meta: Record<number, BookMetadataRow> = {};
-  for (const r of m.rows) meta[r.dhlabid] = r;
-  return { rows, meta, ms: { excerpts, metadata: Math.round(performance.now() - t2) } };
+  return { rows, ms: { metadata: Math.round(performance.now() - t0) } };
 }
 
 /** The whole operation: a pool (reused when given) and one sample from it. */
@@ -2333,10 +2310,10 @@ export async function inspectCorpus(
   baseUrl: string,
   parsed: ParsedQuery,
   corpus: ActiveCorpus,
-  opts: { show: number; ask: number; poolSize: number; pool?: InspectCorpusPool },
+  opts: { show: number; poolSize: number; pool?: InspectCorpusPool },
   signal?: AbortSignal
 ): Promise<{ pool: InspectCorpusPool; sample: InspectCorpusSample; poolReused: boolean }> {
   const pool = opts.pool ?? (await inspectCorpusPool(baseUrl, parsed, corpus, opts.poolSize, signal));
-  const sample = await inspectCorpusSample(baseUrl, parsed, pool, opts.show, opts.ask, signal);
+  const sample = await inspectCorpusSample(baseUrl, pool, opts.show, signal);
   return { pool, sample, poolReused: Boolean(opts.pool) };
 }

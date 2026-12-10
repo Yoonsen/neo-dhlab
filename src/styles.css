@@ -2683,15 +2683,6 @@ tbody th {
   font-size: 0.85rem;
   margin-block: 0.1rem 0.25rem;
 }
-.docs-excerpt {
-  font-size: 0.92rem;
-}
-.docs-excerpt mark {
-  background: var(--accent-soft);
-  color: inherit;
-  padding: 0 0.15em;
-  border-radius: 2px;
-}
 .docs-note {
   font-size: 0.8rem;
   margin-block-start: 0.75rem;

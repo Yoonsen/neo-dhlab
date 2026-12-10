@@ -23,8 +23,6 @@ interface InspectCorpusViewProps {
 
 /** Documents with hits to draw from: the server gives a fixed sample of this size. */
 const POOL_SIZE = 1000;
-/** Asked for per sample; some get no excerpt (the hit pair spans a paragraph break), so ask for a few more. */
-const ASK = 25;
 const SHOW = 20;
 
 interface Pool extends InspectCorpusPool {
@@ -45,8 +43,8 @@ function formatDate(meta: BookMetadataRow & { timestamp?: number | string }): st
 }
 
 /**
- * A document list for the search: a random handful of the documents with hits, with title, author, date and one
- * excerpt each, linked to Nettbiblioteket. Meant to make the corpus visible and the engine's speed plain,
+ * A document list for the search: a random handful of the documents with hits, with title, author and date,
+ * linked to Nettbiblioteket. Metadata only, no text. Meant to make the corpus visible and the engine's speed plain,
  * not to replace Nettbiblioteket's search.
  */
 export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl, corpus, parsedList, doctypeKey }) => {
@@ -75,7 +73,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
         baseUrl,
         parsed,
         corpus,
-        { show: SHOW, ask: ASK, poolSize: POOL_SIZE, pool: reused },
+        { show: SHOW, poolSize: POOL_SIZE, pool: reused },
         signal
       );
       if (signal.aborted) return;
@@ -104,7 +102,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
     );
   }
 
-  const totalMs = sample ? sample.poolMs + sample.ms.excerpts + sample.ms.metadata : 0;
+  const totalMs = sample ? sample.poolMs + sample.ms.metadata : 0;
 
   return (
     <div className="panel-inner docs-view">
@@ -138,32 +136,28 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
           <p className="docs-summary">
             {t.docsSummary(pool.docs, sample.rows.length)}{' '}
             <span className="muted">
-              {t.docsTiming(totalMs, sample.poolMs, sample.ms.excerpts, sample.ms.metadata)}
+              {t.docsTiming(totalMs, sample.poolMs, sample.ms.metadata)}
             </span>
           </p>
           {sample.rows.length === 0 && <p className="muted">{t.docsNone}</p>}
           <ol className="docs-list">
-            {sample.rows.map((r) => {
-              const m = sample.meta[r.dhlabid];
-              const url = buildNbItemUrl(m?.urn, parsed, r.hit);
-              const date = m ? formatDate(m) : '';
-              const place = [m?.city, m?.publisher].filter(Boolean).join(': ');
+            {sample.rows.map((m) => {
+              const url = buildNbItemUrl(m.urn, parsed);
+              const date = formatDate(m);
+              const place = [m.city, m.publisher].filter(Boolean).join(': ');
               return (
-                <li key={r.dhlabid} className="docs-item">
+                <li key={m.dhlabid} className="docs-item">
                   <div className="docs-title">
                     {url ? (
                       <a href={url} target="_blank" rel="noopener noreferrer">
-                        {m?.title || r.dhlabid}
+                        {m.title || m.dhlabid}
                       </a>
                     ) : (
-                      <span>{m?.title || r.dhlabid}</span>
+                      <span>{m.title || m.dhlabid}</span>
                     )}
                   </div>
                   <div className="docs-meta muted">
-                    {[normalizeAuthorName(m?.authors), date, place].filter(Boolean).join(' · ')}
-                  </div>
-                  <div className="docs-excerpt">
-                    …{r.left} <mark>{r.hit}</mark> {r.right}…
+                    {[normalizeAuthorName(m.authors), date, place].filter(Boolean).join(' · ')}
                   </div>
                 </li>
               );

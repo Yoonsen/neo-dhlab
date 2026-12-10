@@ -27,11 +27,11 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     title: { no: 'Ny fane: Dokumenter', en: 'New tab: Documents' },
     items: {
       no: [
-        'Fanen «▤ Dokumenter» viser 20 tilfeldig valgte dokumenter med treff for søket, med tittel, forfatter, dato og ett utdrag hver. Tittelen lenker til Nettbiblioteket.',
+        'Fanen «▤ Dokumenter» viser 20 tilfeldig valgte dokumenter med treff for søket, med tittel, forfatter og dato. Tittelen lenker til Nettbiblioteket. Teksten rundt treffene ser du under Konkordans.',
         '«Nytt utvalg» trekker 20 nye fra de samme opptil 1000 dokumentene med treff. Fanen viser også hvor lang tid hvert steg tok.',
       ],
       en: [
-        'The "▤ Documents" tab shows 20 documents with hits for the search, picked at random, with title, author, date and one excerpt each. The title links to Nettbiblioteket.',
+        'The "▤ Documents" tab shows 20 documents with hits for the search, picked at random, with title, author and date. The title links to Nettbiblioteket. The text around the hits is under Concordance.',
         '"New sample" draws 20 new ones from the same up to 1000 documents with hits. The tab also shows how long each step took.',
       ],
     },

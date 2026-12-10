@@ -38,7 +38,7 @@ export interface UiStrings {
   docsNewSample: string;
   docsLoading: string;
   docsSummary: (docs: number, shown: number) => string;
-  docsTiming: (total: number, pool: number, excerpts: number, metadata: number) => string;
+  docsTiming: (total: number, pool: number, metadata: number) => string;
   docsNone: string;
   docsNote: string;
   searchPlaceholder: string;
@@ -370,14 +370,14 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsNewSample: 'Nytt utvalg',
     docsLoading: 'Henter dokumenter med treff …',
     docsSummary: (docs, shown) =>
-      `${docs.toLocaleString('nb-NO')} dokumenter med treff. Her er ${shown} tilfeldig valgte, med ett utdrag hver.`,
-    docsTiming: (total, pool, excerpts, metadata) =>
+      `${docs.toLocaleString('nb-NO')} dokumenter med treff. Her er ${shown} av dem, tilfeldig valgt.`,
+    docsTiming: (total, pool, metadata) =>
       pool > 0
-        ? `Hentet på ${total} ms: treffdokumenter ${pool} ms, utdrag ${excerpts} ms, metadata ${metadata} ms.`
-        : `Hentet på ${total} ms: utdrag ${excerpts} ms, metadata ${metadata} ms.`,
-    docsNone: 'Ingen av dokumentene i utvalget fikk et utdrag. Prøv et nytt utvalg.',
+        ? `Hentet på ${total} ms: treffdokumenter ${pool} ms, metadata ${metadata} ms.`
+        : `Hentet på ${total} ms (metadata).`,
+    docsNone: 'Ingen dokumenter med treff.',
     docsNote:
-      'Utvalget trekkes fra opptil 1000 dokumenter med treff. Tittelen lenker til dokumentet i Nettbiblioteket. Dokumenter der ordene bare står på hver sin side av et avsnittsskifte, får ikke utdrag og vises ikke.',
+      'Utvalget trekkes fra opptil 1000 dokumenter med treff. Tittelen lenker til dokumentet i Nettbiblioteket, med søket markert. Teksten i treffene ser du under Konkordans.',
     searchPlaceholder: 'Søk: demokrati, diktatur eller NEAR(skib storm, 10)',
     recentSearches: 'Siste søk ▾',
     recentSearchesHeader: 'Siste søk (lagret i nettleseren)',
@@ -815,14 +815,14 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsNewSample: 'New sample',
     docsLoading: 'Fetching documents with hits …',
     docsSummary: (docs, shown) =>
-      `${docs.toLocaleString('en-GB')} documents with hits. Here are ${shown} picked at random, with one excerpt each.`,
-    docsTiming: (total, pool, excerpts, metadata) =>
+      `${docs.toLocaleString('en-GB')} documents with hits. Here are ${shown} of them, picked at random.`,
+    docsTiming: (total, pool, metadata) =>
       pool > 0
-        ? `Fetched in ${total} ms: documents with hits ${pool} ms, excerpts ${excerpts} ms, metadata ${metadata} ms.`
-        : `Fetched in ${total} ms: excerpts ${excerpts} ms, metadata ${metadata} ms.`,
-    docsNone: 'None of the documents in the sample got an excerpt. Try a new sample.',
+        ? `Fetched in ${total} ms: documents with hits ${pool} ms, metadata ${metadata} ms.`
+        : `Fetched in ${total} ms (metadata).`,
+    docsNone: 'No documents with hits.',
     docsNote:
-      'The sample is drawn from up to 1000 documents with hits. The title links to the document in Nettbiblioteket. Documents where the words only stand on either side of a paragraph break get no excerpt and are not shown.',
+      'The sample is drawn from up to 1000 documents with hits. The title links to the document in Nettbiblioteket, with the search highlighted. The text around the hits is under Concordance.',
     searchPlaceholder: 'Search: demokrati, diktatur or NEAR(skib storm, 10)',
     recentSearches: 'Recent ▾',
     recentSearchesHeader: 'Recent searches (saved in browser)',
