@@ -18,9 +18,33 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-08.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-10.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-10.1',
+    date: '2026-12-10',
+    title: {
+      no: 'Aviser i tillegg til bøker',
+      en: 'Newspapers as well as books',
+    },
+    items: {
+      no: [
+        'Korpusmotoren har nå over 5,2 millioner avisnumre i tillegg til de 713 913 bøkene. Velg «Bøker», «Aviser» eller «Bøker og aviser» i toppfeltet. Appen starter med bøker og husker valget ditt til neste gang.',
+        'Alle fanene virker for aviser: telling, konkordans, kollokasjoner, trender og narrative buer. Tallene og overskriftene følger samlingen du har valgt.',
+        'I «Definer korpus…» kan du velge aviser og avgrense etter avisnavn, fra og til dato (f.eks. 17.05.1990) og ukedag.',
+        'Du kan også lage korpus av faste perioder hvert år: påske, pinse, 17. mai, fellesferie, jul og nyttår. Eller skriv inn dine egne perioder. Et påskekorpus for 1950–2020 er klart på et kvart sekund.',
+        'Et korpus husker om det er bygd av bøker eller aviser. Appen bytter samling når du tar det i bruk, og sier fra hvis korpuset og samlingen ikke passer sammen.',
+      ],
+      en: [
+        'The corpus engine now holds more than 5.2 million newspaper issues as well as the 713,913 books. Choose "Books", "Newspapers" or "Books and newspapers" in the header. The app starts with books and remembers your choice for next time.',
+        'All tabs work for newspapers: counts, concordance, collocations, trends and narrative arcs. Numbers and headings follow the collection you have chosen.',
+        'In "Define corpus…" you can choose newspapers and narrow by newspaper name, from and to date (e.g. 17.05.1990) and weekday.',
+        'You can also build a corpus from fixed periods every year: Easter, Whitsun, 17 May, the summer holiday, Christmas and New Year. Or type your own periods. An Easter corpus for 1950–2020 is ready in a quarter of a second.',
+        'A corpus remembers whether it was built from books or newspapers. The app switches collection when you use it, and tells you if the corpus and the collection do not match.',
+      ],
+    },
+  },
   {
     version: '2026-12-08.1',
     date: '2026-12-08',
