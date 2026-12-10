@@ -291,6 +291,7 @@ export interface UiStrings {
   comparePpmCol: string;
   compareCountNote: string;
   serverBusy: (waitS: number) => string;
+  serverWarming: string;
   fromDate: string;
   toDate: string;
   datePlaceholderFrom: string;
@@ -697,6 +698,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     compareMergeNoCommon: 'Bøker og aviser har ingen dokumenter felles, så snittet blir tomt.',
     compareMerged: (label, size) => `Lagret «${label}» (${size.toLocaleString('nb-NO')} dokumenter) i Mine korpus.`,
     serverBusy: (s) => `Mange bruker tjenesten nå. Prøver igjen om ${s} s …`,
+    serverWarming: 'Korpusmotoren varmer opp etter en omstart. Søket kjøres når den er klar …',
     compareActiveLabel: (n) => `Sammenligner ${n} korpus`,
     compareOnlyTabs: 'gjelder Telling og Trender',
     compareExprCol: 'Uttrykk',
@@ -1143,6 +1145,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     compareMergeNoCommon: 'Books and newspapers have no documents in common, so the intersection is empty.',
     compareMerged: (label, size) => `Saved "${label}" (${size.toLocaleString('en-GB')} documents) in My corpora.`,
     serverBusy: (s) => `Many people are using the service right now. Trying again in ${s} s …`,
+    serverWarming: 'The corpus engine is warming up after a restart. The search runs when it is ready …',
     compareActiveLabel: (n) => `Comparing ${n} corpora`,
     compareOnlyTabs: 'applies to Counts and Trends',
     compareExprCol: 'Expression',

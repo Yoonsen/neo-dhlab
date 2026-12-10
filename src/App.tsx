@@ -1833,7 +1833,7 @@ export const App: React.FC = () => {
               {serverBusy && (
                 <div role="status" aria-live="polite" className="server-busy-banner">
                   <span className="spinner" aria-hidden="true" />
-                  {t.serverBusy(serverBusy.waitS)}
+                  {serverBusy.reason === 'warming' ? t.serverWarming : t.serverBusy(serverBusy.waitS)}
                 </div>
               )}
               {/* Aktiv fane-resultat */}

@@ -167,6 +167,8 @@ export interface HealthResponse {
   public?: boolean;
   /** Document types the instance holds (asked for; not on every instance yet). */
   doctypes?: (string | { doctype: string; docs?: number })[];
+  /** False while the instance is still loading shards after a start; counts can then come back empty. */
+  warm?: boolean;
 }
 
 export interface ActiveCorpus {
@@ -1516,6 +1518,10 @@ export function ensureDoctypes(baseUrl: string, health?: HealthResponse | null):
   if (!check) {
     check = detectDoctypes(key, health);
     doctypeChecks.set(key, check);
+    // A check that learned nothing (server restarting) is tried again on the next call.
+    void check.then((known) => {
+      if (known.length === 0 && doctypeChecks.get(key) === check) doctypeChecks.delete(key);
+    });
   }
   return check;
 }
@@ -1527,6 +1533,14 @@ export function ensureDoctypes(baseUrl: string, health?: HealthResponse | null):
  */
 async function detectDoctypes(baseUrl: string, health?: HealthResponse | null): Promise<string[]> {
   let known: string[] = [];
+  // A search can start before the app has its /health answer: ask for it here rather than probing.
+  if (!health?.doctypes?.length) {
+    try {
+      health = (await checkHealth(baseUrl)).data;
+    } catch {
+      // no /health: probe below
+    }
+  }
   if (health?.doctypes && health.doctypes.length > 0) {
     known = health.doctypes.map((d) => (typeof d === 'string' ? d : d.doctype));
   } else {
@@ -1564,6 +1578,8 @@ const DOCTYPE_PATHS = new Set([
 export interface ServerBusyInfo {
   waitS: number;
   attempt: number;
+  /** busy: the queue is full (503); warming: the server is still loading after a start. */
+  reason?: 'busy' | 'warming';
 }
 type ServerBusyListener = (info: ServerBusyInfo | null) => void;
 const serverBusyListeners = new Set<ServerBusyListener>();
@@ -1598,11 +1614,48 @@ function sleepUnlessAborted(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** A counting answer with nothing in it, which a server that is still warming up can give. */
+function looksEmpty(d: unknown): boolean {
+  if (!d || typeof d !== 'object') return false;
+  const o = d as Record<string, unknown>;
+  if (typeof o.total === 'number') return o.total === 0;
+  if (Array.isArray(o.corpora)) return o.corpora.every((c) => (c as { total?: number }).total === 0);
+  if (Array.isArray(o.rows)) return o.rows.length === 0;
+  if (Array.isArray(o.tf)) return (o.tf as number[]).every((x) => x === 0);
+  return false;
+}
+
+const WARM_POLL_S = 5;
+const WARM_MAX_WAIT_S = 180;
+
+/**
+ * After an empty answer: asks /health whether the server is warm, and while it is not (or does not answer), waits
+ * and asks again, for up to a few minutes. True when it had to wait, so the caller asks its question again.
+ */
+async function waitUntilWarm(baseUrl: string, signal?: AbortSignal): Promise<boolean> {
+  for (let attempt = 0, waited = 0; ; attempt++, waited += WARM_POLL_S) {
+    let warm: boolean;
+    try {
+      warm = (await checkHealth(baseUrl)).data.warm !== false;
+    } catch {
+      warm = false;
+    }
+    if (warm || waited >= WARM_MAX_WAIT_S) {
+      if (attempt > 0) notifyServerBusy(null);
+      return attempt > 0 && warm;
+    }
+    notifyServerBusy({ waitS: WARM_POLL_S, attempt: attempt + 1, reason: 'warming' });
+    await sleepUnlessAborted(WARM_POLL_S * 1000, signal);
+  }
+}
+
 async function timedPost<T>(
   baseUrl: string,
   path: string,
   body: Record<string, unknown>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** Set on the second try after waiting for a warm server, so it is not repeated. */
+  afterWarmup = false
 ): Promise<{ data: T; clientMs: number }> {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   const url = `${cleanBase}${path}`;
@@ -1639,7 +1692,7 @@ async function timedPost<T>(
     } catch {
       // no JSON body: use the default wait
     }
-    notifyServerBusy({ waitS, attempt });
+    notifyServerBusy({ waitS, attempt, reason: 'busy' });
     await sleepUnlessAborted(waitS * 1000, signal);
   }
   const clientMs = Math.round(performance.now() - t0);
@@ -1662,6 +1715,11 @@ async function timedPost<T>(
 
   const text = await res.text();
   const data = JSON.parse(text) as T;
+  // An empty count can come from a server that has just started: wait until it is warm and ask again.
+  // The empty answer is not cached until the server has said it is warm.
+  if (DOCTYPE_PATHS.has(path) && !afterWarmup && looksEmpty(data)) {
+    if (await waitUntilWarm(cleanBase, signal)) return timedPost<T>(baseUrl, path, body, signal, true);
+  }
   rememberResponse(key, text);
   return { data, clientMs: Math.max(clientMs, 1) };
 }
