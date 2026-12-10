@@ -54,12 +54,13 @@ import { CollocationsView } from './components/CollocationsView';
 import { ConcordanceView } from './components/ConcordanceView';
 import { CorpusBuilder } from './components/CorpusBuilder';
 import { DispersionView } from './components/DispersionView';
+import { InspectCorpusView } from './components/InspectCorpusView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
-type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion';
+type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect';
 
 const RECENT_STORAGE_KEY = 'neo_dhlab_recent_queries_v1';
 const SAVED_CORPORA_KEY = 'neo_dhlab_saved_corpora_v1';
@@ -1113,14 +1114,16 @@ export const App: React.FC = () => {
     collocations: null,
     trends: null,
     dispersion: null,
+    inspect: null,
   });
 
   const tabs: { id: TabId; label: string; icon: string }[] = [
     { id: 'overview', label: t.tabCounts, icon: '∑' },
+    { id: 'trends', label: t.tabTrends, icon: '📈' },
     { id: 'concordance', label: t.tabConcordance, icon: '≡' },
     { id: 'collocations', label: t.tabCollocations, icon: '◎' },
-    { id: 'trends', label: t.tabTrends, icon: '📈' },
     { id: 'dispersion', label: t.tabDispersion, icon: '〰' },
+    { id: 'inspect', label: t.tabDocuments, icon: '▤' },
   ];
 
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
@@ -1989,6 +1992,18 @@ export const App: React.FC = () => {
                         ? Array.from(new Set(concData.rows.map((r) => r.dhlabid)))
                         : []
                     }
+                  />
+                </div>
+              )}
+
+              {activeTab === 'inspect' && (
+                <div role="tabpanel" aria-labelledby="tab-inspect">
+                  <InspectCorpusView
+                    t={t}
+                    baseUrl={baseUrl}
+                    corpus={corpus}
+                    parsedList={submittedDispParsedList}
+                    doctypeKey={doctype.join(',')}
                   />
                 </div>
               )}

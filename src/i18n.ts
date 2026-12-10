@@ -32,6 +32,15 @@ export interface UiStrings {
   tabCollocations: string;
   tabTrends: string;
   tabDispersion: string;
+  tabDocuments: string;
+  docsEmptyHint: string;
+  docsExprLabel: string;
+  docsNewSample: string;
+  docsLoading: string;
+  docsSummary: (docs: number, shown: number) => string;
+  docsTiming: (total: number, pool: number, excerpts: number, metadata: number) => string;
+  docsNone: string;
+  docsNote: string;
   searchPlaceholder: string;
   recentSearches: string;
   recentSearchesHeader: string;
@@ -355,6 +364,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabCollocations: 'Kollokasjoner',
     tabTrends: 'Trender',
     tabDispersion: 'Narrative buer',
+    tabDocuments: 'Dokumenter',
+    docsEmptyHint: 'Søk etter noe for å se et utvalg av dokumentene med treff.',
+    docsExprLabel: 'Uttrykk',
+    docsNewSample: 'Nytt utvalg',
+    docsLoading: 'Henter dokumenter med treff …',
+    docsSummary: (docs, shown) =>
+      `${docs.toLocaleString('nb-NO')} dokumenter med treff. Her er ${shown} tilfeldig valgte, med ett utdrag hver.`,
+    docsTiming: (total, pool, excerpts, metadata) =>
+      pool > 0
+        ? `Hentet på ${total} ms: treffdokumenter ${pool} ms, utdrag ${excerpts} ms, metadata ${metadata} ms.`
+        : `Hentet på ${total} ms: utdrag ${excerpts} ms, metadata ${metadata} ms.`,
+    docsNone: 'Ingen av dokumentene i utvalget fikk et utdrag. Prøv et nytt utvalg.',
+    docsNote:
+      'Utvalget trekkes fra opptil 1000 dokumenter med treff. Tittelen lenker til dokumentet i Nettbiblioteket. Dokumenter der ordene bare står på hver sin side av et avsnittsskifte, får ikke utdrag og vises ikke.',
     searchPlaceholder: 'Søk: demokrati, diktatur eller NEAR(skib storm, 10)',
     recentSearches: 'Siste søk ▾',
     recentSearchesHeader: 'Siste søk (lagret i nettleseren)',
@@ -786,6 +809,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabCollocations: 'Collocations',
     tabTrends: 'Trends',
     tabDispersion: 'Narrative arcs',
+    tabDocuments: 'Documents',
+    docsEmptyHint: 'Search for something to see a sample of the documents with hits.',
+    docsExprLabel: 'Expression',
+    docsNewSample: 'New sample',
+    docsLoading: 'Fetching documents with hits …',
+    docsSummary: (docs, shown) =>
+      `${docs.toLocaleString('en-GB')} documents with hits. Here are ${shown} picked at random, with one excerpt each.`,
+    docsTiming: (total, pool, excerpts, metadata) =>
+      pool > 0
+        ? `Fetched in ${total} ms: documents with hits ${pool} ms, excerpts ${excerpts} ms, metadata ${metadata} ms.`
+        : `Fetched in ${total} ms: excerpts ${excerpts} ms, metadata ${metadata} ms.`,
+    docsNone: 'None of the documents in the sample got an excerpt. Try a new sample.',
+    docsNote:
+      'The sample is drawn from up to 1000 documents with hits. The title links to the document in Nettbiblioteket. Documents where the words only stand on either side of a paragraph break get no excerpt and are not shown.',
     searchPlaceholder: 'Search: demokrati, diktatur or NEAR(skib storm, 10)',
     recentSearches: 'Recent ▾',
     recentSearchesHeader: 'Recent searches (saved in browser)',

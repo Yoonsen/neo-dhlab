@@ -2648,3 +2648,51 @@ tbody th {
   color: var(--text-muted, inherit);
   font-variant-numeric: tabular-nums;
 }
+
+/* Dokumenter: a sample of the documents with hits, one excerpt each. */
+.docs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.5rem;
+}
+.docs-expr select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.25rem 0.4rem;
+  font: inherit;
+}
+.docs-summary {
+  margin-block: 0.25rem 0.75rem;
+}
+.docs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.docs-item {
+  padding-block: 0.6rem;
+  border-block-end: 1px solid var(--border);
+}
+.docs-title {
+  font-weight: 600;
+}
+.docs-meta {
+  font-size: 0.85rem;
+  margin-block: 0.1rem 0.25rem;
+}
+.docs-excerpt {
+  font-size: 0.92rem;
+}
+.docs-excerpt mark {
+  background: var(--accent-soft);
+  color: inherit;
+  padding: 0 0.15em;
+  border-radius: 2px;
+}
+.docs-note {
+  font-size: 0.8rem;
+  margin-block-start: 0.75rem;
+}

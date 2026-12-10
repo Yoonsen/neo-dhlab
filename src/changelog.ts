@@ -18,9 +18,24 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-10.3';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-10.4';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-10.4',
+    date: '2026-12-10',
+    title: { no: 'Ny fane: Dokumenter', en: 'New tab: Documents' },
+    items: {
+      no: [
+        'Fanen «▤ Dokumenter» viser 20 tilfeldig valgte dokumenter med treff for søket, med tittel, forfatter, dato og ett utdrag hver. Tittelen lenker til Nettbiblioteket.',
+        '«Nytt utvalg» trekker 20 nye fra de samme opptil 1000 dokumentene med treff. Fanen viser også hvor lang tid hvert steg tok.',
+      ],
+      en: [
+        'The "▤ Documents" tab shows 20 documents with hits for the search, picked at random, with title, author, date and one excerpt each. The title links to Nettbiblioteket.',
+        '"New sample" draws 20 new ones from the same up to 1000 documents with hits. The tab also shows how long each step took.',
+      ],
+    },
+  },
   {
     version: '2026-12-10.3',
     date: '2026-12-10',

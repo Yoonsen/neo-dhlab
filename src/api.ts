@@ -2231,3 +2231,112 @@ export function describeCountMode(
       return parsed.predictedModeLabel;
   }
 }
+
+// ---------- inspectCorpus: a random handful of the documents with hits, with excerpts and metadata ----------
+// Done in the app with three calls for now. Planned as one backend operation with a seed, so a sample can be
+// repeated; until then the pool is the server's fixed sample of up to `poolSize` documents, and the draw from it
+// is random in the browser.
+
+export interface InspectCorpusPool {
+  /** Up to poolSize documents with hits (the server's fixed sample). */
+  ids: number[];
+  /** All documents with hits, and all hits. */
+  docs: number;
+  total: number;
+  ms: number;
+}
+
+export interface InspectCorpusSample {
+  rows: ConcordanceRow[];
+  meta: Record<number, BookMetadataRow>;
+  ms: { excerpts: number; metadata: number };
+}
+
+export const INSPECT_FIELDS = ['urn', 'title', 'authors', 'year', 'timestamp', 'city', 'publisher', 'doctype'];
+
+/** The documents with hits to draw from: a /near_query sample as a token, and its ids from /metadata. */
+export async function inspectCorpusPool(
+  baseUrl: string,
+  parsed: ParsedQuery,
+  corpus: ActiveCorpus,
+  poolSize: number,
+  signal?: AbortSignal
+): Promise<InspectCorpusPool> {
+  const t0 = performance.now();
+  const { corpus: eff } = await resolveEffectiveCorpus(baseUrl, parsed, corpus, signal);
+  const { data } = await fetchNearCount(
+    baseUrl,
+    buildNearQueryPayload(parsed, eff, { returnCorpus: true, maxCorpusDocs: poolSize }),
+    signal
+  );
+  let ids: number[] = [];
+  if (data.corpusToken && data.docs > 0) {
+    const { data: m } = await fetchMetadata(baseUrl, { corpusToken: data.corpusToken, fields: ['year'] }, signal);
+    ids = m.rows.map((r) => r.dhlabid);
+  }
+  return { ids, docs: data.docs, total: data.total, ms: Math.round(performance.now() - t0) };
+}
+
+function shuffleTake<T>(xs: T[], n: number): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, n);
+}
+
+/**
+ * Draws `ask` documents from the pool, gets one excerpt each and keeps the first `show` that got one (a hit pair
+ * across a paragraph break counts, but gives no excerpt), then metadata for those only.
+ */
+export async function inspectCorpusSample(
+  baseUrl: string,
+  parsed: ParsedQuery,
+  pool: InspectCorpusPool,
+  show: number,
+  ask: number,
+  signal?: AbortSignal
+): Promise<InspectCorpusSample> {
+  if (pool.ids.length === 0) return { rows: [], meta: {}, ms: { excerpts: 0, metadata: 0 } };
+  const draw = shuffleTake(pool.ids, ask);
+  const t1 = performance.now();
+  const { data: conc } = await fetchConcordancePublic(
+    baseUrl,
+    parsed,
+    { enabled: true, label: '', corpusToken: null, filterIds: draw, size: draw.length, sourceDescription: '' },
+    { before: 10, after: 10, limit: ask },
+    signal
+  );
+  const excerpts = Math.round(performance.now() - t1);
+  const seen = new Set<number>();
+  const rows = conc.rows
+    .filter((r) => {
+      if (seen.has(r.dhlabid)) return false;
+      seen.add(r.dhlabid);
+      return true;
+    })
+    .slice(0, show);
+  const t2 = performance.now();
+  const { data: m } = await fetchMetadata(
+    baseUrl,
+    { dhlabids: rows.map((r) => r.dhlabid), fields: INSPECT_FIELDS },
+    signal
+  );
+  const meta: Record<number, BookMetadataRow> = {};
+  for (const r of m.rows) meta[r.dhlabid] = r;
+  return { rows, meta, ms: { excerpts, metadata: Math.round(performance.now() - t2) } };
+}
+
+/** The whole operation: a pool (reused when given) and one sample from it. */
+export async function inspectCorpus(
+  baseUrl: string,
+  parsed: ParsedQuery,
+  corpus: ActiveCorpus,
+  opts: { show: number; ask: number; poolSize: number; pool?: InspectCorpusPool },
+  signal?: AbortSignal
+): Promise<{ pool: InspectCorpusPool; sample: InspectCorpusSample; poolReused: boolean }> {
+  const pool = opts.pool ?? (await inspectCorpusPool(baseUrl, parsed, corpus, opts.poolSize, signal));
+  const sample = await inspectCorpusSample(baseUrl, parsed, pool, opts.show, opts.ask, signal);
+  return { pool, sample, poolReused: Boolean(opts.pool) };
+}

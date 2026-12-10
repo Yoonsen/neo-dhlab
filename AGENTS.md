@@ -60,7 +60,7 @@ All `POST` endpoints take `Content-Type: application/json` and accept an optiona
 1. **No Hardcoded 1800 Lower Year Limit:**
    - The backend has books back to **1473**. Keep `yearFrom` / `yearTo` empty by default in `CorpusBuilder.tsx` (meaning all years), and fetch `startYear: 1450` to `endYear: 2026` in `App.tsx` so `TrendChart.tsx` can filter/zoom any year range client-side in 0 ms.
 2. **UI Layout & Ergonomics:**
-   - **Left Vertical Rail (`.vertical-tablist` in `App.tsx` / `styles.css`):** The 5 analysis modules (`∑ Telling`, `≡ Konkordans`, `◎ Kollokasjoner`, `📈 Trender`, `〰 Narrative buer`) live in a vertical left-hand rail below the search bar to save vertical height on 16:9 screens and scale cleanly as new tools (DTM, doc2vec) are added.
+   - **Left Vertical Rail (`.vertical-tablist` in `App.tsx` / `styles.css`):** The 6 analysis modules, in this order (`∑ Telling`, `📈 Trender`, `≡ Konkordans`, `◎ Kollokasjoner`, `〰 Narrative buer`, `▤ Dokumenter`: counts and trends together, then the text-near tools) live in a vertical left-hand rail below the search bar to save vertical height on 16:9 screens and scale cleanly as new tools (DTM, doc2vec) are added.
    - **Chart First in `TrendChart.tsx`:** The SVG trend chart (`<figure className="chart-figure">`) with its single-line compact color key must remain **above** the multi-expression summary cards (`.series-legend-row`) so adding 4–6 search expressions never pushes the chart below the fold.
    - **Crisp White Text Inputs (`--surface`) on Tinted Toolbars (`--surface-subtle`):** Editable text inputs (`.omnibox-container`, `.field-stack input`, `.field-stack textarea`) must always have a pure white background (`var(--surface)`) inside subtly tinted containers (`.inline-search-bar`, `.corpus-modal`) so they never look like disabled boxes or buttons.
 3. **Collocations Table Columns (`CollocationsView.tsx`):**
@@ -68,4 +68,4 @@ All `POST` endpoints take `Content-Type: application/json` and accept an optiona
    - Display and allow sorting by: **Antall (`counts`)**, **Andel**, **Avstand (`dist`)**, **Spredning (`sd`)**, **Nærhets-z (`z`)**, and (when `ps / ratio` checkbox `includeExpected` is checked) **Poisson-Stirling (`ps`)** and **Ratio (`ratio`)**.
 4. **Bilingual UI (`src/i18n.ts`):**
    - **Terminology:** the arc tab is «Narrative buer» / "Narrative arcs" everywhere (Lars' term for 8 years). Mention Vonnegut only as a reference, not as the name.
-   - Every user-facing label in all 5 tabs and modals must use `t: UiStrings` from `src/i18n.ts` with complete `no` (Norsk) and `en` (English, e.g. `"Collocations"` and `"Narrative arcs"`) translations.
+   - Every user-facing label in all 6 tabs and modals must use `t: UiStrings` from `src/i18n.ts` with complete `no` (Norsk) and `en` (English, e.g. `"Collocations"` and `"Narrative arcs"`) translations.
