@@ -13,6 +13,7 @@ import {
   CorpusTextStats,
   fetchConcordancePublic,
   fetchCorpusTextStats,
+  fetchCorpusTotals,
   fetchMetadata,
   fetchNearCount,
   fetchYearTrend,
@@ -28,6 +29,20 @@ import {
   CURRENT_CHANGELOG_VERSION,
 } from './changelog';
 import { ChangelogDialog } from './components/ChangelogDialog';
+import { CompareView } from './components/CompareView';
+import {
+  COMPARE_CONCURRENCY,
+  CompareCorpus,
+  CompareCount,
+  CompareTotals,
+  CompareTrend,
+  MAX_COMPARE,
+  WHOLE_COLLECTION_PREFIX,
+  compareKey,
+  loadCompareIds,
+  runPool,
+  saveCompareIds,
+} from './compare';
 import { CollocationsView } from './components/CollocationsView';
 import { ConcordanceView } from './components/ConcordanceView';
 import { CorpusBuilder } from './components/CorpusBuilder';
@@ -252,6 +267,78 @@ export const App: React.FC = () => {
   const [trendError, setTrendError] = useState<string | null>(null);
   const [startYear] = useState<number>(1450);
   const [endYear] = useState<number>(2026);
+
+  // Corpus comparison: the same search repeated in several corpora (Telling and Trender only).
+  // The selection is remembered; the comparison itself starts off on every visit.
+  const [compareIds, setCompareIds] = useState<string[]>(loadCompareIds);
+  const [compareOn, setCompareOn] = useState<boolean>(false);
+  const [comparePickerOpen, setComparePickerOpen] = useState<boolean>(false);
+  const [compareLists, setCompareLists] = useState<{ count: ParsedQuery[]; trend: ParsedQuery[] }>({
+    count: [],
+    trend: [],
+  });
+  const [compareCounts, setCompareCounts] = useState<Record<string, CompareCount>>({});
+  const [compareTotals, setCompareTotals] = useState<Record<string, CompareTotals>>({});
+  const [compareTrends, setCompareTrends] = useState<Record<string, CompareTrend>>({});
+  const [compareRan, setCompareRan] = useState<{ count: string; trend: string }>({ count: '', trend: '' });
+  const [compareLoading, setCompareLoading] = useState<boolean>(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
+
+  const compareChoices = useMemo<CompareCorpus[]>(() => {
+    const types = knownDoctypes.length > 0 ? knownDoctypes : ['digibok'];
+    const whole: CompareCorpus[] = types.map((d) => ({
+      id: `${WHOLE_COLLECTION_PREFIX}${d}`,
+      label: TRANSLATIONS[uiLang].wholeCollectionOf(d),
+      corpus: {
+        enabled: false,
+        label: '',
+        corpusToken: null,
+        filterIds: [],
+        size: collectionDocs([d]),
+        sourceDescription: '',
+      },
+      doctype: [d],
+      color: '',
+    }));
+    const saved: CompareCorpus[] = savedCorpora.map((sc) => ({
+      id: sc.id,
+      label: sc.label,
+      corpus: {
+        enabled: true,
+        label: sc.label,
+        corpusToken: sc.corpusToken,
+        filterIds: [],
+        size: sc.size,
+        sourceDescription: sc.sourceDescription,
+        doctype: corpusDoctypeOf(sc),
+      },
+      doctype: corpusDoctypeOf(sc),
+      color: '',
+    }));
+    return [...whole, ...saved];
+  }, [knownDoctypes, savedCorpora, uiLang]);
+
+  const compareCorpora = useMemo<CompareCorpus[]>(
+    () =>
+      compareIds
+        .map((id) => compareChoices.find((c) => c.id === id))
+        .filter((c): c is CompareCorpus => Boolean(c))
+        .map((c, j) => ({ ...c, color: SERIES_COLORS[j % SERIES_COLORS.length] })),
+    [compareIds, compareChoices]
+  );
+  const compareActive = compareOn && compareCorpora.length >= 2;
+
+  const toggleCompareId = (id: string) => {
+    setCompareIds((prev) => {
+      const next = prev.includes(id)
+        ? prev.filter((x) => x !== id)
+        : prev.length >= MAX_COMPARE
+          ? prev
+          : [...prev, id];
+      saveCompareIds(next);
+      return next;
+    });
+  };
 
   // Concordance state
   const [selectedConcQuery, setSelectedConcQuery] = useState<ParsedQuery | null>(null);
@@ -552,6 +639,79 @@ export const App: React.FC = () => {
     [baseUrl, corpus, endYear, parsedList, startYear]
   );
 
+  // 2b. The same search in several corpora, a few requests at a time
+  const compareSignature = (list: ParsedQuery[], corpora: CompareCorpus[]) =>
+    `${list.map((p) => `${p.raw}/${p.window}/${p.symmetric}`).join('¦')}#${corpora.map((c) => c.id).join(',')}`;
+
+  const executeCompare = useCallback(
+    async (kind: 'count' | 'trend', list: ParsedQuery[], corpora: CompareCorpus[]) => {
+      if (list.length === 0 || corpora.length < 2) return;
+      const signal = startNewRequest();
+      setCompareLoading(true);
+      setCompareError(null);
+      setCompareLists((prev) => ({ ...prev, [kind]: list }));
+      if (kind === 'count') setCompareCounts({});
+      else setCompareTrends({});
+
+      const tasks: (() => Promise<void>)[] = [];
+      if (kind === 'count') {
+        for (const c of corpora) {
+          tasks.push(async () => {
+            const tot = await fetchCorpusTotals(
+              baseUrl,
+              c.corpus.enabled ? c.corpus.corpusToken : null,
+              c.doctype,
+              signal
+            );
+            if (!signal.aborted) setCompareTotals((prev) => ({ ...prev, [c.id]: tot }));
+          });
+        }
+      }
+      list.forEach((p, i) =>
+        corpora.forEach((c) =>
+          tasks.push(async () => {
+            const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, p, c.corpus, signal, c.doctype);
+            if (signal.aborted) return;
+            const key = compareKey(i, c.id);
+            if (kind === 'count') {
+              const payload = { ...buildNearQueryPayload(p, eff), doctype: c.doctype };
+              const { data, clientMs } = await fetchNearCount(baseUrl, payload, signal);
+              if (!signal.aborted) {
+                setCompareCounts((prev) => ({ ...prev, [key]: { result: data, clientMs: clientMs + extraMs } }));
+              }
+            } else {
+              const payload = { ...buildNearQueryPayload(p, eff, { startYear, endYear }), doctype: c.doctype };
+              const { data, clientMs } = await fetchYearTrend(baseUrl, payload, signal);
+              if (!signal.aborted) {
+                setCompareTrends((prev) => ({
+                  ...prev,
+                  [key]: {
+                    rows: data.rows,
+                    countMode: data.countMode,
+                    clientMs: clientMs + extraMs,
+                    serverMs: data.responseMs,
+                  },
+                }));
+              }
+            }
+          })
+        )
+      );
+
+      try {
+        await runPool(tasks, COMPARE_CONCURRENCY, signal);
+        if (!signal.aborted) setCompareRan((prev) => ({ ...prev, [kind]: compareSignature(list, corpora) }));
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+        setCompareError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (!signal.aborted) setCompareLoading(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [baseUrl, startYear, endYear]
+  );
+
   // 3. Concordance query
   const executeConcordanceSearch = useCallback(
     async (
@@ -615,6 +775,10 @@ export const App: React.FC = () => {
     targetCorpus = corpus
   ) => {
     setSubmittedDispParsedList(targetList);
+    if (compareActive && (tab === 'overview' || tab === 'trends')) {
+      void executeCompare(tab === 'overview' ? 'count' : 'trend', targetList, compareCorpora);
+      return;
+    }
     if (tab === 'overview') {
       void executeCountQueue(targetList, targetCorpus);
     } else if (tab === 'trends') {
@@ -708,6 +872,23 @@ export const App: React.FC = () => {
     runForActiveTab(parsedList, activeTab, nextCorpus);
   };
 
+  const startComparison = () => {
+    setComparePickerOpen(false);
+    if (compareCorpora.length < 2) return;
+    setCompareOn(true);
+    const tab = activeTab === 'trends' ? 'trends' : 'overview';
+    if (tab !== activeTab) setActiveTab(tab);
+    void executeCompare(tab === 'overview' ? 'count' : 'trend', parsedList, compareCorpora);
+  };
+
+  const stopComparison = () => {
+    setComparePickerOpen(false);
+    setCompareOn(false);
+    setCompareRan({ count: '', trend: '' });
+    if (activeTab === 'overview') void executeCountQueue(parsedList, corpus);
+    else if (activeTab === 'trends') void executeTrendQueue(parsedList, startYear, endYear, corpus);
+  };
+
   // Switching collection drops a corpus that was built from another one, and searches the whole new collection.
   const switchCollection = (next: string[]) => {
     chooseDoctype(next);
@@ -743,6 +924,11 @@ export const App: React.FC = () => {
       if (nextTab === 'dispersion' && !concData && parsedList[0] && !dispersionUsesCorpusBooks(corpus)) {
         // The arc tab picks books from the concordance hits, so fetch them if there are none yet.
         void executeConcordanceSearch(parsedList[0], concOptions, corpus);
+      }
+    } else if (compareActive && (nextTab === 'trends' || nextTab === 'overview')) {
+      const kind = nextTab === 'overview' ? 'count' : 'trend';
+      if (compareRan[kind] !== compareSignature(parsedList, compareCorpora)) {
+        void executeCompare(kind, parsedList, compareCorpora);
       }
     } else if (nextTab === 'trends' && trendSeries.length === 0) {
       void executeTrendQueue(parsedList, startYear, endYear, corpus);
@@ -973,6 +1159,19 @@ export const App: React.FC = () => {
         <div className="context-bar-row">
           <div className="context-step-info">
             <span className="step-badge">{t.corpusBadge}</span>
+            {compareActive && (
+              <div className="compare-banner" role="status">
+                <strong>{t.compareActiveLabel(compareCorpora.length)}:</strong>{' '}
+                {compareCorpora.map((c, j) => (
+                  <span key={c.id} className="compare-key-item">
+                    <span className="compare-swatch" style={{ background: c.color }} aria-hidden="true" />
+                    {c.label}
+                    {j < compareCorpora.length - 1 ? ' ' : ''}
+                  </span>
+                ))}
+                <span className="muted"> · {t.compareOnlyTabs}</span>
+              </div>
+            )}
             {corpus.enabled && corpus.size > 0 ? (
               <div className="corpus-active-summary">
                 <strong>{corpus.label}</strong>
@@ -1006,12 +1205,86 @@ export const App: React.FC = () => {
           </div>
 
           <div className="context-actions" style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className={compareActive ? 'history-dropdown-btn compare-btn-on' : 'history-dropdown-btn'}
+              aria-expanded={comparePickerOpen}
+              onClick={() => {
+                setCorpusMenuOpen(false);
+                setComparePickerOpen((v) => !v);
+              }}
+            >
+              ⇆ {t.compareBtn}
+              {compareActive ? ` (${compareCorpora.length})` : ''} ▾
+            </button>
+
+            {comparePickerOpen && (
+              <div
+                className="history-menu compare-picker"
+                style={{ insetInlineStart: 'auto', insetInlineEnd: 0, inlineSize: 'min(440px, 92vw)' }}
+                role="group"
+                aria-label={t.compareTitle}
+              >
+                <div className="history-menu-header">
+                  <span>{t.compareTitle}</span>
+                  <button type="button" className="btn-tiny" onClick={() => setComparePickerOpen(false)}>
+                    {t.closeBtn}
+                  </button>
+                </div>
+                <p className="muted compare-picker-hint">{t.compareHint(MAX_COMPARE)}</p>
+                <ul className="compare-choice-list">
+                  {compareChoices.map((c) => {
+                    const checked = compareIds.includes(c.id);
+                    const full = !checked && compareIds.length >= MAX_COMPARE;
+                    const color = checked
+                      ? SERIES_COLORS[compareIds.indexOf(c.id) % SERIES_COLORS.length]
+                      : 'transparent';
+                    return (
+                      <li key={c.id}>
+                        <label className={full ? 'compare-choice is-disabled' : 'compare-choice'}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={full}
+                            onChange={() => toggleCompareId(c.id)}
+                          />
+                          <span className="compare-swatch" style={{ background: color }} aria-hidden="true" />
+                          <strong>{c.label}</strong>
+                          <span className="muted">
+                            {c.corpus.size.toLocaleString('nb-NO')} · {c.doctype.map((d) => TRANSLATIONS[uiLang].doctypeName(d).toLowerCase()).join(' + ')}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="compare-picker-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={compareCorpora.length < 2}
+                    onClick={startComparison}
+                  >
+                    {t.compareApply(compareCorpora.length)}
+                  </button>
+                  {compareActive && (
+                    <button type="button" className="btn-secondary" onClick={stopComparison}>
+                      {t.compareStop}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {visibleCorpora.length > 0 && (
               <button
                 type="button"
                 className="history-dropdown-btn"
                 aria-expanded={corpusMenuOpen}
-                onClick={() => setCorpusMenuOpen((v) => !v)}
+                onClick={() => {
+                  setComparePickerOpen(false);
+                  setCorpusMenuOpen((v) => !v);
+                }}
               >
                 {t.myCorpora} ({visibleCorpora.length}) ▾
               </button>
@@ -1336,6 +1609,19 @@ export const App: React.FC = () => {
               {/* Aktiv fane-resultat */}
               {activeTab === 'overview' && (
                 <div role="tabpanel" aria-labelledby="tab-overview">
+                  {compareActive ? (
+                    <CompareView
+                      t={t}
+                      kind="count"
+                      list={compareLists.count}
+                      corpora={compareCorpora}
+                      counts={compareCounts}
+                      totals={compareTotals}
+                      trends={compareTrends}
+                      loading={compareLoading}
+                      error={compareError}
+                    />
+                  ) : (
                   <OverviewTab
                     baseUrl={baseUrl}
                     items={countItems}
@@ -1352,6 +1638,7 @@ export const App: React.FC = () => {
                     onSelectQuery={handleSelectQuery}
                     onSwitchTab={handleTabSelect}
                   />
+                  )}
                 </div>
               )}
 
@@ -1436,12 +1723,26 @@ export const App: React.FC = () => {
                       </div>
                     </div>
                   )}
-                  <TrendChart
-                    seriesList={trendSeries}
-                    pendingQueries={pendingTrendQueries}
-                    loading={trendLoading}
-                    t={t}
-                  />
+                  {compareActive ? (
+                    <CompareView
+                      t={t}
+                      kind="trend"
+                      list={compareLists.trend}
+                      corpora={compareCorpora}
+                      counts={compareCounts}
+                      totals={compareTotals}
+                      trends={compareTrends}
+                      loading={compareLoading}
+                      error={compareError}
+                    />
+                  ) : (
+                    <TrendChart
+                      seriesList={trendSeries}
+                      pendingQueries={pendingTrendQueries}
+                      loading={trendLoading}
+                      t={t}
+                    />
+                  )}
                 </div>
               )}
 

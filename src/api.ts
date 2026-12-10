@@ -1642,7 +1642,9 @@ export async function resolveEffectiveCorpus(
   baseUrl: string,
   parsed: ParsedQuery,
   baseCorpus: ActiveCorpus,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** Collection to search when it is not the app's choice (corpus comparison). */
+  doctype?: string[]
 ): Promise<{ corpus: ActiveCorpus; extraMs: number }> {
   if (!parsed.corpusFilterClauses || parsed.corpusFilterClauses.length === 0) {
     return { corpus: baseCorpus, extraMs: 0 };
@@ -1653,6 +1655,7 @@ export async function resolveEffectiveCorpus(
     const payload = buildNearQueryPayload(clause, current, {
       returnCorpus: true,
       maxCorpusDocs: 1000000,
+      ...(doctype ? { doctype } : {}),
     });
     const { data, clientMs } = await fetchNearCount(baseUrl, payload, signal);
     extraMs += clientMs;
@@ -1951,6 +1954,22 @@ export async function fetchCorpusTextStats(
     signal
   );
   return { books: data.books, tokens: data.tokens, missingBooks: data.missingBooks ?? 0 };
+}
+
+/** Documents and word tokens in a corpus, or in a whole collection when corpusToken is null. */
+export async function fetchCorpusTotals(
+  baseUrl: string,
+  corpusToken: string | null,
+  doctype: string[],
+  signal?: AbortSignal
+): Promise<{ docs: number; tokens: number }> {
+  const { data } = await timedPost<CorpusTextStats>(
+    baseUrl,
+    '/counts',
+    { ...(corpusToken ? { corpusToken } : {}), by: 'corpus', words: ['.'], doctype },
+    signal
+  );
+  return { docs: data.books, tokens: data.tokens };
 }
 
 export interface ChunksDetailResponse {

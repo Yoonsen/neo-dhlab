@@ -251,6 +251,21 @@ export interface UiStrings {
   doctypeChoiceLabel: string;
   doctypeName: (doctype: string) => string;
   doctypeAll: string;
+  wholeCollectionOf: (doctype: string) => string;
+  compareBtn: string;
+  compareTitle: string;
+  compareHint: (max: number) => string;
+  compareApply: (n: number) => string;
+  compareStop: string;
+  compareActiveLabel: (n: number) => string;
+  compareOnlyTabs: string;
+  compareExprCol: string;
+  compareCorpusCol: string;
+  compareHitsCol: string;
+  compareDocsCol: string;
+  compareCoverageCol: string;
+  comparePpmCol: string;
+  compareCountNote: string;
   fromDate: string;
   toDate: string;
   datePlaceholderFrom: string;
@@ -616,6 +631,23 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     doctypeChoiceLabel: 'Søk i',
     doctypeName: (d) => ({ digibok: 'Bøker', digavis: 'Aviser' })[d] ?? d,
     doctypeAll: 'Bøker og aviser',
+    wholeCollectionOf: (d) => ({ digibok: 'Alle bøker', digavis: 'Alle aviser' })[d] ?? `Alle: ${d}`,
+    compareBtn: 'Sammenlign korpus',
+    compareTitle: 'Sammenlign korpus',
+    compareHint: (max) =>
+      `Kryss av for 2–${max} korpus. Telling og Trender kjører søket i hvert av dem, så du kan se dem side om side, også bøker mot aviser.`,
+    compareApply: (n) => (n < 2 ? 'Velg minst 2 korpus' : `Sammenlign ${n} korpus`),
+    compareStop: 'Avslutt sammenligning',
+    compareActiveLabel: (n) => `Sammenligner ${n} korpus`,
+    compareOnlyTabs: 'gjelder Telling og Trender',
+    compareExprCol: 'Uttrykk',
+    compareCorpusCol: 'Korpus',
+    compareHitsCol: 'Treff',
+    compareDocsCol: 'Dokumenter med treff',
+    compareCoverageCol: 'Dekning',
+    comparePpmCol: 'Per million ord',
+    compareCountNote:
+      'Dekning og per million ord regnes ut fra hvert korpus sine egne dokumenter og ord, så korpus av ulik størrelse og type kan sammenlignes direkte. Stolpen viser per million ord i forhold til det høyeste korpuset for uttrykket.',
     fromDate: 'Fra (år eller dato)',
     toDate: 'Til (år eller dato)',
     datePlaceholderFrom: '1990 eller 1990-05-01',
@@ -1011,6 +1043,23 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     doctypeChoiceLabel: 'Search in',
     doctypeName: (d) => ({ digibok: 'Books', digavis: 'Newspapers' })[d] ?? d,
     doctypeAll: 'Books and newspapers',
+    wholeCollectionOf: (d) => ({ digibok: 'All books', digavis: 'All newspapers' })[d] ?? `All: ${d}`,
+    compareBtn: 'Compare corpora',
+    compareTitle: 'Compare corpora',
+    compareHint: (max) =>
+      `Tick 2–${max} corpora. Counts and Trends run the search in each of them so you can see them side by side, books against newspapers too.`,
+    compareApply: (n) => (n < 2 ? 'Choose at least 2 corpora' : `Compare ${n} corpora`),
+    compareStop: 'End comparison',
+    compareActiveLabel: (n) => `Comparing ${n} corpora`,
+    compareOnlyTabs: 'applies to Counts and Trends',
+    compareExprCol: 'Expression',
+    compareCorpusCol: 'Corpus',
+    compareHitsCol: 'Hits',
+    compareDocsCol: 'Documents with hits',
+    compareCoverageCol: 'Coverage',
+    comparePpmCol: 'Per million words',
+    compareCountNote:
+      "Coverage and per million words are computed from each corpus's own documents and words, so corpora of different size and type can be compared directly. The bar shows per million words relative to the highest corpus for the expression.",
     fromDate: 'From (year or date)',
     toDate: 'To (year or date)',
     datePlaceholderFrom: '1990 or 1990-05-01',
@@ -1143,7 +1192,14 @@ function nounSwaps(lang: UiLang, doctype: string[]): Swap[] {
  * instance, «dokument/dokumenter» when several document types are searched. Books leave the strings as they are.
  */
 /** Strings that name the document types themselves, and so must not be swapped. */
-const KEEP_KEYS = new Set(['doctypeName', 'doctypeAll', 'doctypeChoiceLabel', 'corpusDoctypeMismatch']);
+const KEEP_KEYS = new Set([
+  'doctypeName',
+  'doctypeAll',
+  'doctypeChoiceLabel',
+  'corpusDoctypeMismatch',
+  'wholeCollectionOf',
+  'compareHint',
+]);
 
 export function adaptStrings(t: UiStrings, lang: UiLang, doctype: string[]): UiStrings {
   if (doctype.length === 1 && doctype[0] === 'digibok') return t;
