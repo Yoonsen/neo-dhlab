@@ -3,6 +3,7 @@ import { ParsedQuery, formatClientMs } from '../api';
 import { UiStrings } from '../i18n';
 import { CompareCorpus, CompareCount, CompareTotals, CompareTrend, compareKey } from '../compare';
 import { TrendChart, TrendSeriesItem } from './TrendChart';
+import { PendingStatus } from './PendingStatus';
 
 interface CompareViewProps {
   t: UiStrings;
@@ -35,6 +36,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
           </span>
         ))}
       </div>
+      {kind === 'count' && loading && <PendingStatus label={t.countingStatus} />}
       {kind === 'count' ? (
         <CountTable t={t} list={list} corpora={corpora} counts={counts} totals={totals} loading={loading} />
       ) : (

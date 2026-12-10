@@ -9,6 +9,7 @@ import {
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
+import { PendingStatus } from './PendingStatus';
 
 interface ConcordanceViewProps {
   t: UiStrings;
@@ -378,12 +379,7 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
         </div>
       )}
 
-      {loading && !data && (
-        <div role="status" aria-live="polite" className="loading-card">
-          <span className="spinner" aria-hidden="true" />
-          <span>{t.loadingConcordance}</span>
-        </div>
-      )}
+      {loading && <PendingStatus label={t.loadingConcordance} />}
 
       {data && data.rows.length > 0 && groupLabels.length > 1 && (
         <div className="conc-group-legend" aria-label={t.tabConcordance}>

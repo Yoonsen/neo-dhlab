@@ -19,6 +19,7 @@ import {
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { FanoView } from './FanoView';
+import { PendingStatus } from './PendingStatus';
 import { SERIES_COLORS } from './TrendChart';
 
 interface DispersionViewProps {
@@ -1155,12 +1156,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
         </div>
       )}
 
-      {loading && !dispData && (
-        <div role="status" aria-live="polite" className="loading-card">
-          <span className="spinner" aria-hidden="true" />
-          <span>{t.dispLoading}</span>
-        </div>
-      )}
+      {loading && <PendingStatus label={t.dispLoading} />}
 
       {/* Legend med søkeordene */}
       {dispData && orderedDispBooks.length > 0 && (

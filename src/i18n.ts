@@ -38,6 +38,8 @@ export interface UiStrings {
   closeBtn: string;
   searchBtn: string;
   searchingBtn: string;
+  countingStatus: string;
+  trendLoadingStatus: string;
   windowLabel: string;
   symmetricLabel: string;
   expressionsCount: string;
@@ -346,6 +348,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     closeBtn: 'Lukk',
     searchBtn: 'Søk',
     searchingBtn: 'Søker…',
+    countingStatus: 'Teller …',
+    trendLoadingStatus: 'Henter tidsserien …',
     windowLabel: 'Vindu',
     symmetricLabel: 'Symmetrisk',
     expressionsCount: 'uttrykk (komma-separert)',
@@ -758,6 +762,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     closeBtn: 'Close',
     searchBtn: 'Search',
     searchingBtn: 'Searching…',
+    countingStatus: 'Counting …',
+    trendLoadingStatus: 'Fetching the time series …',
     windowLabel: 'Window',
     symmetricLabel: 'Symmetric',
     expressionsCount: 'expressions (comma-separated)',

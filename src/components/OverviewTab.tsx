@@ -11,6 +11,7 @@ import {
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings, collectionDocs } from '../i18n';
+import { PendingStatus } from './PendingStatus';
 
 export interface CountSeriesItem {
   parsed: ParsedQuery;
@@ -198,12 +199,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         </div>
       )}
 
-      {loading && items.length === 0 && (
-        <div role="status" aria-live="polite" className="loading-card">
-          <span className="spinner" aria-hidden="true" />
-          <span>Teller i arena-indeksen…</span>
-        </div>
-      )}
+      {loading && <PendingStatus label={t.countingStatus} />}
 
       {/* Single expression view */}
       {singleItem && parsed && result && (

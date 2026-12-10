@@ -2609,3 +2609,14 @@ tbody th {
   border: 1px solid var(--border);
   font-size: 0.9rem;
 }
+
+/* PendingStatus: the loading card with elapsed time, shown on every pending search. */
+.pending-status {
+  margin-block: 0.5rem;
+  border-inline-start: 4px solid var(--accent);
+}
+.pending-status .pending-time {
+  margin-inline-start: auto;
+  color: var(--text-muted, inherit);
+  font-variant-numeric: tabular-nums;
+}

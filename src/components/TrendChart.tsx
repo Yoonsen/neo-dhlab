@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatClientMs, YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
+import { PendingStatus } from './PendingStatus';
 import { BreadthDepthChart, breadthBinSize, BREADTH_BIN_CHOICES, MIN_DOCS, pickBinSize } from './BreadthDepthChart';
 
 export interface TrendSeriesItem {
@@ -1146,6 +1147,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           )}
         </div>
       )}
+
+      {loading && <PendingStatus label={t.trendLoadingStatus} />}
 
       {computedSeries.length === 0 && pendingQueries.length > 0 && (
         <div className="series-legend-row" role="status" aria-live="polite">
