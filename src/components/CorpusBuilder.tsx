@@ -594,7 +594,8 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
       </div>
 
       <form onSubmit={(e) => void handleBuild(e)} className="modal-form">
-        {knownDoctypes.length > 1 && (
+        {/* The header picks the collection; only with several types chosen there can the corpus narrow it. */}
+        {doctype.length > 1 && (
           <div className="field-stack" style={{ marginBlockEnd: '0.85rem' }}>
             <label htmlFor={doctypeSelectId}>{t.doctypeChoiceLabel}</label>
             <select
@@ -602,12 +603,12 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
               value={corpusDoctype.join(',')}
               onChange={(e) => setCorpusDoctype(e.target.value.split(','))}
             >
-              {knownDoctypes.map((d) => (
+              {doctype.map((d) => (
                 <option key={d} value={d}>
                   {t.doctypeName(d)}
                 </option>
               ))}
-              <option value={knownDoctypes.join(',')}>{t.doctypeAll}</option>
+              <option value={doctype.join(',')}>{t.doctypeAll}</option>
             </select>
           </div>
         )}

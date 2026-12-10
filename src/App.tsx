@@ -41,6 +41,13 @@ type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersio
 
 const RECENT_STORAGE_KEY = 'neo_dhlab_recent_queries_v1';
 const SAVED_CORPORA_KEY = 'neo_dhlab_saved_corpora_v1';
+
+/** Corpora saved before newspapers came in were built from books. */
+const corpusDoctypeOf = (c: { doctype?: string[] }): string[] => c.doctype ?? ['digibok'];
+/** A corpus fits the chosen collection when all its types are part of it. */
+const fitsDoctype = (corpusTypes: string[], chosen: string[]): boolean =>
+  corpusTypes.every((d) => chosen.includes(d));
+
 const THEME_VOLUME_KEY = 'neo_dhlab_theme_volume_v1';
 const UI_LANG_KEY = 'neo_dhlab_ui_lang_v1';
 const CACHE_ENABLED_KEY = 'neo_dhlab_cache_enabled_v1';
@@ -655,13 +662,16 @@ export const App: React.FC = () => {
     runForActiveTab(nextList, activeTab, corpus);
   };
 
+  // Only corpora built from the chosen collection are offered; with books and newspapers together, all are.
+  const visibleCorpora = savedCorpora.filter((sc) => fitsDoctype(corpusDoctypeOf(sc), doctype));
+
   const handleCorpusUpdate = (nextCorpus: ActiveCorpus) => {
     // A corpus built for one type switches the search to that type, so nothing in it is cut away unseen.
     if (
       nextCorpus.enabled &&
       nextCorpus.doctype &&
       knownDoctypes.length > 1 &&
-      nextCorpus.doctype.join(',') !== doctype.join(',') &&
+      !fitsDoctype(nextCorpus.doctype, doctype) &&
       nextCorpus.doctype.every((d) => knownDoctypes.includes(d))
     ) {
       chooseDoctype(nextCorpus.doctype);
@@ -696,6 +706,21 @@ export const App: React.FC = () => {
     setConcData(null);
     setCountItems([]);
     runForActiveTab(parsedList, activeTab, nextCorpus);
+  };
+
+  // Switching collection drops a corpus that was built from another one, and searches the whole new collection.
+  const switchCollection = (next: string[]) => {
+    chooseDoctype(next);
+    if (corpus.enabled && !fitsDoctype(corpusDoctypeOf(corpus), next)) {
+      handleCorpusUpdate({
+        enabled: false,
+        label: t.resetCorpus,
+        corpusToken: null,
+        filterIds: [],
+        size: 0,
+        sourceDescription: '',
+      });
+    }
   };
 
   const handleDeleteSavedCorpus = (id: string, e: React.MouseEvent) => {
@@ -919,7 +944,7 @@ export const App: React.FC = () => {
                 <span className="visually-hidden">{TRANSLATIONS[uiLang].doctypeChoiceLabel}</span>
                 <select
                   value={doctype.join(',')}
-                  onChange={(e) => chooseDoctype(e.target.value.split(','))}
+                  onChange={(e) => switchCollection(e.target.value.split(','))}
                   title={TRANSLATIONS[uiLang].doctypeChoiceLabel}
                 >
                   {knownDoctypes.map((d) => (
@@ -981,14 +1006,14 @@ export const App: React.FC = () => {
           </div>
 
           <div className="context-actions" style={{ position: 'relative' }}>
-            {savedCorpora.length > 0 && (
+            {visibleCorpora.length > 0 && (
               <button
                 type="button"
                 className="history-dropdown-btn"
                 aria-expanded={corpusMenuOpen}
                 onClick={() => setCorpusMenuOpen((v) => !v)}
               >
-                {t.myCorpora} ({savedCorpora.length}) ▾
+                {t.myCorpora} ({visibleCorpora.length}) ▾
               </button>
             )}
 
@@ -1060,7 +1085,7 @@ export const App: React.FC = () => {
                   <strong>{t.wholeCollection}</strong>{' '}
                   <span className="muted">({collectionDocs(doctype).toLocaleString('nb-NO')} {t.booksUnit})</span>
                 </button>
-                {savedCorpora.map((sc) => (
+                {visibleCorpora.map((sc) => (
                   <div
                     key={sc.id}
                     style={{
