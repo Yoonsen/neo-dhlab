@@ -23,6 +23,53 @@ interface CorpusBuilderProps {
   corpus: ActiveCorpus;
   onCorpusChange: (next: ActiveCorpus) => void;
   onClose: () => void;
+  /** Document types the instance holds; a choice is shown when there are several. */
+  knownDoctypes: string[];
+  /** The document types the app searches now; the builder starts from these. */
+  doctype: string[];
+}
+
+/** One end of a from/to range: a year, or a date as YYYYMMDD. */
+type RangeEnd = { kind: 'year'; value: number } | { kind: 'date'; value: number };
+
+/**
+ * Read a from/to field: «1990» is a year; «1990-05», «1990-05-17», «19900517» and «17.05.1990» are dates.
+ * A month on its own covers the whole month (first day for «from», last day for «to»).
+ */
+export function parseRangeEnd(input: string, isEnd: boolean): RangeEnd | null {
+  const s = input.trim();
+  if (!s) return null;
+  let y: number, m: number | null = null, d: number | null = null;
+  let match: RegExpMatchArray | null;
+  if ((match = s.match(/^(\d{4})$/))) {
+    return { kind: 'year', value: Number(match[1]) };
+  } else if ((match = s.match(/^(\d{4})(\d{2})(\d{2})$/))) {
+    [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  } else if ((match = s.match(/^(\d{4})[-./](\d{1,2})(?:[-./](\d{1,2}))?$/))) {
+    [y, m] = [Number(match[1]), Number(match[2])];
+    d = match[3] ? Number(match[3]) : null;
+  } else if ((match = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/))) {
+    [d, m, y] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  } else {
+    return null;
+  }
+  if (m < 1 || m > 12) return null;
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (d === null) d = isEnd ? lastDay : 1;
+  if (d < 1 || d > lastDay) return null;
+  return { kind: 'date', value: y * 10000 + m * 100 + d };
+}
+
+/** A year as the first or last day, for a date range where one end is a year. */
+function asDate(end: RangeEnd, isEnd: boolean): number {
+  return end.kind === 'date' ? end.value : end.value * 10000 + (isEnd ? 1231 : 101);
+}
+
+function formatRangeEnd(end: RangeEnd | null): string {
+  if (!end) return '*';
+  if (end.kind === 'year') return String(end.value);
+  const v = String(end.value);
+  return `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6)}`;
 }
 
 export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
@@ -32,6 +79,8 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
   corpus,
   onCorpusChange,
   onClose,
+  knownDoctypes,
+  doctype,
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -48,6 +97,8 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
   const ddcInputId = useId();
   const formSelectId = useId();
   const rawIdsId = useId();
+  const doctypeSelectId = useId();
+  const newspaperInputId = useId();
 
   const [customName, setCustomName] = useState<string>('');
   const [textFilter, setTextFilter] = useState<string>('');
@@ -66,6 +117,46 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
   const [ddcExact, setDdcExact] = useState<string>('');
   const [ddcSuggestions, setDdcSuggestions] = useState<FacetValue[]>([]);
   const [rawIdsText, setRawIdsText] = useState<string>('');
+  const [corpusDoctype, setCorpusDoctype] = useState<string[]>(doctype);
+  const [newspaperPrefix, setNewspaperPrefix] = useState<string>('');
+  const [newspaperExact, setNewspaperExact] = useState<string>('');
+  const [newspaperSuggestions, setNewspaperSuggestions] = useState<FacetValue[]>([]);
+
+  // Start from the type the app searches each time the dialog opens.
+  const doctypeKey = doctype.join(',');
+  useEffect(() => {
+    if (open) setCorpusDoctype(doctypeKey.split(','));
+  }, [open, doctypeKey]);
+
+  const onlyType = corpusDoctype.length === 1 ? corpusDoctype[0] : null;
+  /** Author, subject, Dewey, language and form are book metadata. */
+  const showBookFields = onlyType === 'digibok';
+  const showNewspaperFields = onlyType === 'digavis';
+  /** On an instance with several types the corpus is cut to the chosen one. */
+  const restrictDoctype = knownDoctypes.length > 1 && onlyType !== null;
+
+  // Autofullføring for avisnavn etter 2+ tegn (navnene er med små bokstaver)
+  useEffect(() => {
+    const q = newspaperPrefix.trim().toLowerCase();
+    if (!open || !showNewspaperFields || q.length < 2 || q === newspaperExact) {
+      setNewspaperSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      fetchCorpusFacets(baseUrl, { k: 'title', prefix: q, limit: 12 })
+        .then(({ data }) => {
+          if (!cancelled) setNewspaperSuggestions(data.values ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) setNewspaperSuggestions([]);
+        });
+    }, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [baseUrl, newspaperExact, newspaperPrefix, open, showNewspaperFields]);
 
   const [building, setBuilding] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -247,7 +338,7 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
         const { data, clientMs } = await buildCorpusRequest(baseUrl, req);
         onCorpusChange({
           enabled: true,
-          label: `ID-liste (${data.size.toLocaleString('nb-NO')} bøker)`,
+          label: `ID-liste (${data.size.toLocaleString('nb-NO')} ${t.booksUnit})`,
           corpusToken: data.corpusToken,
           filterIds: [],
           size: data.size,
@@ -261,17 +352,32 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
       const nodes: Record<string, unknown>[] = [];
       const labels: string[] = [];
 
-      const lo = parseInt(yearFrom, 10);
-      const hi = parseInt(yearTo, 10);
-      if (!Number.isNaN(lo) || !Number.isNaN(hi)) {
-        const yNode: Record<string, unknown> = { k: 'year' };
-        if (!Number.isNaN(lo)) yNode.from = lo;
-        if (!Number.isNaN(hi)) yNode.to = hi;
-        nodes.push(yNode);
-        labels.push(
-          `${!Number.isNaN(lo) ? lo : '*'}–${!Number.isNaN(hi) ? hi : '*'}`
-        );
+      const lo = parseRangeEnd(yearFrom, false);
+      const hi = parseRangeEnd(yearTo, true);
+      if (yearFrom.trim() && !lo) throw new Error(t.badDateInput(yearFrom.trim()));
+      if (yearTo.trim() && !hi) throw new Error(t.badDateInput(yearTo.trim()));
+      if (lo || hi) {
+        // A date at either end gives a day range on `timestamp`; years alone keep using `year`.
+        const byDate = lo?.kind === 'date' || hi?.kind === 'date';
+        const node: Record<string, unknown> = { k: byDate ? 'timestamp' : 'year' };
+        if (lo) node.from = byDate ? asDate(lo, false) : lo.value;
+        if (hi) node.to = byDate ? asDate(hi, true) : hi.value;
+        nodes.push(node);
+        labels.push(`${formatRangeEnd(lo)}–${formatRangeEnd(hi)}`);
       }
+      if (showNewspaperFields && newspaperPrefix.trim()) {
+        const rawN = newspaperPrefix.trim().toLowerCase();
+        if (newspaperExact && rawN === newspaperExact) {
+          nodes.push({ k: 'title', v: newspaperExact });
+          labels.push(newspaperExact);
+        } else {
+          nodes.push({ k: 'title', prefix: rawN });
+          labels.push(`${rawN}*`);
+        }
+      }
+      if (!showBookFields) {
+        // skip the book metadata below; it is hidden and does not apply
+      } else {
       if (lang) {
         nodes.push({ k: 'lang_doc', v: lang });
         labels.push(lang);
@@ -312,6 +418,13 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
           labels.push(`ddk:${rawD}*`);
         }
       }
+      }
+
+      let cleanTextCheck = textFilter.trim();
+      if (restrictDoctype && (nodes.length > 0 || cleanTextCheck)) {
+        nodes.push({ k: 'doctype', v: onlyType });
+      }
+      const builtDoctype = onlyType ? [onlyType] : corpusDoctype;
 
       let metaCorpusToken: string | null = null;
       let metaSize = 0;
@@ -326,7 +439,8 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
       }
 
       // 3. Hvis brukeren har skrevet søkeuttrykk (f.eks. NEAR(a b, 5) AND NEAR(c d, 10) eller doc WHERE ... / {doc | ...}) for å avgrense korpuset
-      let cleanText = textFilter.trim();
+      let cleanText = cleanTextCheck;
+      cleanTextCheck = '';
       const setDocMatch = cleanText.match(/^\{\s*doc\s*\|\s*([^{}]+?)\s*\}$/i);
       if (setDocMatch) {
         cleanText = setDocMatch[1].trim();
@@ -360,10 +474,13 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
                 sourceDescription: '',
               };
 
-          const nearPayload = buildNearQueryPayload(parsedText, tempCorpus, {
-            returnCorpus: true,
-            maxCorpusDocs: 1000000,
-          });
+          const nearPayload = {
+            ...buildNearQueryPayload(parsedText, tempCorpus, {
+              returnCorpus: true,
+              maxCorpusDocs: 1000000,
+            }),
+            doctype: builtDoctype,
+          };
           const { data: nearData, clientMs: nearMs } = await fetchNearCount(
             baseUrl,
             nearPayload
@@ -394,6 +511,7 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
           filterIds: [],
           size: curSize,
           sourceDescription: `Roaring fra søk${sampledNote} (${totalMs} ms)`,
+          doctype: builtDoctype,
         });
         onClose();
         return;
@@ -410,6 +528,7 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
         filterIds: [],
         size: metaSize,
         sourceDescription: `Roaring (${totalMs} ms)`,
+        doctype: builtDoctype,
       });
       onClose();
     } catch (err) {
@@ -475,6 +594,23 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
       </div>
 
       <form onSubmit={(e) => void handleBuild(e)} className="modal-form">
+        {knownDoctypes.length > 1 && (
+          <div className="field-stack" style={{ marginBlockEnd: '0.85rem' }}>
+            <label htmlFor={doctypeSelectId}>{t.doctypeChoiceLabel}</label>
+            <select
+              id={doctypeSelectId}
+              value={corpusDoctype.join(',')}
+              onChange={(e) => setCorpusDoctype(e.target.value.split(','))}
+            >
+              {knownDoctypes.map((d) => (
+                <option key={d} value={d}>
+                  {t.doctypeName(d)}
+                </option>
+              ))}
+              <option value={knownDoctypes.join(',')}>{t.doctypeAll}</option>
+            </select>
+          </div>
+        )}
         <div className="field-stack" style={{ marginBlockEnd: '0.85rem' }}>
           <label htmlFor={corpusNameId}>{t.corpusNameLabel}</label>
           <input
@@ -521,27 +657,66 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
         {/* 3. Metadata */}
         <div className="modal-grid">
           <div className="field-stack">
-            <label htmlFor={yearFromId}>{t.fromYear}</label>
+            <label htmlFor={yearFromId}>{showNewspaperFields ? t.fromDate : t.fromYear}</label>
             <input
               id={yearFromId}
               type="text"
               inputMode="numeric"
               value={yearFrom}
-              placeholder={t.yearPlaceholderFrom}
+              placeholder={showNewspaperFields ? t.datePlaceholderFrom : t.yearPlaceholderFrom}
               onChange={(e) => setYearFrom(e.target.value)}
             />
           </div>
           <div className="field-stack">
-            <label htmlFor={yearToId}>{t.toYear}</label>
+            <label htmlFor={yearToId}>{showNewspaperFields ? t.toDate : t.toYear}</label>
             <input
               id={yearToId}
               type="text"
               inputMode="numeric"
               value={yearTo}
-              placeholder={t.yearPlaceholderTo}
+              placeholder={showNewspaperFields ? t.datePlaceholderTo : t.yearPlaceholderTo}
               onChange={(e) => setYearTo(e.target.value)}
             />
           </div>
+          {showNewspaperFields && (
+            <div className="field-stack" style={{ position: 'relative' }}>
+              <label htmlFor={newspaperInputId}>{t.newspaperLabel}</label>
+              <input
+                id={newspaperInputId}
+                type="text"
+                value={newspaperPrefix}
+                placeholder="aftenposten / dagbladet"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                onChange={(e) => {
+                  setNewspaperPrefix(e.target.value);
+                  setNewspaperExact('');
+                }}
+              />
+              {newspaperSuggestions.length > 0 && (
+                <div className="facet-suggest-list" role="listbox" aria-label={t.newspaperLabel}>
+                  {newspaperSuggestions.map((f) => (
+                    <button
+                      key={f.value}
+                      type="button"
+                      className="facet-suggest-item"
+                      onClick={() => {
+                        setNewspaperPrefix(f.value);
+                        setNewspaperExact(f.value);
+                        setNewspaperSuggestions([]);
+                      }}
+                    >
+                      <span>{f.value}</span>
+                      <span className="muted">({f.docs.toLocaleString('nb-NO')})</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {showBookFields && (
+            <>
           <div className="field-stack">
             <label htmlFor={langSelectId}>{t.langLabel}</label>
             <select
@@ -677,6 +852,8 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
               </div>
             )}
           </div>
+            </>
+          )}
         </div>
 
         <div className="field-stack" style={{ marginBlockStart: '0.75rem' }}>

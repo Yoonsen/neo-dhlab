@@ -176,6 +176,8 @@ export interface ActiveCorpus {
   filterIds: number[];
   size: number;
   sourceDescription: string;
+  /** Document types the corpus was built for, when known (not for uploaded lists or pasted tokens). */
+  doctype?: string[];
 }
 
 export interface SearchLogEntry {

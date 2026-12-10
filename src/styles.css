@@ -677,6 +677,12 @@ button {
   border: 1px solid var(--border-subtle);
 }
 
+.corpus-doctype-warning {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: #92400e;
+}
+
 .doctype-choice select {
   font: inherit;
   font-size: 0.85rem;

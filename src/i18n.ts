@@ -251,6 +251,13 @@ export interface UiStrings {
   doctypeChoiceLabel: string;
   doctypeName: (doctype: string) => string;
   doctypeAll: string;
+  fromDate: string;
+  toDate: string;
+  datePlaceholderFrom: string;
+  datePlaceholderTo: string;
+  badDateInput: (input: string) => string;
+  newspaperLabel: string;
+  corpusDoctypeMismatch: (corpusTypes: string, searchTypes: string) => string;
   menuPng: string;
   menuSvg: string;
   menuExcel: string;
@@ -599,6 +606,13 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     doctypeChoiceLabel: 'Søk i',
     doctypeName: (d) => ({ digibok: 'Bøker', digavis: 'Aviser' })[d] ?? d,
     doctypeAll: 'Bøker og aviser',
+    fromDate: 'Fra (år eller dato)',
+    toDate: 'Til (år eller dato)',
+    datePlaceholderFrom: '1990 eller 1990-05-01',
+    datePlaceholderTo: '1990 eller 1990-05-31',
+    badDateInput: (s) => `Forstår ikke «${s}». Skriv et år (1990) eller en dato (1990-05-17, 17.05.1990 eller 19900517).`,
+    newspaperLabel: 'Avis (starter med)',
+    corpusDoctypeMismatch: (c, s) => `Korpuset er laget for ${c}, men du søker i ${s}. Treff utenfor ${s} telles ikke.`,
     menuPng: 'Bilde (PNG)',
     menuSvg: 'Vektorgrafikk (SVG)',
     menuExcel: 'Regneark (Excel)',
@@ -957,6 +971,13 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     doctypeChoiceLabel: 'Search in',
     doctypeName: (d) => ({ digibok: 'Books', digavis: 'Newspapers' })[d] ?? d,
     doctypeAll: 'Books and newspapers',
+    fromDate: 'From (year or date)',
+    toDate: 'To (year or date)',
+    datePlaceholderFrom: '1990 or 1990-05-01',
+    datePlaceholderTo: '1990 or 1990-05-31',
+    badDateInput: (s) => `Cannot read “${s}”. Give a year (1990) or a date (1990-05-17, 17.05.1990 or 19900517).`,
+    newspaperLabel: 'Newspaper (starts with)',
+    corpusDoctypeMismatch: (c, s) => `The corpus was built for ${c}, but you are searching ${s}. Hits outside ${s} are not counted.`,
     menuPng: 'Image (PNG)',
     menuSvg: 'Vector graphics (SVG)',
     menuExcel: 'Spreadsheet (Excel)',
@@ -1040,6 +1061,9 @@ function nounSwaps(lang: UiLang, doctype: string[]): Swap[] {
  * The UI strings with «bok/bøker» swapped for the collection being searched: «avis/aviser» on a newspaper
  * instance, «dokument/dokumenter» when several document types are searched. Books leave the strings as they are.
  */
+/** Strings that name the document types themselves, and so must not be swapped. */
+const KEEP_KEYS = new Set(['doctypeName', 'doctypeAll', 'doctypeChoiceLabel', 'corpusDoctypeMismatch']);
+
 export function adaptStrings(t: UiStrings, lang: UiLang, doctype: string[]): UiStrings {
   if (doctype.length === 1 && doctype[0] === 'digibok') return t;
   const swaps = nounSwaps(lang, doctype);
@@ -1051,7 +1075,9 @@ export function adaptStrings(t: UiStrings, lang: UiLang, doctype: string[]): UiS
     }
     if (Array.isArray(v)) return v.map(map);
     if (v && typeof v === 'object') {
-      return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, map(x)]));
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, KEEP_KEYS.has(k) ? x : map(x)])
+      );
     }
     return v;
   };

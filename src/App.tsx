@@ -88,6 +88,7 @@ interface SavedCorpusEntry {
   size: number;
   sourceDescription: string;
   savedAt: string;
+  doctype?: string[];
 }
 
 function loadSavedCorpora(): SavedCorpusEntry[] {
@@ -645,6 +646,16 @@ export const App: React.FC = () => {
   };
 
   const handleCorpusUpdate = (nextCorpus: ActiveCorpus) => {
+    // A corpus built for one type switches the search to that type, so nothing in it is cut away unseen.
+    if (
+      nextCorpus.enabled &&
+      nextCorpus.doctype &&
+      knownDoctypes.length > 1 &&
+      nextCorpus.doctype.join(',') !== doctype.join(',') &&
+      nextCorpus.doctype.every((d) => knownDoctypes.includes(d))
+    ) {
+      chooseDoctype(nextCorpus.doctype);
+    }
     setCorpus(nextCorpus);
     setCorpusMenuOpen(false);
     if (nextCorpus.enabled && nextCorpus.corpusToken && nextCorpus.size > 0) {
@@ -656,6 +667,7 @@ export const App: React.FC = () => {
           size: nextCorpus.size,
           sourceDescription: nextCorpus.sourceDescription,
           savedAt: new Date().toLocaleDateString('nb-NO'),
+          doctype: nextCorpus.doctype,
         };
         const filtered = prev.filter(
           (c) =>
@@ -941,6 +953,14 @@ export const App: React.FC = () => {
                   </span>
                 )}
                 <span className="muted">{corpus.sourceDescription}</span>
+                {corpus.doctype && !corpus.doctype.every((d) => doctype.includes(d)) && (
+                  <span className="corpus-doctype-warning" role="status">
+                    {t.corpusDoctypeMismatch(
+                      corpus.doctype.map((d) => t.doctypeName(d).toLowerCase()).join(' + '),
+                      doctype.map((d) => t.doctypeName(d).toLowerCase()).join(' + ')
+                    )}
+                  </span>
+                )}
               </div>
             ) : (
               <div className="corpus-active-summary">
@@ -1052,6 +1072,7 @@ export const App: React.FC = () => {
                           filterIds: [],
                           size: sc.size,
                           sourceDescription: sc.sourceDescription,
+                          doctype: sc.doctype,
                         })
                       }
                     >
@@ -1093,6 +1114,8 @@ export const App: React.FC = () => {
         t={t}
         onCorpusChange={handleCorpusUpdate}
         onClose={() => setCorpusDialogOpen(false)}
+        knownDoctypes={knownDoctypes}
+        doctype={doctype}
       />
 
       <HelpDialog
