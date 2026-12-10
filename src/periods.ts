@@ -1,7 +1,7 @@
 /**
  * Date periods for newspaper corpora: named periods (Easter, Whitsun, Christmas …) repeated over a span of
- * years, and free lists of date ranges. Each period becomes one `timestamp` range; several are joined with `or`
- * in a /corpus query, so «every newspaper at Easter 1950–2000» is one corpus token.
+ * years, and free lists of date ranges. All periods go in one `timestamp` node with `ranges`, so «every
+ * newspaper at Easter 1950–2000» is one corpus token.
  */
 
 export interface DateRange {
@@ -14,8 +14,8 @@ export type NamedPeriod = 'easter' | 'whitsun' | 'may17' | 'summer' | 'christmas
 
 export const NAMED_PERIODS: NamedPeriod[] = ['easter', 'whitsun', 'may17', 'summer', 'christmas', 'newyear'];
 
-/** At most this many ranges in one corpus query. */
-export const MAX_RANGES = 400;
+/** At most this many ranges in one `ranges` node (the server's limit). */
+export const MAX_RANGES = 5000;
 
 const ymd = (d: Date) => d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
@@ -77,10 +77,13 @@ export function namedPeriodRanges(period: NamedPeriod, fromYear: number, toYear:
   return out;
 }
 
-/** The /corpus query node for a list of ranges: one range alone, otherwise an `or`. */
+/**
+ * The /corpus query node for a list of ranges: one `timestamp` node with `ranges`. A query may hold at most 200
+ * nodes, so one node per range (joined with `or`) would fail for long spans; `ranges` takes up to 5000.
+ */
 export function rangesNode(ranges: DateRange[]): Record<string, unknown> {
-  const nodes = ranges.map((r) => ({ k: 'timestamp', from: r.from, to: r.to }));
-  return nodes.length === 1 ? nodes[0] : { or: nodes };
+  if (ranges.length === 1) return { k: 'timestamp', from: ranges[0].from, to: ranges[0].to };
+  return { k: 'timestamp', ranges: ranges.map((r) => [r.from, r.to]) };
 }
 
 /** One end of a from/to range: a year, or a date as YYYYMMDD. */
