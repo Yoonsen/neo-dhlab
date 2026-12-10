@@ -42,9 +42,7 @@ import {
   MAX_COMPARE,
   WHOLE_COLLECTION_PREFIX,
   compareKey,
-  loadCompareIds,
   runPool,
-  saveCompareIds,
 } from './compare';
 import { CollocationsView } from './components/CollocationsView';
 import { ConcordanceView } from './components/ConcordanceView';
@@ -283,9 +281,9 @@ export const App: React.FC = () => {
   const [endYear] = useState<number>(2026);
 
   // Corpus comparison: the same search repeated in several corpora (Telling and Trender only).
-  // The selection is remembered; the comparison itself starts off on every visit.
-  const [compareIds, setCompareIds] = useState<string[]>(loadCompareIds);
-  const [compareOn, setCompareOn] = useState<boolean>(false);
+  // Ticking two or more corpora is the comparison; it starts empty on every visit.
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const compareIdsAtOpen = useRef<string[]>([]);
   const [comparePickerOpen, setComparePickerOpen] = useState<boolean>(false);
   const [compareLists, setCompareLists] = useState<{ count: ParsedQuery[]; trend: ParsedQuery[] }>({
     count: [],
@@ -344,7 +342,7 @@ export const App: React.FC = () => {
         .map((c, j) => ({ ...c, color: SERIES_COLORS[j % SERIES_COLORS.length] })),
     [compareIds, compareChoices]
   );
-  const compareActive = compareOn && compareCorpora.length >= 2;
+  const compareActive = compareCorpora.length >= 2;
 
   const toggleCompareId = (id: string) => {
     setCompareIds((prev) => {
@@ -353,7 +351,6 @@ export const App: React.FC = () => {
         : prev.length >= MAX_COMPARE
           ? prev
           : [...prev, id];
-      saveCompareIds(next);
       return next;
     });
   };
@@ -945,21 +942,36 @@ export const App: React.FC = () => {
     runForActiveTab(parsedList, activeTab, nextCorpus);
   };
 
-  const startComparison = () => {
+  const runSingle = () => {
+    setCompareRan({ count: '', trend: '' });
+    if (activeTab === 'overview') void executeCountQueue(parsedList, corpus);
+    else if (activeTab === 'trends') void executeTrendQueue(parsedList, startYear, endYear, corpus);
+  };
+
+  const openComparePicker = () => {
+    setCorpusMenuOpen(false);
+    compareIdsAtOpen.current = compareIds;
+    setComparePickerOpen(true);
+  };
+
+  // Closing the list runs what the ticks say: a comparison with two or more, the single corpus otherwise.
+  const closeComparePicker = (force = false) => {
     setComparePickerOpen(false);
-    if (compareCorpora.length < 2) return;
-    setCompareOn(true);
-    const tab = activeTab === 'trends' ? 'trends' : 'overview';
-    if (tab !== activeTab) setActiveTab(tab);
-    void executeCompare(tab === 'overview' ? 'count' : 'trend', parsedList, compareCorpora);
+    const before = compareIdsAtOpen.current;
+    if (!force && before.join(',') === compareIds.join(',')) return;
+    if (compareCorpora.length >= 2) {
+      const tab = activeTab === 'trends' ? 'trends' : 'overview';
+      if (tab !== activeTab) setActiveTab(tab);
+      void executeCompare(tab === 'overview' ? 'count' : 'trend', parsedList, compareCorpora);
+    } else if (before.length >= 2) {
+      runSingle();
+    }
   };
 
   const stopComparison = () => {
     setComparePickerOpen(false);
-    setCompareOn(false);
-    setCompareRan({ count: '', trend: '' });
-    if (activeTab === 'overview') void executeCountQueue(parsedList, corpus);
-    else if (activeTab === 'trends') void executeTrendQueue(parsedList, startYear, endYear, corpus);
+    setCompareIds([]);
+    runSingle();
   };
 
   // Switching collection drops a corpus that was built from another one, and searches the whole new collection.
@@ -1282,10 +1294,7 @@ export const App: React.FC = () => {
               type="button"
               className={compareActive ? 'history-dropdown-btn compare-btn-on' : 'history-dropdown-btn'}
               aria-expanded={comparePickerOpen}
-              onClick={() => {
-                setCorpusMenuOpen(false);
-                setComparePickerOpen((v) => !v);
-              }}
+              onClick={() => (comparePickerOpen ? closeComparePicker() : openComparePicker())}
             >
               ⇆ {t.compareBtn}
               {compareActive ? ` (${compareCorpora.length})` : ''} ▾
@@ -1300,7 +1309,7 @@ export const App: React.FC = () => {
               >
                 <div className="history-menu-header">
                   <span>{t.compareTitle}</span>
-                  <button type="button" className="btn-tiny" onClick={() => setComparePickerOpen(false)}>
+                  <button type="button" className="btn-tiny" onClick={() => closeComparePicker()}>
                     {t.closeBtn}
                   </button>
                 </div>
@@ -1336,11 +1345,11 @@ export const App: React.FC = () => {
                     type="button"
                     className="btn-primary"
                     disabled={compareCorpora.length < 2}
-                    onClick={startComparison}
+                    onClick={() => closeComparePicker(true)}
                   >
                     {t.compareApply(compareCorpora.length)}
                   </button>
-                  {compareActive && (
+                  {compareIds.length > 0 && (
                     <button type="button" className="btn-secondary" onClick={stopComparison}>
                       {t.compareStop}
                     </button>
@@ -1355,7 +1364,7 @@ export const App: React.FC = () => {
                 className="history-dropdown-btn"
                 aria-expanded={corpusMenuOpen}
                 onClick={() => {
-                  setComparePickerOpen(false);
+                  if (comparePickerOpen) closeComparePicker();
                   setCorpusMenuOpen((v) => !v);
                 }}
               >

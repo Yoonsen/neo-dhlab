@@ -31,25 +31,6 @@ export const MAX_COMPARE = 7;
 export const COMPARE_CONCURRENCY = 3;
 export const WHOLE_COLLECTION_PREFIX = 'all:';
 
-const COMPARE_IDS_KEY = 'neo-dhlab.compare';
-
-export function loadCompareIds(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(COMPARE_IDS_KEY) ?? '[]') as unknown;
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, MAX_COMPARE) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveCompareIds(ids: string[]): void {
-  try {
-    localStorage.setItem(COMPARE_IDS_KEY, JSON.stringify(ids));
-  } catch {
-    // storage unavailable: the choice lasts for this page only
-  }
-}
-
 /** Result key for one search expression in one corpus. */
 export const compareKey = (exprIndex: number, corpusId: string) => `${exprIndex}|${corpusId}`;
 
