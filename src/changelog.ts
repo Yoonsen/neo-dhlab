@@ -18,9 +18,26 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.3';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-11.4';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-11.4',
+    date: '2026-12-11',
+    title: { no: 'Kollokasjoner: lokal tiltrekning', en: 'Collocations: local attraction' },
+    items: {
+      no: [
+        'Nye kolonner «Lokal G/φ» og «Lokal ratio» spør om et ord står ved søkeordet oftere enn ellers i de samme dokumentene. Det skiller ord som trekkes mot søkeordet fra ord som bare hører til temaet. φ demper mønstre som kommer fra noen få dokumenter.',
+        '«Dok. (forv.)» viser hvor mange dokumenter som har ordet i et vindu, og hvor mange det ville vært ved tilfeldighet.',
+        'De lokale målene krever «Slå sammen A/a» og regnes for utvalg opp til 10 000 treff. De koster omtrent et halvt til ett sekund.',
+      ],
+      en: [
+        'New columns "Local G/φ" and "Local ratio" ask whether a word occurs next to the search word more often than elsewhere in the same documents. This separates words drawn to the search word from words that just belong to the topic. φ damps patterns that come from a few documents.',
+        '"Docs (exp.)" shows how many documents have the word in a window, and how many there would be by chance.',
+        'The local measures need "Fold case (A/a)" and are computed for samples up to 10,000 hits. They cost about half a second to a second.',
+      ],
+    },
+  },
   {
     version: '2026-12-11.3',
     date: '2026-12-11',

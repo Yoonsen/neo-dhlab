@@ -23,7 +23,10 @@ interface CollocationsViewProps {
 }
 
 type DirectionMode = 'both' | 'before' | 'after' | 'split';
-type SortBy = 'word' | 'counts' | 'dist' | 'sd' | 'z' | 'g' | 'ratio' | 'tfidf';
+/** Largest sample for local measures: 50 000 newspaper hits take 33 s with them against 13 s without. */
+const LOCAL_MAX_SAMPLE = 10000;
+
+type SortBy = 'word' | 'counts' | 'dist' | 'sd' | 'z' | 'g' | 'ratio' | 'tfidf' | 'localScore' | 'localRatio';
 type SortDir = 'asc' | 'desc';
 
 const DEFAULT_PUNCT_STOP = new Set([
@@ -86,6 +89,8 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   /** G, ratio and tf-idf against the whole collection, computed in the app (needs fold). */
   const [refStatus, setRefStatus] = useState<'off' | 'loading' | 'done' | 'error'>('off');
   const [sampleSize, setSampleSize] = useState<number>(5000);
+  /** Local measures (the sampled documents as their own reference) need fold and cost more with large samples. */
+  const useLocal = foldCase && sampleSize <= LOCAL_MAX_SAMPLE;
   const [perBook, setPerBook] = useState<number>(10);
   const [sortBy, setSortBy] = useState<SortBy>('counts');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
@@ -98,7 +103,13 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
       setSortBy(col);
       // Naturlig standardretning: høyest først ('desc') for counts, z, g, ratio; lavest først ('asc') for word, dist, sd
       setSortDir(
-        col === 'counts' || col === 'z' || col === 'g' || col === 'ratio' || col === 'tfidf'
+        col === 'counts' ||
+          col === 'z' ||
+          col === 'g' ||
+          col === 'ratio' ||
+          col === 'tfidf' ||
+          col === 'localScore' ||
+          col === 'localRatio'
           ? 'desc'
           : 'asc'
       );
@@ -233,6 +244,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                 perBook,
                 limit: 1000,
                 expected: includeExpected,
+                local: useLocal,
               },
               ctrl.signal
             ),
@@ -248,6 +260,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                 perBook,
                 limit: 1000,
                 expected: includeExpected,
+                local: useLocal,
               },
               ctrl.signal
             ),
@@ -282,6 +295,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
               perBook,
               limit: 1500,
               expected: includeExpected,
+              local: useLocal,
             },
             ctrl.signal
           );
@@ -321,6 +335,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
     parsed,
     perBook,
     sampleSize,
+    useLocal,
   ]);
 
   // Filtrer og sorter en liste med CollocationRow
@@ -353,6 +368,8 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         if (sortBy === 'g') return row.g ?? null;
         if (sortBy === 'ratio') return row.ratio ?? null;
         if (sortBy === 'tfidf') return row.tfidf ?? null;
+        if (sortBy === 'localScore') return row.localScore ?? null;
+        if (sortBy === 'localRatio') return row.localRatio ?? null;
         return null;
       };
 
@@ -406,6 +423,8 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           'foran_G',
           'foran_ratio',
           'foran_tfidf',
+          'foran_lokal_G_phi',
+          'foran_lokal_ratio',
           'etter_ord',
           'etter_antall',
           'etter_dist',
@@ -414,6 +433,8 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           'etter_G',
           'etter_ratio',
           'etter_tfidf',
+          'etter_lokal_G_phi',
+          'etter_lokal_ratio',
         ],
       ];
       for (let i = 0; i < maxLen; i++) {
@@ -428,6 +449,8 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           b && b.g !== null && b.g !== undefined ? b.g : '',
           b && b.ratio !== null && b.ratio !== undefined ? b.ratio : '',
           b && b.tfidf != null ? b.tfidf : '',
+          b?.localScore ?? '',
+          b?.localRatio ?? '',
           a?.word ?? '',
           a?.counts ?? '',
           a && a.dist !== null ? a.dist : '',
@@ -436,6 +459,8 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           a && a.g !== null && a.g !== undefined ? a.g : '',
           a && a.ratio !== null && a.ratio !== undefined ? a.ratio : '',
           a && a.tfidf != null ? a.tfidf : '',
+          a?.localScore ?? '',
+          a?.localRatio ?? '',
         ]);
       }
       downloadExcelFile(
@@ -458,6 +483,13 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         'ratio',
         'tfidf',
         'expected',
+        'local_G',
+        'phi',
+        'local_G_phi',
+        'local_ratio',
+        'local_expected',
+        'books',
+        'books_expected',
         'mu0',
       ],
       ...processedMain.map((r) => [
@@ -471,6 +503,13 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         r.ratio !== null && r.ratio !== undefined ? r.ratio : '',
         r.tfidf != null ? r.tfidf : '',
         r.expected !== null && r.expected !== undefined ? r.expected : '',
+        r.localG ?? '',
+        r.phi ?? '',
+        r.localScore ?? '',
+        r.localRatio ?? '',
+        r.localExpected ?? '',
+        r.books ?? '',
+        r.booksExpected ?? '',
         mainData.mu0,
       ]),
     ];
@@ -483,6 +522,8 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   const activeStats = mainData ?? beforeData;
   /** Association columns: from the server (expected) or against the collection (fold, computed here). */
   const showAssoc = includeExpected || foldCase;
+  /** Local columns when the server computed them. */
+  const showLocal = Boolean(activeStats?.local);
 
   return (
     <div className="panel-inner">
@@ -640,6 +681,10 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
             {refStatus === 'error' && <> · {t.collRefError}</>}
             {!foldCase && !includeExpected && <> · {t.collRefNeedsFold}</>}
             {includeExpected && <> · {t.collExpectedServerHint}</>}
+            {activeStats.local && activeStats.localDocs !== undefined && (
+              <> · {t.collLocalNote(activeStats.localDocs.toLocaleString('nb-NO'))}</>
+            )}
+            {foldCase && !useLocal && <> · {t.collLocalTooLarge(LOCAL_MAX_SAMPLE.toLocaleString('nb-NO'))}</>}
           </div>
         )}
       </div>
@@ -810,6 +855,33 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                     </th>
                   </>
                 )}
+                {showLocal && (
+                  <>
+                    <th scope="col" aria-sort={getAriaSort('localScore')} title={t.collLocalScoreTitle}>
+                      <button
+                        type="button"
+                        className="th-sort-btn"
+                        onClick={() => handleHeaderSort('localScore')}
+                      >
+                        <span>{t.collLocalScore}</span>
+                        {renderSortArrow('localScore')}
+                      </button>
+                    </th>
+                    <th scope="col" aria-sort={getAriaSort('localRatio')} title={t.collLocalRatioTitle}>
+                      <button
+                        type="button"
+                        className="th-sort-btn"
+                        onClick={() => handleHeaderSort('localRatio')}
+                      >
+                        <span>{t.collLocalRatio}</span>
+                        {renderSortArrow('localRatio')}
+                      </button>
+                    </th>
+                    <th scope="col" title={t.collLocalBooksTitle}>
+                      {t.collLocalBooks}
+                    </th>
+                  </>
+                )}
                 <th scope="col">{t.colConcordance}</th>
               </tr>
             </thead>
@@ -869,6 +941,18 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                         </td>
                         <td>{formatMetric(row.ratio, 1)}</td>
                         <td>{formatMetric(row.tfidf, 1)}</td>
+                      </>
+                    )}
+                    {showLocal && (
+                      <>
+                        <td>
+                          <strong>{formatMetric(row.localScore, 1)}</strong>
+                        </td>
+                        <td>{formatMetric(row.localRatio, 1)}</td>
+                        <td className="muted">
+                          {row.books ?? '—'}
+                          {typeof row.booksExpected === 'number' ? ` (${Math.round(row.booksExpected)})` : ''}
+                        </td>
                       </>
                     )}
                     <td>
@@ -986,6 +1070,30 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                       </th>
                     </>
                   )}
+                  {showLocal && (
+                    <>
+                      <th scope="col" aria-sort={getAriaSort('localScore')} title={t.collLocalScoreTitle}>
+                        <button
+                          type="button"
+                          className="th-sort-btn"
+                          onClick={() => handleHeaderSort('localScore')}
+                        >
+                          <span>{t.collLocalScore}</span>
+                          {renderSortArrow('localScore')}
+                        </button>
+                      </th>
+                      <th scope="col" aria-sort={getAriaSort('localRatio')} title={t.collLocalRatioTitle}>
+                        <button
+                          type="button"
+                          className="th-sort-btn"
+                          onClick={() => handleHeaderSort('localRatio')}
+                        >
+                          <span>{t.collLocalRatio}</span>
+                          {renderSortArrow('localRatio')}
+                        </button>
+                      </th>
+                    </>
+                  )}
                   <th scope="col">KWIC</th>
                 </tr>
               </thead>
@@ -1008,6 +1116,14 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                         <td>{formatMetric(row.g, 1)}</td>
                         <td>{formatMetric(row.ratio, 1)}</td>
                         <td>{formatMetric(row.tfidf, 1)}</td>
+                      </>
+                    )}
+                    {showLocal && (
+                      <>
+                        <td>
+                          <strong>{formatMetric(row.localScore, 1)}</strong>
+                        </td>
+                        <td>{formatMetric(row.localRatio, 1)}</td>
                       </>
                     )}
                     <td>
@@ -1120,6 +1236,30 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                       </th>
                     </>
                   )}
+                  {showLocal && (
+                    <>
+                      <th scope="col" aria-sort={getAriaSort('localScore')} title={t.collLocalScoreTitle}>
+                        <button
+                          type="button"
+                          className="th-sort-btn"
+                          onClick={() => handleHeaderSort('localScore')}
+                        >
+                          <span>{t.collLocalScore}</span>
+                          {renderSortArrow('localScore')}
+                        </button>
+                      </th>
+                      <th scope="col" aria-sort={getAriaSort('localRatio')} title={t.collLocalRatioTitle}>
+                        <button
+                          type="button"
+                          className="th-sort-btn"
+                          onClick={() => handleHeaderSort('localRatio')}
+                        >
+                          <span>{t.collLocalRatio}</span>
+                          {renderSortArrow('localRatio')}
+                        </button>
+                      </th>
+                    </>
+                  )}
                   <th scope="col">KWIC</th>
                 </tr>
               </thead>
@@ -1142,6 +1282,14 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                         <td>{formatMetric(row.g, 1)}</td>
                         <td>{formatMetric(row.ratio, 1)}</td>
                         <td>{formatMetric(row.tfidf, 1)}</td>
+                      </>
+                    )}
+                    {showLocal && (
+                      <>
+                        <td>
+                          <strong>{formatMetric(row.localScore, 1)}</strong>
+                        </td>
+                        <td>{formatMetric(row.localRatio, 1)}</td>
                       </>
                     )}
                     <td>

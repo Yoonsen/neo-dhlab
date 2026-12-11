@@ -149,6 +149,14 @@ export interface UiStrings {
   collRefNeedsFold: string;
   collRefError: string;
   collTfidfTitle: string;
+  collLocalScore: string;
+  collLocalScoreTitle: string;
+  collLocalRatio: string;
+  collLocalRatioTitle: string;
+  collLocalBooks: string;
+  collLocalBooksTitle: string;
+  collLocalNote: (docs: string) => string;
+  collLocalTooLarge: (max: string) => string;
   collFilterPlaceholder: string;
   collLoadingSub: (sample: string, perBook: number, w: number) => string;
   collColWord: string;
@@ -512,6 +520,15 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     collRefNeedsFold: 'G, ratio og tf-idf mot hele samlingen krever «Slå sammen A/a».',
     collRefError: 'Fikk ikke hentet referansetall, så G, ratio og tf-idf mangler.',
     collTfidfTitle: 'tf-idf: antall · ln(dokumenter i samlingen / dokumenter med ordet)',
+    collLocalScore: 'Lokal G/φ',
+    collLocalScoreTitle:
+      'Lokal tiltrekning: står ordet ved søkeordet oftere enn ellers i de samme dokumentene? Log-likelihood G mot dokumentenes egne tall, delt på spredningen φ, som demper mønstre fra få dokumenter.',
+    collLocalRatio: 'Lokal ratio',
+    collLocalRatioTitle: 'Forekomster i vinduene / forventet hvis ordet lå tilfeldig i de samme dokumentene',
+    collLocalBooks: 'Dok. (forv.)',
+    collLocalBooksTitle: 'Dokumenter med ordet i et vindu, og hvor mange det ville vært ved tilfeldighet',
+    collLocalNote: (docs) => `lokale mål mot de samme ${docs} dokumentene`,
+    collLocalTooLarge: (max) => `lokale mål bare for utvalg opp til ${max} treff`,
     collFilterPlaceholder: 'Filtrer kollokat…',
     collLoadingSub: (sample, perBook, w) =>
       `Utvalg: opptil ${sample} treff (maks ${perBook} pr. bok, vindu ±${w} ord)`,
@@ -979,6 +996,15 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     collRefNeedsFold: 'G, ratio and tf-idf against the whole collection need "Fold case (A/a)".',
     collRefError: 'Could not fetch reference counts, so G, ratio and tf-idf are missing.',
     collTfidfTitle: 'tf-idf: count · ln(documents in the collection / documents with the word)',
+    collLocalScore: 'Local G/φ',
+    collLocalScoreTitle:
+      'Local attraction: does the word occur next to the search word more often than elsewhere in the same documents? Log-likelihood G against the documents\' own counts, divided by the spread φ, which damps patterns from a few documents.',
+    collLocalRatio: 'Local ratio',
+    collLocalRatioTitle: 'Occurrences in the windows / expected if the word were placed at random in the same documents',
+    collLocalBooks: 'Docs (exp.)',
+    collLocalBooksTitle: 'Documents with the word in a window, and how many there would be by chance',
+    collLocalNote: (docs) => `local measures against the same ${docs} documents`,
+    collLocalTooLarge: (max) => `local measures only for samples up to ${max} hits`,
     collFilterPlaceholder: 'Filter collocate…',
     collLoadingSub: (sample, perBook, w) =>
       `Sample: up to ${sample} matches (max ${perBook} per book, window ±${w} words)`,

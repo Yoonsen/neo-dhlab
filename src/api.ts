@@ -126,6 +126,18 @@ export interface CollocationRow {
   wps?: number | null;
   /** counts · ln(documents in the collection / documents with the word); set in the app from /counts. */
   tfidf?: number | null;
+  /** Documents in the sample where the word is in a window. */
+  books?: number;
+  /** Local measures (local: true): the sampled documents themselves are the reference, document by document. */
+  localCounts?: number;
+  localExpected?: number;
+  localRatio?: number;
+  localG?: number;
+  /** Spread over documents, ≥ 1: large when the pattern comes from a few documents. */
+  phi?: number;
+  booksExpected?: number;
+  /** localG / phi, set in the app: the server's suggested ranking. */
+  localScore?: number | null;
   left?: CollocationSideMetrics | null;
   right?: CollocationSideMetrics | null;
   skew?: number | null;
@@ -145,6 +157,9 @@ export interface CollocationsDistResponse {
   distances: boolean;
   distanceMinCount: number;
   collocates: number;
+  /** Set when the local measures were computed; localDocs = documents read for them. */
+  local?: boolean;
+  localDocs?: number;
 }
 
 export interface CorpusResponse {
@@ -2232,6 +2247,8 @@ export async function fetchCollocationsDist(
     limit?: number;
     sides?: boolean;
     expected?: boolean;
+    /** Local measures against the sampled documents themselves; needs fold. */
+    local?: boolean;
   },
   signal?: AbortSignal
 ): Promise<{ data: CollocationsDistResponse; clientMs: number }> {
@@ -2248,6 +2265,9 @@ export async function fetchCollocationsDist(
   };
   if (options.sides !== undefined) {
     payload.sides = options.sides;
+  }
+  if (options.local) {
+    payload.local = true;
   }
 
   if (parsed.hasWildcardOrGroup && parsed.termGroups) {
@@ -2271,7 +2291,13 @@ export async function fetchCollocationsDist(
   // With the server's expected, G comes from counts and expected here rather than from the server's ps.
   return {
     ...res,
-    data: { ...res.data, rows: res.data.rows.map((row) => ({ ...row, g: likelihoodG(row.counts, row.expected) })) },
+    data: { ...res.data, rows: res.data.rows.map((row) => ({
+        ...row,
+        g: likelihoodG(row.counts, row.expected),
+        localScore:
+          typeof row.localG === 'number' && typeof row.phi === 'number' && row.phi > 0 ? row.localG / row.phi : null,
+      })),
+    },
   };
 }
 
