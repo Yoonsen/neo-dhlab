@@ -1062,6 +1062,7 @@ export const App: React.FC = () => {
   const switchCollection = (next: string[]) => {
     chooseDoctype(next);
     if (corpus.enabled && !fitsDoctype(corpusDoctypeOf(corpus), next)) {
+      // Clears the results and runs the open tab again.
       handleCorpusUpdate({
         enabled: false,
         label: t.resetCorpus,
@@ -1070,7 +1071,14 @@ export const App: React.FC = () => {
         size: 0,
         sourceDescription: '',
       });
+      return;
     }
+    // The results came from the other collection: clear them, and run the open tab again in this one
+    // (chooseDoctype has already set the type the calls send).
+    setTrendSeries([]);
+    setConcData(null);
+    setCountItems([]);
+    runForActiveTab(parsedList, activeTab, corpus);
   };
 
   const handleDeleteSavedCorpus = (id: string, e: React.MouseEvent) => {
