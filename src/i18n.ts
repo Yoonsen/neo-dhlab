@@ -380,7 +380,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillSettings: 'Innstillinger',
     pillOptions: 'Valg',
     composerMore: 'Vis eller skjul topplinja og fanene',
-    startPrompt: 'Hva vil du se på i dag?',
+    startPrompt: 'Hvilke ord vil du se på?',
     serverOthers: (n) => (n === 1 ? '1 annet søk pågår' : `${n} andre søk pågår`),
     serverQueued: (n) => `${n} i kø`,
     serverLoadTitle: (others, queued, perMinute) =>
@@ -849,7 +849,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillSettings: 'Settings',
     pillOptions: 'Options',
     composerMore: 'Show or hide the top bar and tabs',
-    startPrompt: 'What would you like to look at today?',
+    startPrompt: 'Which words would you like to look at?',
     serverOthers: (n) => (n === 1 ? '1 other search running' : `${n} other searches running`),
     serverQueued: (n) => `${n} queued`,
     serverLoadTitle: (others, queued, perMinute) =>

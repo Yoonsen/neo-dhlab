@@ -30,11 +30,13 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         'Forklaringsteksten under trendgrafen er borte, og fliser-visningen har smalere marger, så grafen får nesten hele bredden på mobil.',
         'Kniping i trendgrafen skal nå virke på telefon og nettbrett: nettleseren tar ikke lenger over når to fingre lander.',
         'Søkepila står uten ring.',
+        'Startsiden spør nå «Hvilke ord vil du se på?».',
       ],
       en: [
         'The explanation under the trend chart is gone, and the tile view has narrower margins, so the chart gets nearly the full width on phones.',
         'Pinching the trend chart should now work on phones and tablets: the browser no longer takes over when two fingers land.',
         'The search arrow has no ring.',
+        'The start page now asks "Which words would you like to look at?".',
       ],
     },
   },
