@@ -27,12 +27,12 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     title: { no: 'Fargevolumer fra NBs profil, og en roligere topp', en: 'Colour volumes from the NB profile, and a calmer top' },
     items: {
       no: [
-        'Fargene følger nå de tre fargevolumene i Nasjonalbibliotekets visuelle profil, i lys og mørk modus: Nøytral, Standard og Høylytt. Standard (Aubergine på Fersken 20) er utgangspunktet. Under «Blandinger» kan topplinjen eller korpuslinjen ha et annet volum enn resten.',
+        'Fargene følger nå de tre fargevolumene i Nasjonalbibliotekets visuelle profil, i lys og mørk modus: Nøytral, Standard og Høylytt. Utgangspunktet er Standard (Aubergine på Fersken 20) med Aubergine topplinje. Under «Blandinger» kan topplinjen eller korpuslinjen ha et annet volum enn resten.',
         'Toppen er delt i tre: innstillinger og status i topplinjen, korpuset du søker i på en egen tonet linje, og søkefeltet. Hvitt med ramme betyr at du kan skrive.',
         'Bøker, aviser eller begge velges nå med en bryter i korpuslinjen.',
       ],
       en: [
-        'The colours now follow the three colour volumes in the National Library\'s visual profile, in light and dark mode: Neutral, Standard and Loud. Standard (Aubergine on Peach 20) is the starting point. Under "Mixes" the top bar or the corpus line can have another volume than the rest.',
+        'The colours now follow the three colour volumes in the National Library\'s visual profile, in light and dark mode: Neutral, Standard and Loud. The starting point is Standard (Aubergine on Peach 20) with an Aubergine top bar. Under "Mixes" the top bar or the corpus line can have another volume than the rest.',
         'The top is split in three: settings and status in the top bar, the corpus you search in on its own tinted line, and the search field. White with a border means you can type.',
         'Books, newspapers or both are now chosen with a switch in the corpus line.',
       ],

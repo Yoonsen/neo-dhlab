@@ -105,8 +105,9 @@ function loadThemeVolume(): ThemeVolume {
   } catch {
     // ignore storage errors
   }
-  // The design profile says Standard (Aubergine on Fersken 20) is where to start.
-  return 'peach';
+  // Standard (Aubergine on Fersken 20, the design profile's starting point) with an Aubergine top bar, which
+  // sets the settings apart from the work area.
+  return 'mix-band';
 }
 
 function loadCacheEnabled(): boolean {
@@ -1211,6 +1212,7 @@ export const App: React.FC = () => {
               }
             >
               <optgroup label={t.profileGroupLight}>
+                <option value="mix-band">{t.profileMixBand}</option>
                 <option value="peach">{t.profilePeach}</option>
                 <option value="neutral">{t.profileNeutral}</option>
                 <option value="loud">{t.profileLoud}</option>
@@ -1222,7 +1224,6 @@ export const App: React.FC = () => {
                 <option value="dark-loud">{t.profileDarkLoud}</option>
               </optgroup>
               <optgroup label={t.profileGroupMix}>
-                <option value="mix-band">{t.profileMixBand}</option>
                 <option value="mix-strip">{t.profileMixStrip}</option>
                 <option value="mix-night">{t.profileMixNight}</option>
               </optgroup>
