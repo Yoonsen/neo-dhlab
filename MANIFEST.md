@@ -15,6 +15,7 @@
 ├── APP_RAPPORT.md                   # Architecture, statistical metrics & UI/UX literature report
 ├── README.md                        # Quick start & project overview
 ├── TODO.md                          # Roadmap & upcoming features (DTM, chunks, doc2vec, bratio)
+├── APPUTVIKLING.md                  # Notes for later apps and features (choosing word forms, `ord#` inflection)
 ├── index.html                       # App entry HTML
 ├── package.json                     # Scripts: `npm run dev`, `npm run build`, `npm run preview`
 ├── vite.config.ts                   # Vite config (`base: '/neo-dhlab/'`)
