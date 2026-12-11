@@ -28,11 +28,11 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     items: {
       no: [
         'I fliser-modusen ligger søkefeltet nederst, med + til venstre, ▾ for siste søk og ↵ for å søke. Etter et søk forsvinner topplinja, fanene og pillene, så resultatene får hele flaten.',
-        'Trykk + for å få alt fram igjen, og × for å skjule det.',
+        'Trykk + for å få alt fram igjen, og + en gang til for å skjule det.',
       ],
       en: [
         'In tile mode the search field sits at the bottom, with + on the left, ▾ for recent searches and ↵ to search. After a search the top bar, the tabs and the pills go away, so the results get the whole screen.',
-        'Tap + to bring everything back, and × to hide it.',
+        'Tap + to bring everything back, and + again to hide it.',
       ],
     },
   },

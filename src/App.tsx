@@ -1801,7 +1801,7 @@ export const App: React.FC = () => {
                       aria-expanded={chromeOpen}
                       onClick={toggleChrome}
                     >
-                      <span aria-hidden="true">{chromeOpen ? '×' : '+'}</span>
+                      <span aria-hidden="true">+</span>
                     </button>
                   )}
                   <input
