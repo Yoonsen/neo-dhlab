@@ -237,9 +237,14 @@ export const App: React.FC = () => {
 
   /** Tile mode: the top bar, tabs and pills hide after a search; the + in the search field brings them back. */
   const [chromeOpen, setChromeOpen] = useState<boolean>(true);
+  /** Tile mode: the corpus line or the window options, opened from a chip in the search panel. */
+  const [composerSheet, setComposerSheet] = useState<'corpus' | 'window' | null>(null);
+  const toggleComposerSheet = (sheet: 'corpus' | 'window') =>
+    setComposerSheet((cur) => (cur === sheet ? null : sheet));
   const hideChromeAfterSearch = () => {
     if (!pillMode) return;
     setChromeOpen(false);
+    setComposerSheet(null);
     (document.activeElement as HTMLElement | null)?.blur();
   };
   const toggleChrome = () => {
@@ -1223,196 +1228,13 @@ export const App: React.FC = () => {
     !activeDialect &&
     parsedList.some((p) => p.matchMode !== 'sequence' && p.terms.length >= 2);
 
-  return (
-    <PillModeContext.Provider value={pillMode}>
-    <div className="nb-page" data-volume={themeVolume} data-pills={pillMode ? 'on' : undefined}
-      data-chrome={pillMode ? (chromeOpen ? 'open' : 'closed') : undefined}
-    >
-      <header className="nb-header">
-        <div className="nb-header__wrapper">
-          <a
-            href="https://www.nb.no/"
-            target="_blank"
-            rel="noreferrer"
-            className="nb-brand-link"
-            aria-label="Nasjonalbiblioteket"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 17 24"
-              height="22"
-              width="16"
-              aria-hidden="true"
-              className="nb-brand-logo"
-            >
-              <path d="M1.4 7.8c.6 0 1.1-.5 1.1-1.1s-.5-1-1.1-1C.8 5.7.3 6.2.3 6.8c0 .5.5 1 1.1 1zM12.2 23.7c.6 0 1.1-.5 1.1-1.1 0-.6-.5-1.1-1.1-1.1-.6 0-1.1.5-1.1 1.1 0 .7.5 1.1 1.1 1.1zM4.1.3v19.8h12.6V.3H4.1zm2.7 7.5c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1c.6 0 1.1.5 1.1 1.1s-.5 1.1-1.1 1.1zm5.3 10.6c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1zm0-5.3c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1zm0-5.3c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1z" />
-            </svg>
-            <span className="nb-brand-main">Nasjonalbiblioteket</span>
-            <span className="nb-brand-sub">{t.brandSub}</span>
-          </a>
 
-          <div className="header-right">
-            {updateAvailable && (
-              <button
-                type="button"
-                className="update-ready-pill"
-                onClick={() => window.location.reload()}
-              >
-                {t.updateAvailableBtn}
-              </button>
-            )}
-
-            <ToolPill id="settings" label={t.pillSettings} className="header-pill">
-            <select
-              aria-label={t.profileLabel}
-              title={t.profileLabel}
-              className="volume-select"
-              value={themeVolume}
-              onChange={(e) =>
-                handleThemeChange(e.target.value as ThemeVolume)
-              }
-            >
-              <optgroup label={t.profileGroupLight}>
-                <option value="mix-band">{t.profileMixBand}</option>
-                <option value="peach">{t.profilePeach}</option>
-                <option value="neutral">{t.profileNeutral}</option>
-                <option value="loud">{t.profileLoud}</option>
-                <option value="calm">{t.profileCalm}</option>
-              </optgroup>
-              <optgroup label={t.profileGroupDark}>
-                <option value="dark">{t.profileDark}</option>
-                <option value="dark-neutral">{t.profileDarkNeutral}</option>
-                <option value="dark-loud">{t.profileDarkLoud}</option>
-              </optgroup>
-              <optgroup label={t.profileGroupMix}>
-                <option value="mix-strip">{t.profileMixStrip}</option>
-                <option value="mix-night">{t.profileMixNight}</option>
-              </optgroup>
-            </select>
-
-            <button
-              type="button"
-              className="info-header-btn"
-              onClick={handleOpenChangelog}
-              aria-label={t.whatsNewTitle}
-              title={t.whatsNewTitle}
-            >
-              <span aria-hidden="true">✦</span>
-              <span>{t.whatsNewBtn}</span>
-              {(hasUnreadChangelog || updateAvailable) && (
-                <span className="unread-news-dot" aria-hidden="true" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              className="info-header-btn"
-              onClick={() => setHelpDialogOpen(true)}
-              aria-label={t.helpTitle}
-              title={t.helpTitle}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                width="17"
-                height="17"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="16" x2="12" y2="12" />
-                <line x1="12" y1="8" x2="12.01" y2="8" />
-              </svg>
-              <span>{t.helpBtn}</span>
-            </button>
-
-            <div className="lang-globe-wrap" title={t.langLabel}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                width="15"
-                height="15"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="globe-icon"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="2" y1="12" x2="22" y2="12" />
-                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-              </svg>
-              <select
-                aria-label={t.langLabel}
-                className="lang-select"
-                value={uiLang}
-                onChange={(e) => handleLangChange(e.target.value as UiLang)}
-              >
-                {UI_LANG_OPTIONS.map((l) => (
-                  <option key={l.code} value={l.code} title={l.label}>
-                    {l.short}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <button
-              type="button"
-              className={`info-header-btn cache-toggle ${cacheEnabled ? '' : 'cache-off'}`}
-              onClick={handleCacheToggle}
-              aria-pressed={cacheEnabled}
-              title={t.cacheToggleHint}
-            >
-              {cacheEnabled ? t.cacheToggleOn : t.cacheToggleOff}
-            </button>
-
-            <button
-              type="button"
-              className={`info-header-btn pill-mode-toggle${pillMode ? ' is-on' : ''}`}
-              onClick={handlePillModeToggle}
-              aria-pressed={pillMode}
-              title={t.pillModeHint}
-            >
-              {t.pillModeBtn}
-            </button>
-            </ToolPill>
-
-            <span
-              className={`status-pill ${
-                health?.status === 'ok' ? 'status-ok' : 'status-wait'
-              }`}
-            >
-              <span className="status-dot" aria-hidden="true" />
-              {health?.status === 'ok' ? `${healthMs} ms` : 'API'}
-            </span>
-            {knownDoctypes.length <= 1 && !doctype.includes('digibok') && (
-              <span className="status-pill status-ok" title={baseUrl}>
-                {t.doctypeBadge(doctype.join(', '))}
-              </span>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <div className="app-shell">
-
-      {/* KORPUS-KONTEKST */}
-      <ToolPill
-        id="corpus"
-        label={t.corpusBadge}
-        className="corpus-pill"
-        summary={
-          corpus.enabled && corpus.size > 0
-            ? `${corpus.label} · ${corpus.size.toLocaleString('nb-NO')} ${t.booksUnit}`
-            : `${t.wholeCollection} · ${doctype.map((d) => t.doctypeName(d)).join(' + ')}`
-        }
-      >
+  // The corpus line and the window options: at the top as before, or in the search panel in tile mode.
+  const corpusSummary =
+    corpus.enabled && corpus.size > 0
+      ? `${corpus.label} · ${corpus.size.toLocaleString('nb-NO')}`
+      : doctype.map((d) => t.doctypeName(d)).join(' + ');
+  const corpusCard = (
       <section className="context-bar-card" aria-label={t.corpusBadge}>
         <div className="context-bar-row">
           <div className="context-step-info">
@@ -1752,147 +1574,9 @@ export const App: React.FC = () => {
           </div>
         </div>
       </section>
-      </ToolPill>
+  );
 
-      <CorpusBuilder
-        open={corpusDialogOpen}
-        baseUrl={baseUrl}
-        corpus={corpus}
-        t={t}
-        onCorpusChange={handleCorpusUpdate}
-        onClose={() => setCorpusDialogOpen(false)}
-        knownDoctypes={knownDoctypes}
-        doctype={doctype}
-      />
-
-      <HelpDialog
-        open={helpDialogOpen}
-        t={t}
-        onClose={() => setHelpDialogOpen(false)}
-        onTryQuery={handleSelectQuery}
-      />
-
-      <ChangelogDialog
-        open={changelogOpen}
-        lang={uiLang}
-        t={t}
-        updateAvailable={updateAvailable}
-        onReloadForUpdate={() => window.location.reload()}
-        onClose={() => setChangelogOpen(false)}
-      />
-
-      {/* HOVEDARBEIDSFLATE: SØKEFELT ØVERST -> VENSTRE-RAIL + RESULTATPANEL */}
-      <main className="main-workspace">
-        <div className="tabs">
-          {/* Søkefelt øverst i arbeidsflaten */}
-          <search className="inline-search-bar" aria-label="Søk i valgt modus">
-            <form onSubmit={handleFormSubmit} className="command-form">
-              <div className="omnibox-wrapper">
-                <label htmlFor={searchInputId} className="visually-hidden">
-                  Søkeuttrykk
-                </label>
-                <div className="omnibox-container">
-                  {pillMode && (
-                    <button
-                      type="button"
-                      className="composer-plus"
-                      aria-label={t.composerMore}
-                      title={t.composerMore}
-                      aria-expanded={chromeOpen}
-                      onClick={toggleChrome}
-                    >
-                      <span aria-hidden="true">{chromeOpen ? '×' : '+'}</span>
-                    </button>
-                  )}
-                  <input
-                    id={searchInputId}
-                    name="q"
-                    type="search"
-                    className="omnibox-input"
-                    value={queryText}
-                    placeholder={t.searchPlaceholder}
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    enterKeyHint="search"
-                    onChange={(e) => setQueryText(e.target.value)}
-                  />
-
-                  <button
-                    type="button"
-                    className="history-dropdown-btn"
-                    aria-label={t.recentSearches}
-                    aria-expanded={historyOpen}
-                    title={t.recentSearches}
-                    onClick={() => setHistoryOpen((v) => !v)}
-                  >
-                    {pillMode ? <span aria-hidden="true">▾</span> : t.recentSearches}
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="btn-submit-search"
-                    disabled={isBusy || parsedList.length === 0 || Boolean(anyParseError)}
-                    aria-label={pillMode ? (isBusy ? t.searchingBtn : t.searchBtn) : undefined}
-                    title={pillMode ? t.searchBtn : undefined}
-                  >
-                    {pillMode ? (
-                      isBusy ? (
-                        <span className="spinner composer-spinner" aria-hidden="true" />
-                      ) : (
-                        <span aria-hidden="true">↵</span>
-                      )
-                    ) : isBusy ? (
-                      t.searchingBtn
-                    ) : (
-                      t.searchBtn
-                    )}
-                  </button>
-                </div>
-
-                {anyParseError && (
-                  <div
-                    role="alert"
-                    className="error-banner"
-                    style={{ marginBlockStart: '0.5rem', fontSize: '0.875rem' }}
-                  >
-                    {anyParseError}
-                  </div>
-                )}
-
-                {/* Dropdown med siste søk fra localStorage */}
-                {historyOpen && (
-                  <div className="history-menu" role="listbox" aria-label={t.recentSearchesHeader}>
-                    <div className="history-menu-header">
-                      <span>{t.recentSearchesHeader}</span>
-                      <button
-                        type="button"
-                        className="btn-tiny"
-                        onClick={() => setHistoryOpen(false)}
-                      >
-                        {t.closeBtn}
-                      </button>
-                    </div>
-                    {recentQueries.map((rq) => (
-                      <button
-                        key={rq}
-                        type="button"
-                        className="history-item-btn"
-                        onClick={() => handleSelectQuery(rq)}
-                      >
-                        <code>{rq}</code>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <ToolPill
-                id="search"
-                label={t.windowLabel}
-                className="search-pill"
-                summary={`${windowSize}${symmetric ? ` · ${t.symmetricLabel.toLowerCase()}` : ''}`}
-              >
+  const searchOptions = (
               <div className="search-options-row">
                 <span className="muted" style={{ fontSize: '0.85rem' }}>
                   {activeDialect && (
@@ -1935,7 +1619,379 @@ export const App: React.FC = () => {
                   </div>
                 </fieldset>
               </div>
-              </ToolPill>
+  );
+
+  return (
+    <PillModeContext.Provider value={pillMode}>
+    <div className="nb-page" data-volume={themeVolume} data-pills={pillMode ? 'on' : undefined}
+      data-chrome={pillMode ? (chromeOpen ? 'open' : 'closed') : undefined}
+    >
+      <header className="nb-header">
+        <div className="nb-header__wrapper">
+          <a
+            href="https://www.nb.no/"
+            target="_blank"
+            rel="noreferrer"
+            className="nb-brand-link"
+            aria-label="Nasjonalbiblioteket"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 17 24"
+              height="22"
+              width="16"
+              aria-hidden="true"
+              className="nb-brand-logo"
+            >
+              <path d="M1.4 7.8c.6 0 1.1-.5 1.1-1.1s-.5-1-1.1-1C.8 5.7.3 6.2.3 6.8c0 .5.5 1 1.1 1zM12.2 23.7c.6 0 1.1-.5 1.1-1.1 0-.6-.5-1.1-1.1-1.1-.6 0-1.1.5-1.1 1.1 0 .7.5 1.1 1.1 1.1zM4.1.3v19.8h12.6V.3H4.1zm2.7 7.5c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1c.6 0 1.1.5 1.1 1.1s-.5 1.1-1.1 1.1zm5.3 10.6c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1zm0-5.3c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1zm0-5.3c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1z" />
+            </svg>
+            <span className="nb-brand-main">Nasjonalbiblioteket</span>
+            <span className="nb-brand-sub">{t.brandSub}</span>
+          </a>
+
+          <div className="header-right">
+            {updateAvailable && (
+              <button
+                type="button"
+                className="update-ready-pill"
+                onClick={() => window.location.reload()}
+              >
+                {t.updateAvailableBtn}
+              </button>
+            )}
+
+            <ToolPill id="settings" label={t.pillSettings} className="header-pill">
+            <select
+              aria-label={t.profileLabel}
+              title={t.profileLabel}
+              className="volume-select"
+              value={themeVolume}
+              onChange={(e) =>
+                handleThemeChange(e.target.value as ThemeVolume)
+              }
+            >
+              <optgroup label={t.profileGroupLight}>
+                <option value="mix-band">{t.profileMixBand}</option>
+                <option value="peach">{t.profilePeach}</option>
+                <option value="neutral">{t.profileNeutral}</option>
+                <option value="loud">{t.profileLoud}</option>
+                <option value="calm">{t.profileCalm}</option>
+              </optgroup>
+              <optgroup label={t.profileGroupDark}>
+                <option value="dark">{t.profileDark}</option>
+                <option value="dark-neutral">{t.profileDarkNeutral}</option>
+                <option value="dark-loud">{t.profileDarkLoud}</option>
+              </optgroup>
+              <optgroup label={t.profileGroupMix}>
+                <option value="mix-strip">{t.profileMixStrip}</option>
+                <option value="mix-night">{t.profileMixNight}</option>
+              </optgroup>
+            </select>
+
+            <button
+              type="button"
+              className="info-header-btn"
+              onClick={handleOpenChangelog}
+              aria-label={t.whatsNewTitle}
+              title={t.whatsNewTitle}
+            >
+              <span aria-hidden="true">✦</span>
+              <span>{t.whatsNewBtn}</span>
+              {(hasUnreadChangelog || updateAvailable) && (
+                <span className="unread-news-dot" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="info-header-btn"
+              onClick={() => setHelpDialogOpen(true)}
+              aria-label={t.helpTitle}
+              title={t.helpTitle}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+              <span>{t.helpBtn}</span>
+            </button>
+
+            <div className="lang-globe-wrap" title={t.langLabel}>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="globe-icon"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+              <select
+                aria-label={t.langLabel}
+                className="lang-select"
+                value={uiLang}
+                onChange={(e) => handleLangChange(e.target.value as UiLang)}
+              >
+                {UI_LANG_OPTIONS.map((l) => (
+                  <option key={l.code} value={l.code} title={l.label}>
+                    {l.short}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              className={`info-header-btn cache-toggle ${cacheEnabled ? '' : 'cache-off'}`}
+              onClick={handleCacheToggle}
+              aria-pressed={cacheEnabled}
+              title={t.cacheToggleHint}
+            >
+              {cacheEnabled ? t.cacheToggleOn : t.cacheToggleOff}
+            </button>
+
+            <button
+              type="button"
+              className={`info-header-btn pill-mode-toggle${pillMode ? ' is-on' : ''}`}
+              onClick={handlePillModeToggle}
+              aria-pressed={pillMode}
+              title={t.pillModeHint}
+            >
+              {t.pillModeBtn}
+            </button>
+            </ToolPill>
+
+            <span
+              className={`status-pill ${
+                health?.status === 'ok' ? 'status-ok' : 'status-wait'
+              }`}
+            >
+              <span className="status-dot" aria-hidden="true" />
+              {health?.status === 'ok' ? `${healthMs} ms` : 'API'}
+            </span>
+            {knownDoctypes.length <= 1 && !doctype.includes('digibok') && (
+              <span className="status-pill status-ok" title={baseUrl}>
+                {t.doctypeBadge(doctype.join(', '))}
+              </span>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="app-shell">
+
+      {/* KORPUS-KONTEKST */}
+      {!pillMode && corpusCard}
+
+      <CorpusBuilder
+        open={corpusDialogOpen}
+        baseUrl={baseUrl}
+        corpus={corpus}
+        t={t}
+        onCorpusChange={handleCorpusUpdate}
+        onClose={() => setCorpusDialogOpen(false)}
+        knownDoctypes={knownDoctypes}
+        doctype={doctype}
+      />
+
+      <HelpDialog
+        open={helpDialogOpen}
+        t={t}
+        onClose={() => setHelpDialogOpen(false)}
+        onTryQuery={handleSelectQuery}
+      />
+
+      <ChangelogDialog
+        open={changelogOpen}
+        lang={uiLang}
+        t={t}
+        updateAvailable={updateAvailable}
+        onReloadForUpdate={() => window.location.reload()}
+        onClose={() => setChangelogOpen(false)}
+      />
+
+      {/* HOVEDARBEIDSFLATE: SØKEFELT ØVERST -> VENSTRE-RAIL + RESULTATPANEL */}
+      <main className="main-workspace">
+        <div className="tabs">
+          {/* Søkefelt øverst i arbeidsflaten */}
+          <search className="inline-search-bar" aria-label="Søk i valgt modus">
+            <form onSubmit={handleFormSubmit} className="command-form">
+              {pillMode && composerSheet && (
+                <div className="composer-sheet">
+                  {composerSheet === 'corpus' ? corpusCard : searchOptions}
+                </div>
+              )}
+              <div className="omnibox-wrapper">
+                <label htmlFor={searchInputId} className="visually-hidden">
+                  Søkeuttrykk
+                </label>
+                <div className={pillMode ? 'omnibox-container composer-box' : 'omnibox-container'}>
+                  <input
+                    id={searchInputId}
+                    name="q"
+                    type="search"
+                    className="omnibox-input"
+                    value={queryText}
+                    placeholder={t.searchPlaceholder}
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    enterKeyHint="search"
+                    onChange={(e) => setQueryText(e.target.value)}
+                  />
+
+                  {pillMode ? (
+                    <div className="composer-tools">
+                      <button
+                        type="button"
+                        className="composer-icon composer-plus"
+                        aria-label={t.composerMore}
+                        title={t.composerMore}
+                        aria-expanded={chromeOpen}
+                        onClick={toggleChrome}
+                      >
+                        <span aria-hidden="true">{chromeOpen ? '×' : '+'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="composer-chip"
+                        aria-expanded={composerSheet === 'corpus'}
+                        onClick={() => toggleComposerSheet('corpus')}
+                      >
+                        <span className="pill-label">{t.corpusBadge}</span>
+                        <span className="pill-value">{corpusSummary}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="composer-chip"
+                        aria-expanded={composerSheet === 'window'}
+                        onClick={() => toggleComposerSheet('window')}
+                      >
+                        <span className="pill-label">{t.windowLabel}</span>
+                        <span className="pill-value" title={symmetric ? t.symmetricLabel : undefined}>
+                          {symmetric ? `±${windowSize}` : windowSize}
+                        </span>
+                      </button>
+                      <span className="composer-spacer" />
+                      <button
+                        type="button"
+                        className="composer-icon history-dropdown-btn"
+                        aria-label={t.recentSearches}
+                        aria-expanded={historyOpen}
+                        title={t.recentSearches}
+                        onClick={() => setHistoryOpen((v) => !v)}
+                      >
+                        <span aria-hidden="true">▾</span>
+                      </button>
+                      <button
+                        type="submit"
+                        className="composer-send"
+                        disabled={isBusy || parsedList.length === 0 || Boolean(anyParseError)}
+                        aria-label={isBusy ? t.searchingBtn : t.searchBtn}
+                        title={t.searchBtn}
+                      >
+                        {isBusy ? (
+                          <span className="spinner composer-spinner" aria-hidden="true" />
+                        ) : (
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 24 24"
+                            width="22"
+                            height="22"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.25"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M19 5v6a4 4 0 0 1-4 4H5" />
+                            <path d="M9.5 10.5 5 15l4.5 4.5" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="history-dropdown-btn"
+                        aria-label={t.recentSearches}
+                        aria-expanded={historyOpen}
+                        onClick={() => setHistoryOpen((v) => !v)}
+                      >
+                        {t.recentSearches}
+                      </button>
+
+                      <button
+                        type="submit"
+                        className="btn-submit-search"
+                        disabled={isBusy || parsedList.length === 0 || Boolean(anyParseError)}
+                      >
+                        {isBusy ? t.searchingBtn : t.searchBtn}
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {anyParseError && (
+                  <div
+                    role="alert"
+                    className="error-banner"
+                    style={{ marginBlockStart: '0.5rem', fontSize: '0.875rem' }}
+                  >
+                    {anyParseError}
+                  </div>
+                )}
+
+                {/* Dropdown med siste søk fra localStorage */}
+                {historyOpen && (
+                  <div className="history-menu" role="listbox" aria-label={t.recentSearchesHeader}>
+                    <div className="history-menu-header">
+                      <span>{t.recentSearchesHeader}</span>
+                      <button
+                        type="button"
+                        className="btn-tiny"
+                        onClick={() => setHistoryOpen(false)}
+                      >
+                        {t.closeBtn}
+                      </button>
+                    </div>
+                    {recentQueries.map((rq) => (
+                      <button
+                        key={rq}
+                        type="button"
+                        className="history-item-btn"
+                        onClick={() => handleSelectQuery(rq)}
+                      >
+                        <code>{rq}</code>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {!pillMode && searchOptions}
             </form>
           </search>
 

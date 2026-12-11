@@ -3106,19 +3106,6 @@ tbody th {
   align-items: flex-start;
 }
 
-/* The corpus pill sits where the corpus line was; opened, it shows the line as before. */
-[data-pills='on'] .corpus-pill {
-  margin-block: 0.75rem 0.5rem;
-}
-
-[data-pills='on'] .corpus-pill > .tool-pill-body > .context-bar-card {
-  margin-block: 0;
-}
-
-[data-pills='on'] .search-pill {
-  margin-block-start: 0.5rem;
-}
-
 [data-pills='on'] .conc-toolbar > .tool-pill {
   margin-block-end: 0.5rem;
 }
@@ -3135,11 +3122,6 @@ tbody th {
 
   [data-pills='on'] .nb-header .header-right {
     justify-content: flex-end;
-  }
-
-  [data-pills='on'] .corpus-pill,
-  [data-pills='on'] .corpus-pill > .pill-summary {
-    max-inline-size: 100%;
   }
 
   [data-pills='on'] .inline-search-bar {
@@ -3168,63 +3150,68 @@ tbody th {
   box-shadow: var(--shadow-float);
 }
 
-/* Opened, the corpus line does not need its own label: the pill says it. */
-.corpus-pill .step-badge {
-  display: none;
-}
 
-/* ---------- Tile mode: the search field as a composer at the bottom ---------- */
+/* ---------- Tile mode: the search field as a composer panel at the bottom ---------- */
 
 [data-pills='on'] .app-shell {
-  padding-block-end: calc(7rem + env(safe-area-inset-bottom));
+  padding-block-end: calc(11rem + env(safe-area-inset-bottom));
 }
 
+/* The panel floats a little above the bottom edge. */
 [data-pills='on'] .inline-search-bar {
   position: fixed;
   inset-inline: 0;
-  inset-block-end: var(--kb-offset, 0px);
+  inset-block-end: calc(var(--kb-offset, 0px) + 0.75rem + env(safe-area-inset-bottom));
   z-index: 60;
-  padding: 0.5rem max(0.75rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom))
-    max(0.75rem, env(safe-area-inset-left));
-  border-block-start: 1px solid var(--border-subtle);
-  border-block-end: 0;
-  background: var(--bg);
-  box-shadow: 0 -6px 18px rgb(31 15 36 / 0.08);
+  padding: 0 max(0.75rem, env(safe-area-inset-right)) 0 max(0.75rem, env(safe-area-inset-left));
+  border: 0;
+  background: transparent;
+  pointer-events: none;
 }
 
-/* The window pill sits above the field, closest to the thumb. */
 [data-pills='on'] .inline-search-bar .command-form {
-  flex-direction: column-reverse;
-  gap: 0.4rem;
+  gap: 0.5rem;
   max-inline-size: 860px;
   margin-inline: auto;
+  pointer-events: auto;
 }
 
-[data-pills='on'] .inline-search-bar .search-pill {
-  margin-block-start: 0;
-}
-
-[data-pills='on'] .omnibox-container {
+[data-pills='on'] .omnibox-container.composer-box {
+  flex-direction: column;
   flex-wrap: nowrap;
-  gap: 0.15rem;
-  padding: 0.25rem;
-  border-radius: 1.6rem;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.6rem 0.6rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgb(31 15 36 / 0.14);
 }
 
-[data-pills='on'] .omnibox-input {
+[data-pills='on'] .composer-box .omnibox-input {
+  flex: none;
+  min-block-size: 52px;
+  padding: 0.35rem 0.5rem;
+  font-size: 1.05rem;
+}
+
+.composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-inline-size: 0;
+}
+
+.composer-spacer {
   flex: 1 1 auto;
-  min-block-size: 40px;
-  padding-inline: 0.35rem;
-  font-size: 1rem;
 }
 
-.composer-plus,
-[data-pills='on'] .history-dropdown-btn {
+.composer-icon {
   display: inline-grid;
   place-items: center;
   flex: none;
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: 36px;
+  block-size: 36px;
   min-block-size: 0;
   padding: 0;
   border: 0;
@@ -3236,42 +3223,101 @@ tbody th {
   cursor: pointer;
 }
 
-[data-pills='on'] .history-dropdown-btn {
-  font-size: 1rem;
+.composer-icon.history-dropdown-btn {
+  font-size: 0.95rem;
 }
 
-.composer-plus:hover,
-[data-pills='on'] .history-dropdown-btn:hover {
+.composer-icon:hover {
   background: var(--accent-soft);
   color: var(--text);
 }
 
 .composer-plus[aria-expanded='true'] {
-  color: var(--accent);
+  color: var(--text);
 }
 
-[data-pills='on'] .btn-submit-search {
+/* Corpus and window as small chips in the panel's margin. */
+.composer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  min-block-size: 32px;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.composer-chip:hover,
+.composer-chip[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+
+.composer-chip .pill-value {
+  color: var(--text-muted);
+}
+
+/* The send arrow: black on white, as in most chat fields. */
+.composer-send {
   display: inline-grid;
   place-items: center;
   flex: none;
   inline-size: 40px;
   block-size: 40px;
-  min-block-size: 0;
   padding: 0;
+  border: 1.5px solid var(--text);
   border-radius: 50%;
-  font-size: 1.25rem;
-  line-height: 1;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.composer-send:hover:not(:disabled) {
+  background: var(--text);
+  color: var(--surface);
+}
+
+.composer-send:disabled {
+  border-color: var(--border);
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .composer-spinner {
   inline-size: 18px;
   block-size: 18px;
   border-width: 2px;
-  border-color: color-mix(in srgb, var(--on-accent) 35%, transparent);
-  border-block-start-color: var(--on-accent);
 }
 
-/* Recent searches open upwards from the bottom. */
+/* The corpus line or the window options open as a sheet above the panel. */
+.composer-sheet {
+  max-block-size: 55vh;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgb(31 15 36 / 0.14);
+}
+
+.composer-sheet .context-bar-card {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.composer-sheet .step-badge {
+  display: none;
+}
+
+/* Recent searches open upwards from the panel. */
 [data-pills='on'] .inline-search-bar .history-menu {
   inset-block-start: auto;
   inset-block-end: calc(100% + 0.35rem);
@@ -3279,8 +3325,6 @@ tbody th {
 
 /* After a search: only the results and the composer. The + brings the rest back. */
 [data-pills='on'][data-chrome='closed'] .nb-header,
-[data-pills='on'][data-chrome='closed'] .corpus-pill,
-[data-pills='on'][data-chrome='closed'] .search-pill,
 [data-pills='on'][data-chrome='closed'] .panel-inner .tool-pill {
   display: none;
 }
@@ -3289,4 +3333,12 @@ tbody th {
   [data-pills='on'][data-chrome='closed'] .vertical-tablist {
     display: none;
   }
+}
+
+/* Menus from the corpus line lie in the sheet's flow, so the sheet grows and scrolls instead of cutting them. */
+.composer-sheet .history-menu {
+  position: static;
+  max-block-size: 40vh;
+  margin-block-start: 0.5rem;
+  box-shadow: none;
 }

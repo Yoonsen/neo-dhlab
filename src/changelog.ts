@@ -18,9 +18,24 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.6';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-11.7';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-11.7',
+    date: '2026-12-11',
+    title: { no: 'Fliser: søkepanel med korpus og vindu', en: 'Tiles: a search panel with corpus and window' },
+    items: {
+      no: [
+        'Søkefeltet i fliser-modusen er et eget panel litt over kanten, med større felt. Under feltet ligger korpus og vindu som små brikker. Et trykk åpner dem over panelet.',
+        'Søkeknappen er en svart pil på hvit bakgrunn.',
+      ],
+      en: [
+        'In tile mode the search field is a panel of its own, a little above the edge, with a taller field. Below the field, corpus and window sit as small chips. A tap opens them above the panel.',
+        'The search button is a black arrow on white.',
+      ],
+    },
+  },
   {
     version: '2026-12-11.6',
     date: '2026-12-11',
