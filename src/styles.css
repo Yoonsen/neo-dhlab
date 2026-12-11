@@ -3246,9 +3246,7 @@ tbody th {
   color: var(--text);
 }
 
-/* Open, the + stays a + but sits on a tint, like a pressed button. */
 .composer-plus[aria-expanded='true'] {
-  background: var(--accent-soft);
   color: var(--accent);
 }
 
