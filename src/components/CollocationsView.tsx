@@ -23,7 +23,7 @@ interface CollocationsViewProps {
 }
 
 type DirectionMode = 'both' | 'before' | 'after' | 'split';
-type SortBy = 'word' | 'counts' | 'dist' | 'sd' | 'z' | 'ps' | 'ratio' | 'tfidf';
+type SortBy = 'word' | 'counts' | 'dist' | 'sd' | 'z' | 'g' | 'ratio' | 'tfidf';
 type SortDir = 'asc' | 'desc';
 
 const DEFAULT_PUNCT_STOP = new Set([
@@ -52,7 +52,7 @@ interface CachedCollocationResult {
   beforeData: CollocationsDistResponse | null;
   afterData: CollocationsDistResponse | null;
   clientMs: number;
-  /** The rows carry ps, ratio and tf-idf against the collection. */
+  /** The rows carry G, ratio and tf-idf against the collection. */
   withRef?: boolean;
 }
 
@@ -83,7 +83,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   const [hidePunct, setHidePunct] = useState<boolean>(true);
   /** The server's own expected (slow over newspapers: every collocate is looked up in every shard). */
   const [includeExpected, setIncludeExpected] = useState<boolean>(false);
-  /** ps, ratio and tf-idf against the whole collection, computed in the app (needs fold). */
+  /** G, ratio and tf-idf against the whole collection, computed in the app (needs fold). */
   const [refStatus, setRefStatus] = useState<'off' | 'loading' | 'done' | 'error'>('off');
   const [sampleSize, setSampleSize] = useState<number>(5000);
   const [perBook, setPerBook] = useState<number>(10);
@@ -96,9 +96,9 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
       setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
       setSortBy(col);
-      // Naturlig standardretning: høyest først ('desc') for counts, z, ps, ratio; lavest først ('asc') for word, dist, sd
+      // Naturlig standardretning: høyest først ('desc') for counts, z, g, ratio; lavest først ('asc') for word, dist, sd
       setSortDir(
-        col === 'counts' || col === 'z' || col === 'ps' || col === 'ratio' || col === 'tfidf'
+        col === 'counts' || col === 'z' || col === 'g' || col === 'ratio' || col === 'tfidf'
           ? 'desc'
           : 'asc'
       );
@@ -182,7 +182,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
     }
 
     const ctrl = new AbortController();
-    // Without the server's expected, and with fold, ps/ratio/tf-idf come from the collection: one cheap /counts
+    // Without the server's expected, and with fold, G/ratio/tf-idf come from the collection: one cheap /counts
     // call after the table is shown.
     const useRef = foldCase && !includeExpected;
     const addRefs = async (entry: CachedCollocationResult) => {
@@ -350,7 +350,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         if (sortBy === 'dist') return row.dist;
         if (sortBy === 'sd') return row.sd ?? null;
         if (sortBy === 'z') return row.z ?? null;
-        if (sortBy === 'ps') return row.ps ?? null;
+        if (sortBy === 'g') return row.g ?? null;
         if (sortBy === 'ratio') return row.ratio ?? null;
         if (sortBy === 'tfidf') return row.tfidf ?? null;
         return null;
@@ -403,7 +403,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           'foran_dist',
           'foran_sd',
           'foran_z',
-          'foran_ps',
+          'foran_G',
           'foran_ratio',
           'foran_tfidf',
           'etter_ord',
@@ -411,7 +411,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           'etter_dist',
           'etter_sd',
           'etter_z',
-          'etter_ps',
+          'etter_G',
           'etter_ratio',
           'etter_tfidf',
         ],
@@ -425,7 +425,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           b && b.dist !== null ? b.dist : '',
           b && b.sd !== null && b.sd !== undefined ? b.sd : '',
           b && b.z !== null && b.z !== undefined ? b.z : '',
-          b && b.ps !== null && b.ps !== undefined ? b.ps : '',
+          b && b.g !== null && b.g !== undefined ? b.g : '',
           b && b.ratio !== null && b.ratio !== undefined ? b.ratio : '',
           b && b.tfidf != null ? b.tfidf : '',
           a?.word ?? '',
@@ -433,7 +433,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           a && a.dist !== null ? a.dist : '',
           a && a.sd !== null && a.sd !== undefined ? a.sd : '',
           a && a.z !== null && a.z !== undefined ? a.z : '',
-          a && a.ps !== null && a.ps !== undefined ? a.ps : '',
+          a && a.g !== null && a.g !== undefined ? a.g : '',
           a && a.ratio !== null && a.ratio !== undefined ? a.ratio : '',
           a && a.tfidf != null ? a.tfidf : '',
         ]);
@@ -454,7 +454,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         'dist',
         'sd',
         'z',
-        'ps',
+        'G',
         'ratio',
         'tfidf',
         'expected',
@@ -467,7 +467,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         r.dist !== null ? r.dist : '',
         r.sd !== null && r.sd !== undefined ? r.sd : '',
         r.z !== null && r.z !== undefined ? r.z : '',
-        r.ps !== null && r.ps !== undefined ? r.ps : '',
+        r.g !== null && r.g !== undefined ? r.g : '',
         r.ratio !== null && r.ratio !== undefined ? r.ratio : '',
         r.tfidf != null ? r.tfidf : '',
         r.expected !== null && r.expected !== undefined ? r.expected : '',
@@ -660,7 +660,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                 <code>z</code>
                 {includeExpected ? (
                   <>
-                    , <code>ps</code>, <code>ratio</code>
+                    , <code>G</code>, <code>ratio</code>
                   </>
                 ) : null}
                 ) — «{parsed.raw}»…
@@ -772,16 +772,16 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                   <>
                     <th
                       scope="col"
-                      aria-sort={getAriaSort('ps')}
-                      title="Poisson-Stirling: n · (ln n − ln λ − 1)"
+                      aria-sort={getAriaSort('g')}
+                      title="Log-likelihood G = n · ln(n/e) − n + e"
                     >
                       <button
                         type="button"
                         className="th-sort-btn"
-                        onClick={() => handleHeaderSort('ps')}
+                        onClick={() => handleHeaderSort('g')}
                       >
-                        <span>Poisson-Stirling (ps)</span>
-                        {renderSortArrow('ps')}
+                        <span>Log-likelihood (G)</span>
+                        {renderSortArrow('g')}
                       </button>
                     </th>
                     <th
@@ -865,7 +865,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                     {showAssoc && (
                       <>
                         <td>
-                          <strong>{formatMetric(row.ps, 1)}</strong>
+                          <strong>{formatMetric(row.g, 1)}</strong>
                         </td>
                         <td>{formatMetric(row.ratio, 1)}</td>
                         <td>{formatMetric(row.tfidf, 1)}</td>
@@ -954,14 +954,14 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                   </th>
                   {showAssoc && (
                     <>
-                      <th scope="col" aria-sort={getAriaSort('ps')}>
+                      <th scope="col" aria-sort={getAriaSort('g')}>
                         <button
                           type="button"
                           className="th-sort-btn"
-                          onClick={() => handleHeaderSort('ps')}
+                          onClick={() => handleHeaderSort('g')}
                         >
-                          <span>ps</span>
-                          {renderSortArrow('ps')}
+                          <span>G</span>
+                          {renderSortArrow('g')}
                         </button>
                       </th>
                       <th scope="col" aria-sort={getAriaSort('ratio')}>
@@ -1005,7 +1005,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                     </td>
                     {showAssoc && (
                       <>
-                        <td>{formatMetric(row.ps, 1)}</td>
+                        <td>{formatMetric(row.g, 1)}</td>
                         <td>{formatMetric(row.ratio, 1)}</td>
                         <td>{formatMetric(row.tfidf, 1)}</td>
                       </>
@@ -1088,14 +1088,14 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                   </th>
                   {showAssoc && (
                     <>
-                      <th scope="col" aria-sort={getAriaSort('ps')}>
+                      <th scope="col" aria-sort={getAriaSort('g')}>
                         <button
                           type="button"
                           className="th-sort-btn"
-                          onClick={() => handleHeaderSort('ps')}
+                          onClick={() => handleHeaderSort('g')}
                         >
-                          <span>ps</span>
-                          {renderSortArrow('ps')}
+                          <span>G</span>
+                          {renderSortArrow('g')}
                         </button>
                       </th>
                       <th scope="col" aria-sort={getAriaSort('ratio')}>
@@ -1139,7 +1139,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                     </td>
                     {showAssoc && (
                       <>
-                        <td>{formatMetric(row.ps, 1)}</td>
+                        <td>{formatMetric(row.g, 1)}</td>
                         <td>{formatMetric(row.ratio, 1)}</td>
                         <td>{formatMetric(row.tfidf, 1)}</td>
                       </>

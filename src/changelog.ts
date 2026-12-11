@@ -18,9 +18,24 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-11.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-11.3',
+    date: '2026-12-11',
+    title: { no: 'Kollokasjoner: G i stedet for ps', en: 'Collocations: G instead of ps' },
+    items: {
+      no: [
+        'Kolonnen ps er byttet ut med log-likelihood G. ps ble negativ for vanlige ord som var litt overrepresentert, så de havnet under ord som ikke var det. G er aldri negativ og vokser både med styrke og antall.',
+        'G vises bare for ord som står oftere enn forventet. For de andre viser ratio under 1 at ordet er underrepresentert.',
+      ],
+      en: [
+        'The ps column is replaced by log-likelihood G. ps went negative for common words that were slightly overrepresented, so they ranked below words that were not. G is never negative and grows with both strength and count.',
+        'G is shown only for words that occur more often than expected. For the others, a ratio below 1 shows the word is underrepresented.',
+      ],
+    },
+  },
   {
     version: '2026-12-11.2',
     date: '2026-12-11',

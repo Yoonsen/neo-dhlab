@@ -119,7 +119,10 @@ export interface CollocationRow {
   expected?: number | null;
   ratio?: number | null;
   pmi?: number | null;
+  /** Server's Quasthoff ps (can go negative); the app shows g instead. */
   ps?: number | null;
+  /** Log-likelihood G = n·ln(n/e) − n + e, set in the app for overrepresented words only (n > e). */
+  g?: number | null;
   wps?: number | null;
   /** counts · ln(documents in the collection / documents with the word); set in the app from /counts. */
   tfidf?: number | null;
@@ -2121,8 +2124,17 @@ export async function fetchReferenceCounts(
 }
 
 /**
+ * Log-likelihood (Poisson, half G²): G = n·ln(n/e) − n + e. Always ≥ 0 and 0 when n = e; it grows with both strength
+ * and amount. Only for overrepresented words (n > e); for the rest, ratio < 1 tells the story.
+ */
+export function likelihoodG(counts: number, expected: number | null | undefined): number | null {
+  if (expected === null || expected === undefined || !(expected > 0) || !(counts > expected)) return null;
+  return counts * Math.log(counts / expected) - counts + expected;
+}
+
+/**
  * Association measures for collocations against the whole collection as reference, computed in the app (the
- * reference-corpus method): expected = window tokens · tf_ref / tokens_ref, ratio, pmi, Poisson-Stirling and
+ * reference-corpus method): expected = window tokens · tf_ref / tokens_ref, ratio, pmi, log-likelihood G and
  * tf-idf with idf from the collection. Needs fold: the reference only has casefolded forms. Words without a
  * reference get nothing rather than infinity. Returns new responses; the input is left as it is.
  */
@@ -2144,7 +2156,7 @@ export async function addReferenceMeasures(
         const tfRef = i === undefined ? 0 : ref.tf[i];
         const dfRef = i === undefined ? 0 : ref.df[i];
         if (!tfRef || !dfRef || !ref.tokens || !windowTokens) {
-          return { ...row, expected: null, ratio: null, pmi: null, ps: null, tfidf: null };
+          return { ...row, expected: null, ratio: null, pmi: null, ps: null, g: null, tfidf: null };
         }
         const expected = (windowTokens * tfRef) / ref.tokens;
         const ratio = row.counts / expected;
@@ -2153,7 +2165,8 @@ export async function addReferenceMeasures(
           expected,
           ratio,
           pmi: Math.log2(ratio),
-          ps: row.counts * (Math.log(row.counts) - Math.log(expected) - 1),
+          ps: null,
+          g: likelihoodG(row.counts, expected),
           tfidf: row.counts * Math.log(ref.docs / dfRef),
         };
       }),
@@ -2254,12 +2267,12 @@ export async function fetchCollocationsDist(
 
   applyCorpusToPayload(payload, corpus);
 
-  return timedPost<CollocationsDistResponse>(
-    baseUrl,
-    '/collocations_dist',
-    payload,
-    signal
-  );
+  const res = await timedPost<CollocationsDistResponse>(baseUrl, '/collocations_dist', payload, signal);
+  // With the server's expected, G comes from counts and expected here rather than from the server's ps.
+  return {
+    ...res,
+    data: { ...res.data, rows: res.data.rows.map((row) => ({ ...row, g: likelihoodG(row.counts, row.expected) })) },
+  };
 }
 
 /**
