@@ -3154,14 +3154,14 @@ tbody th {
 /* ---------- Tile mode: the search field as a composer panel at the bottom ---------- */
 
 [data-pills='on'] .app-shell {
-  padding-block-end: calc(11rem + env(safe-area-inset-bottom));
+  padding-block-end: calc(12rem + env(safe-area-inset-bottom));
 }
 
 /* The panel floats a little above the bottom edge. */
 [data-pills='on'] .inline-search-bar {
   position: fixed;
   inset-inline: 0;
-  inset-block-end: calc(var(--kb-offset, 0px) + 0.75rem + env(safe-area-inset-bottom));
+  inset-block-end: calc(var(--kb-offset, 0px) + 1.75rem + env(safe-area-inset-bottom));
   z-index: 60;
   padding: 0 max(0.75rem, env(safe-area-inset-right)) 0 max(0.75rem, env(safe-area-inset-left));
   border: 0;
