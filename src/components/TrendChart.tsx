@@ -6,6 +6,8 @@ import { ToolPill } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
 import { BreadthDepthChart, breadthBinSize, BREADTH_BIN_CHOICES, MIN_DOCS, pickBinSize } from './BreadthDepthChart';
 
+const TREND_STATS_KEY = 'neo-dhlab-trend-stats';
+
 export interface TrendSeriesItem {
   query: string;
   color: string;
@@ -377,6 +379,25 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   // Series hidden by clicking their name in the key or the cards below (keyed by query).
   const [hiddenQueries, setHiddenQueries] = useState<ReadonlySet<string>>(new Set());
+  /** Numbers under each name in the key (ⓘ), remembered; otherwise they show on hover or focus. */
+  const [showStats, setShowStats] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(TREND_STATS_KEY) === 'on';
+    } catch {
+      return false;
+    }
+  });
+  const toggleStats = () => {
+    setShowStats((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem(TREND_STATS_KEY, next ? 'on' : 'off');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
   const toggleSeries = (query: string) =>
     setHiddenQueries((prev) => {
       const next = new Set(prev);
@@ -1183,29 +1204,51 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       {computedSeries.length > 0 && years.length > 0 && (
         <>
           <figure className="chart-figure">
-            <div className="chart-compact-key">
-              {computedSeries.map((s) => (
-                <button
-                  type="button"
-                  key={s.query}
-                  className="chart-compact-key-item series-toggle"
-                  aria-pressed={!hiddenQueries.has(s.query)}
-                  title={t.toggleSeriesHint}
-                  onClick={() => toggleSeries(s.query)}
-                >
-                  <span
-                    className="series-swatch"
-                    style={{ background: s.color }}
-                  />
-                  <code>{s.query}</code>
-                </button>
-              ))}
+            <div className={`chart-compact-key${showStats ? ' with-stats' : ''}`}>
+              {computedSeries.map((s) => {
+                const stats = `${s.totalHits.toLocaleString('nb-NO')} ${t.colHits.toLowerCase()} · ${s.totalDocs.toLocaleString('nb-NO')} ${t.booksUnit} (${s.overallConcentration.toFixed(1)} ${t.hitsPerBook}) · ${formatClientMs(s.clientMs, t.cachedMs)}`;
+                return (
+                  <button
+                    type="button"
+                    key={s.query}
+                    className="chart-compact-key-item series-toggle"
+                    aria-pressed={!hiddenQueries.has(s.query)}
+                    aria-label={`${s.query}: ${stats}`}
+                    title={t.toggleSeriesHint}
+                    onClick={() => toggleSeries(s.query)}
+                  >
+                    <span
+                      className="series-swatch"
+                      style={{ background: s.color }}
+                    />
+                    <span className="key-text">
+                      <code>{s.query}</code>
+                      {showStats && <span className="key-stats">{stats}</span>}
+                    </span>
+                    {!showStats && (
+                      <span className="key-tip" aria-hidden="true">
+                        {stats}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
               {pendingQueries.map((pq) => (
                 <span key={pq} className="chart-compact-key-item series-pending">
                   <span className="spinner-mini" />
                   <code>{pq}</code>…
                 </span>
               ))}
+              <button
+                type="button"
+                className="key-stats-toggle"
+                aria-pressed={showStats}
+                aria-label={t.trendStatsToggle}
+                title={t.trendStatsToggle}
+                onClick={toggleStats}
+              >
+                <span aria-hidden="true">ⓘ</span>
+              </button>
             </div>
 
             {isBreadth ? (
@@ -1626,44 +1669,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               )}
             </div>
           </figure>
-
-          {/* Detaljer for hvert søkeuttrykk UNDER trendlinjen */}
-          <div className="series-legend-row" role="status" aria-live="polite">
-            {computedSeries.map((s) => (
-              <button
-                type="button"
-                key={s.query}
-                className="series-legend-card series-toggle"
-                aria-pressed={!hiddenQueries.has(s.query)}
-                title={t.toggleSeriesHint}
-                onClick={() => toggleSeries(s.query)}
-              >
-                <span
-                  className="series-swatch"
-                  style={{ background: s.color }}
-                  aria-hidden="true"
-                />
-                <strong>
-                  <code>{s.query}</code>
-                </strong>
-                <span className="muted">
-                  {s.totalHits.toLocaleString('nb-NO')} treff ·{' '}
-                  {s.totalDocs.toLocaleString('nb-NO')} {t.booksUnit} (
-                  {s.overallConcentration.toFixed(1)} {t.hitsPerBook})
-                </span>
-                <span className="speed-pill">{formatClientMs(s.clientMs, t.cachedMs)}</span>
-              </button>
-            ))}
-
-            {pendingQueries.map((pq) => (
-              <div key={pq} className="series-legend-card series-pending">
-                <span className="spinner-mini" aria-hidden="true" />
-                <span>
-                  Beregner <code>{pq}</code>…
-                </span>
-              </div>
-            ))}
-          </div>
 
           {showNumbers && (
             <div

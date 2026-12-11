@@ -28,6 +28,8 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
           {error}
         </div>
       )}
+      {/* In trends each chart's own key names the corpora, so the shared key is only for the count table. */}
+      {kind === 'count' && (
       <div className="compare-key" aria-label={t.compareActiveLabel(corpora.length)}>
         {corpora.map((c) => (
           <span key={c.id} className="compare-key-item">
@@ -36,6 +38,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
           </span>
         ))}
       </div>
+      )}
       {kind === 'count' && loading && <PendingStatus label={t.countingStatus} />}
       {kind === 'count' ? (
         <CountTable t={t} list={list} corpora={corpora} counts={counts} totals={totals} loading={loading} />

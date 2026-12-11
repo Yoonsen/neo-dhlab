@@ -3342,3 +3342,86 @@ tbody th {
   margin-block-start: 0.5rem;
   box-shadow: none;
 }
+
+/* ---------- Trends: one key above the chart; numbers on hover/focus, or under each name with ⓘ ---------- */
+
+.chart-compact-key .chart-compact-key-item.series-toggle {
+  position: relative;
+  align-items: flex-start;
+}
+
+.chart-compact-key .series-swatch {
+  margin-block-start: 0.3em;
+}
+
+.key-text {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.key-stats {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.chart-compact-key.with-stats {
+  row-gap: 0.5rem;
+}
+
+/* Hover box: only where there is a real pointer, so touch does not leave it stuck open. */
+.key-tip {
+  display: none;
+  position: absolute;
+  inset-block-start: calc(100% + 0.3rem);
+  inset-inline-start: 0;
+  z-index: 30;
+  inline-size: max-content;
+  max-inline-size: min(22rem, 80vw);
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  color: var(--text);
+  font-size: 0.78rem;
+  white-space: normal;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .chart-compact-key-item:hover > .key-tip {
+    display: block;
+  }
+}
+
+.chart-compact-key-item:focus-visible > .key-tip {
+  display: block;
+}
+
+.key-stats-toggle {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.key-stats-toggle:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.key-stats-toggle[aria-pressed='true'] {
+  border-color: var(--border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}

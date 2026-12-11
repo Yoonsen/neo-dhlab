@@ -248,6 +248,7 @@ export interface UiStrings {
   copyTokenBtn: string;
   downloadTokenBtn: string;
   toggleSeriesHint: string;
+  trendStatsToggle: string;
   cachedMs: string;
   cacheToggleOn: string;
   cacheToggleOff: string;
@@ -681,6 +682,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     copyTokenBtn: 'Kopier Roaring-token',
     downloadTokenBtn: 'Last ned token',
     toggleSeriesHint: 'Klikk for å skjule eller vise kurven',
+    trendStatsToggle: 'Vis tall for hvert uttrykk (treff, dokumenter, tid)',
     cachedMs: 'cache',
     cacheToggleOn: 'Cache på',
     cacheToggleOff: 'Cache av',
@@ -1162,6 +1164,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     copyTokenBtn: 'Copy Roaring token',
     downloadTokenBtn: 'Download token',
     toggleSeriesHint: 'Click to hide or show the line',
+    trendStatsToggle: 'Show numbers for each expression (hits, documents, time)',
     cachedMs: 'cached',
     cacheToggleOn: 'Cache on',
     cacheToggleOff: 'Cache off',

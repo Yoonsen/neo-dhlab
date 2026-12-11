@@ -18,9 +18,24 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.7';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-11.8';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-11.8',
+    date: '2026-12-11',
+    title: { no: 'Trender: én forklaring', en: 'Trends: one key' },
+    items: {
+      no: [
+        'Navnene på kurvene står bare én gang, over grafen. Et klikk skjuler eller viser kurven. Tallene (treff, dokumenter og tid) vises når du holder pekeren over et navn, eller under alle navnene når du slår på ⓘ.',
+        'Ved sammenligning av korpus står korpusnavnene bare i forklaringen til hver graf.',
+      ],
+      en: [
+        'The names of the lines appear only once, above the chart. A click hides or shows a line. The numbers (hits, documents and time) show when you hover over a name, or under every name when you turn on ⓘ.',
+        'When comparing corpora, the corpus names appear only in each chart\'s key.',
+      ],
+    },
+  },
   {
     version: '2026-12-11.7',
     date: '2026-12-11',
