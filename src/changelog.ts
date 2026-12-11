@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.4';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-11.5';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-11.5',
+    date: '2026-12-11',
+    title: { no: 'Prøv fliser (test)', en: 'Try tiles (test)' },
+    items: {
+      no: [
+        'Knappen «Fliser (test)» i topplinja samler innstillingene, korpuslinja, vindusvalget og valgene i Konkordans og Kollokasjoner i piller som åpnes med ett trykk. Det gir mer plass til resultatene, særlig på mobil. Trykk igjen for å gå tilbake.',
+      ],
+      en: [
+        'The "Tiles (test)" button in the top bar folds the settings, the corpus line, the window choice and the options in Concordance and Collocations into pills that open with one tap. This leaves more room for the results, especially on phones. Tap again to go back.',
+      ],
+    },
+  },
   {
     version: '2026-12-11.4',
     date: '2026-12-11',

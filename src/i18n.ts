@@ -18,6 +18,10 @@ export interface UiStrings {
   profileMixStrip: string;
   profileMixNight: string;
   profileLabel: string;
+  pillModeBtn: string;
+  pillModeHint: string;
+  pillSettings: string;
+  pillOptions: string;
   profileGroupLight: string;
   profileGroupDark: string;
   profileGroupMix: string;
@@ -372,6 +376,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     profileMixStrip: 'Hvit med høylytt korpuslinje',
     profileMixNight: 'Mørk topp, lyst arbeidsområde',
     profileLabel: 'Fargevolum (NBs visuelle profil)',
+    pillModeBtn: 'Fliser (test)',
+    pillModeHint: 'Prøv en kompakt visning der panelene er samlet i piller som åpnes med ett trykk. Mest for mobil.',
+    pillSettings: 'Innstillinger',
+    pillOptions: 'Valg',
     profileGroupLight: 'Lys',
     profileGroupDark: 'Mørk',
     profileGroupMix: 'Blandinger',
@@ -847,6 +855,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     profileMixStrip: 'White with a loud corpus line',
     profileMixNight: 'Dark top, light work area',
     profileLabel: 'Colour volume (NB visual profile)',
+    pillModeBtn: 'Tiles (test)',
+    pillModeHint: 'Try a compact view where the panels fold into pills that open with one tap. Mostly for phones.',
+    pillSettings: 'Settings',
+    pillOptions: 'Options',
     profileGroupLight: 'Light',
     profileGroupDark: 'Dark',
     profileGroupMix: 'Mixes',

@@ -58,6 +58,7 @@ import { InspectCorpusView } from './components/InspectCorpusView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
+import { PillModeContext, ToolPill } from './PillMode';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect';
@@ -89,6 +90,7 @@ const SEEN_CHANGELOG_KEY = 'neo_dhlab_seen_changelog_v1';
 
 /** NB colour volumes (nb.no/design), light and dark, plus mixes that give the top bar or corpus line another volume. */
 type ThemeVolume = 'calm' | 'neutral' | 'peach' | 'loud' | 'dark' | 'dark-neutral' | 'dark-loud' | 'mix-band' | 'mix-strip' | 'mix-night';
+const PILL_MODE_KEY = 'neo-dhlab-pill-mode';
 const THEME_VOLUMES: ThemeVolume[] = [
   'neutral', 'peach', 'loud', 'calm', 'dark', 'dark-neutral', 'dark-loud', 'mix-band', 'mix-strip', 'mix-night',
 ];
@@ -210,6 +212,24 @@ export const App: React.FC = () => {
     setResponseCacheEnabled(next);
     try {
       localStorage.setItem(CACHE_ENABLED_KEY, next ? 'on' : 'off');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  /** Experimental tile mode: panels fold into pills (see PillMode.tsx). */
+  const [pillMode, setPillMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(PILL_MODE_KEY) === 'on';
+    } catch {
+      return false;
+    }
+  });
+  const handlePillModeToggle = () => {
+    const next = !pillMode;
+    setPillMode(next);
+    try {
+      localStorage.setItem(PILL_MODE_KEY, next ? 'on' : 'off');
     } catch {
       // ignore storage errors
     }
@@ -1167,7 +1187,8 @@ export const App: React.FC = () => {
     parsedList.some((p) => p.matchMode !== 'sequence' && p.terms.length >= 2);
 
   return (
-    <div className="nb-page" data-volume={themeVolume}>
+    <PillModeContext.Provider value={pillMode}>
+    <div className="nb-page" data-volume={themeVolume} data-pills={pillMode ? 'on' : undefined}>
       <header className="nb-header">
         <div className="nb-header__wrapper">
           <a
@@ -1202,6 +1223,7 @@ export const App: React.FC = () => {
               </button>
             )}
 
+            <ToolPill label={t.pillSettings} className="header-pill">
             <select
               aria-label={t.profileLabel}
               title={t.profileLabel}
@@ -1311,6 +1333,17 @@ export const App: React.FC = () => {
               {cacheEnabled ? t.cacheToggleOn : t.cacheToggleOff}
             </button>
 
+            <button
+              type="button"
+              className={`info-header-btn pill-mode-toggle${pillMode ? ' is-on' : ''}`}
+              onClick={handlePillModeToggle}
+              aria-pressed={pillMode}
+              title={t.pillModeHint}
+            >
+              {t.pillModeBtn}
+            </button>
+            </ToolPill>
+
             <span
               className={`status-pill ${
                 health?.status === 'ok' ? 'status-ok' : 'status-wait'
@@ -1331,6 +1364,15 @@ export const App: React.FC = () => {
       <div className="app-shell">
 
       {/* KORPUS-KONTEKST */}
+      <ToolPill
+        label={t.corpusBadge}
+        className="corpus-pill"
+        summary={
+          corpus.enabled && corpus.size > 0
+            ? `${corpus.label} · ${corpus.size.toLocaleString('nb-NO')} ${t.booksUnit}`
+            : `${t.wholeCollection} · ${doctype.map((d) => t.doctypeName(d)).join(' + ')}`
+        }
+      >
       <section className="context-bar-card" aria-label={t.corpusBadge}>
         <div className="context-bar-row">
           <div className="context-step-info">
@@ -1670,6 +1712,7 @@ export const App: React.FC = () => {
           </div>
         </div>
       </section>
+      </ToolPill>
 
       <CorpusBuilder
         open={corpusDialogOpen}
@@ -1779,6 +1822,11 @@ export const App: React.FC = () => {
                 )}
               </div>
 
+              <ToolPill
+                label={t.windowLabel}
+                className="search-pill"
+                summary={`${windowSize}${symmetric ? ` · ${t.symmetricLabel.toLowerCase()}` : ''}`}
+              >
               <div className="search-options-row">
                 <span className="muted" style={{ fontSize: '0.85rem' }}>
                   {activeDialect && (
@@ -1821,6 +1869,7 @@ export const App: React.FC = () => {
                   </div>
                 </fieldset>
               </div>
+              </ToolPill>
             </form>
           </search>
 
@@ -2045,5 +2094,6 @@ export const App: React.FC = () => {
       </main>
       </div>
     </div>
+    </PillModeContext.Provider>
   );
 };

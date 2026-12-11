@@ -3012,3 +3012,163 @@ tbody th {
   outline: 2px solid var(--strip-text);
   outline-offset: 2px;
 }
+
+/* ---------- Experimental tile mode (data-pills="on", PillMode.tsx): panels fold into pills ---------- */
+
+.nb-header .pill-mode-toggle.is-on {
+  color: var(--header-text);
+  border-color: var(--header-line);
+}
+
+.tool-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.tool-pill-body {
+  align-self: stretch;
+}
+
+.pill-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--strip-line);
+  border-radius: 999px;
+  background: var(--strip-bg);
+  color: var(--strip-text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.pill-summary:hover {
+  background: var(--strip-hover);
+}
+
+.pill-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pill-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill-value {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--strip-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pill-caret {
+  font-size: 0.75rem;
+  color: var(--strip-muted);
+}
+
+.tool-pill.is-open > .pill-summary {
+  border-color: var(--accent);
+}
+
+/* In the top bar the settings pill is quiet, like the other header controls. */
+.nb-header .header-pill > .pill-summary {
+  min-block-size: 2rem;
+  border-color: var(--header-line);
+  background: transparent;
+  color: var(--header-text);
+}
+
+.nb-header .header-pill > .pill-summary:hover {
+  background: var(--header-hover);
+}
+
+.nb-header .header-pill .pill-caret {
+  color: var(--header-muted);
+}
+
+.nb-header .header-pill > .tool-pill-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+[data-pills='on'] .header-right {
+  align-items: flex-start;
+}
+
+/* The corpus pill sits where the corpus line was; opened, it shows the line as before. */
+[data-pills='on'] .corpus-pill {
+  margin-block: 0.75rem 0.5rem;
+}
+
+[data-pills='on'] .corpus-pill > .tool-pill-body > .context-bar-card {
+  margin-block: 0;
+}
+
+[data-pills='on'] .search-pill {
+  margin-block-start: 0.5rem;
+}
+
+[data-pills='on'] .conc-toolbar > .tool-pill {
+  margin-block-end: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  [data-pills='on'] .nb-header .nb-brand-sub {
+    display: none;
+  }
+
+  [data-pills='on'] .nb-header__wrapper {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  [data-pills='on'] .nb-header .header-right {
+    justify-content: flex-end;
+  }
+
+  [data-pills='on'] .corpus-pill,
+  [data-pills='on'] .corpus-pill > .pill-summary {
+    max-inline-size: 100%;
+  }
+
+  [data-pills='on'] .inline-search-bar {
+    padding: 0.75rem;
+  }
+}
+
+/* The settings pill opens as a drop-down under the top bar, so it never pushes the page or runs off the edge. */
+.nb-header .header-pill {
+  position: relative;
+}
+
+.nb-header .header-pill > .tool-pill-body {
+  position: absolute;
+  inset-block-start: calc(100% + 0.35rem);
+  inset-inline-end: 0;
+  z-index: 50;
+  flex-direction: column;
+  align-items: flex-start;
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 2rem);
+  padding: 0.5rem;
+  border: 1px solid var(--header-line);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--header-bg);
+  box-shadow: var(--shadow-float);
+}
+
+/* Opened, the corpus line does not need its own label: the pill says it. */
+.corpus-pill .step-badge {
+  display: none;
+}

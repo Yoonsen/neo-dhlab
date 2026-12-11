@@ -11,6 +11,7 @@ import {
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
+import { ToolPill } from '../PillMode';
 
 interface CollocationsViewProps {
   t: UiStrings;
@@ -528,6 +529,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   return (
     <div className="panel-inner">
       <div className="conc-toolbar">
+        <ToolPill label={t.pillOptions} summary={`${collWindow} · ${sampleSize.toLocaleString('nb-NO')}${foldCase ? ' · A/a' : ''}`}>
         <div className="conc-controls">
           {parsedList.length > 1 && (
             <div className="field-inline">
@@ -669,6 +671,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
             {t.downloadExcel}
           </button>
         </div>
+        </ToolPill>
 
         {activeStats && (
           <div className="muted" style={{ fontSize: '0.85rem' }}>

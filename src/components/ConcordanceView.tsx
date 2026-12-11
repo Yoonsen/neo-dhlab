@@ -9,6 +9,7 @@ import {
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
+import { ToolPill } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
 
 interface ConcordanceViewProps {
@@ -302,6 +303,7 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
   return (
     <div className="panel-inner">
       <div className="conc-toolbar">
+        <ToolPill label={t.pillOptions} summary={`${t.linesCountLabel}: ${limit}`}>
         <div className="conc-controls">
           {parsedList.length > 1 && (
             <div className="field-inline">
@@ -364,6 +366,7 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
             </button>
           )}
         </div>
+        </ToolPill>
 
         {data && (
           <div className="muted" style={{ fontSize: '0.85rem' }}>
