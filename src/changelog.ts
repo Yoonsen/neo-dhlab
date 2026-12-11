@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.9';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-11.10';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-11.10',
+    date: '2026-12-11',
+    title: { no: 'Fliser er nå standard', en: 'Tiles are now the default' },
+    items: {
+      no: [
+        'Appen åpner nå i fliser-visningen: søkefeltet midt på siden, og nederst etter første søk. Vil du ha den gamle visningen, slår du av «Fliser» under Innstillinger. Valget huskes.',
+      ],
+      en: [
+        'The app now opens in the tile view: the search field in the middle, and at the bottom after the first search. For the old view, turn off "Tiles" under Settings. The choice is remembered.',
+      ],
+    },
+  },
   {
     version: '2026-12-11.9',
     date: '2026-12-11',

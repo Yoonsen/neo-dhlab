@@ -224,9 +224,10 @@ export const App: React.FC = () => {
   /** Experimental tile mode: panels fold into pills (see PillMode.tsx). */
   const [pillMode, setPillMode] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(PILL_MODE_KEY) === 'on';
+      // On unless someone has turned it off (tile mode became the default on 2026-12-11).
+      return localStorage.getItem(PILL_MODE_KEY) !== 'off';
     } catch {
-      return false;
+      return true;
     }
   });
   const handlePillModeToggle = () => {
