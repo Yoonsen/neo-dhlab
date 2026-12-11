@@ -121,6 +121,8 @@ export interface CollocationRow {
   pmi?: number | null;
   ps?: number | null;
   wps?: number | null;
+  /** counts · ln(documents in the collection / documents with the word); set in the app from /counts. */
+  tfidf?: number | null;
   left?: CollocationSideMetrics | null;
   right?: CollocationSideMetrics | null;
   skew?: number | null;
@@ -2086,6 +2088,77 @@ export async function fetchCorpusTextStats(
     signal
   );
   return { books: data.books, tokens: data.tokens, missingBooks: data.missingBooks ?? 0 };
+}
+
+/**
+ * Collection frequencies for a list of word forms (casefolded on the server), from the collection summary: no
+ * corpus, so it is fast. tf and df come back in the order of `words`; a form the collection does not hold (fewer
+ * than 3 occurrences) has tf 0. At most 1000 words per call, so longer lists are split.
+ */
+export async function fetchReferenceCounts(
+  baseUrl: string,
+  words: string[],
+  signal?: AbortSignal
+): Promise<{ tf: number[]; df: number[]; docs: number; tokens: number }> {
+  const tf: number[] = [];
+  const df: number[] = [];
+  let docs = 0;
+  let tokens = 0;
+  for (let i = 0; i < words.length; i += 1000) {
+    const chunk = words.slice(i, i + 1000);
+    const { data } = await timedPost<{ tf: number[]; df: number[]; books: number; tokens: number }>(
+      baseUrl,
+      '/counts',
+      { words: chunk },
+      signal
+    );
+    tf.push(...data.tf);
+    df.push(...data.df);
+    docs = data.books;
+    tokens = data.tokens;
+  }
+  return { tf, df, docs, tokens };
+}
+
+/**
+ * Association measures for collocations against the whole collection as reference, computed in the app (the
+ * reference-corpus method): expected = window tokens · tf_ref / tokens_ref, ratio, pmi, Poisson-Stirling and
+ * tf-idf with idf from the collection. Needs fold: the reference only has casefolded forms. Words without a
+ * reference get nothing rather than infinity. Returns new responses; the input is left as it is.
+ */
+export async function addReferenceMeasures(
+  baseUrl: string,
+  responses: CollocationsDistResponse[],
+  signal?: AbortSignal
+): Promise<CollocationsDistResponse[]> {
+  const words = Array.from(new Set(responses.flatMap((r) => r.rows.map((row) => row.word))));
+  if (words.length === 0) return responses;
+  const ref = await fetchReferenceCounts(baseUrl, words, signal);
+  const index = new Map(words.map((w, i) => [w, i]));
+  return responses.map((res) => {
+    const windowTokens = res.windowTokens ?? res.hits * (res.before + res.after);
+    return {
+      ...res,
+      rows: res.rows.map((row) => {
+        const i = index.get(row.word);
+        const tfRef = i === undefined ? 0 : ref.tf[i];
+        const dfRef = i === undefined ? 0 : ref.df[i];
+        if (!tfRef || !dfRef || !ref.tokens || !windowTokens) {
+          return { ...row, expected: null, ratio: null, pmi: null, ps: null, tfidf: null };
+        }
+        const expected = (windowTokens * tfRef) / ref.tokens;
+        const ratio = row.counts / expected;
+        return {
+          ...row,
+          expected,
+          ratio,
+          pmi: Math.log2(ratio),
+          ps: row.counts * (Math.log(row.counts) - Math.log(expected) - 1),
+          tfidf: row.counts * Math.log(ref.docs / dfRef),
+        };
+      }),
+    };
+  });
 }
 
 /** Documents and word tokens in a corpus, or in a whole collection when corpusToken is null. */

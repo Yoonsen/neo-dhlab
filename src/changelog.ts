@@ -18,9 +18,24 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-11.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-11.2',
+    date: '2026-12-11',
+    title: { no: 'Raskere kollokasjoner, og tf-idf', en: 'Faster collocations, and tf-idf' },
+    items: {
+      no: [
+        'Kollokasjoner over aviser tar nå noen sekunder i stedet for 30–40. ps, ratio og den nye kolonnen tf-idf regnes nå mot hele samlingen, med ett raskt oppslag etter at tabellen er vist. Det krever «Slå sammen A/a».',
+        'Den gamle utregningen, der serveren regner forventet antall fra utvalget, finnes fortsatt som «ps fra utvalget (tregt)».',
+      ],
+      en: [
+        'Collocations over newspapers now take a few seconds instead of 30–40. ps, ratio and the new tf-idf column are now computed against the whole collection, with one quick lookup after the table is shown. This needs "Fold case (A/a)".',
+        'The old way, where the server computes the expected count from the sample, is still there as "ps from the sample (slow)".',
+      ],
+    },
+  },
   {
     version: '2026-12-11.1',
     date: '2026-12-11',

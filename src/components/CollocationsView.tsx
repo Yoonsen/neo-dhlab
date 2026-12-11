@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   ActiveCorpus,
+  addReferenceMeasures,
   CollocationRow,
   CollocationsDistResponse,
   fetchCollocationsDist,
@@ -22,7 +23,7 @@ interface CollocationsViewProps {
 }
 
 type DirectionMode = 'both' | 'before' | 'after' | 'split';
-type SortBy = 'word' | 'counts' | 'dist' | 'sd' | 'z' | 'ps' | 'ratio';
+type SortBy = 'word' | 'counts' | 'dist' | 'sd' | 'z' | 'ps' | 'ratio' | 'tfidf';
 type SortDir = 'asc' | 'desc';
 
 const DEFAULT_PUNCT_STOP = new Set([
@@ -51,6 +52,8 @@ interface CachedCollocationResult {
   beforeData: CollocationsDistResponse | null;
   afterData: CollocationsDistResponse | null;
   clientMs: number;
+  /** The rows carry ps, ratio and tf-idf against the collection. */
+  withRef?: boolean;
 }
 
 const COLLOCATION_CACHE = new Map<string, CachedCollocationResult>();
@@ -78,7 +81,10 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   const [collWindow, setCollWindow] = useState<number>(5);
   const [foldCase, setFoldCase] = useState<boolean>(true);
   const [hidePunct, setHidePunct] = useState<boolean>(true);
-  const [includeExpected, setIncludeExpected] = useState<boolean>(true);
+  /** The server's own expected (slow over newspapers: every collocate is looked up in every shard). */
+  const [includeExpected, setIncludeExpected] = useState<boolean>(false);
+  /** ps, ratio and tf-idf against the whole collection, computed in the app (needs fold). */
+  const [refStatus, setRefStatus] = useState<'off' | 'loading' | 'done' | 'error'>('off');
   const [sampleSize, setSampleSize] = useState<number>(5000);
   const [perBook, setPerBook] = useState<number>(10);
   const [sortBy, setSortBy] = useState<SortBy>('counts');
@@ -92,7 +98,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
       setSortBy(col);
       // Naturlig standardretning: høyest først ('desc') for counts, z, ps, ratio; lavest først ('asc') for word, dist, sd
       setSortDir(
-        col === 'counts' || col === 'z' || col === 'ps' || col === 'ratio'
+        col === 'counts' || col === 'z' || col === 'ps' || col === 'ratio' || col === 'tfidf'
           ? 'desc'
           : 'asc'
       );
@@ -171,13 +177,38 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
       setClientMs(cached.clientMs);
       setLoading(false);
       setError(null);
+      setRefStatus(cached.withRef ? 'done' : 'off');
       return;
     }
 
     const ctrl = new AbortController();
+    // Without the server's expected, and with fold, ps/ratio/tf-idf come from the collection: one cheap /counts
+    // call after the table is shown.
+    const useRef = foldCase && !includeExpected;
+    const addRefs = async (entry: CachedCollocationResult) => {
+      if (!useRef) return;
+      setRefStatus('loading');
+      try {
+        const parts = [entry.mainData, entry.beforeData, entry.afterData];
+        const present = parts.filter((x): x is CollocationsDistResponse => x !== null);
+        const done = await addReferenceMeasures(baseUrl, present, ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        let k = 0;
+        const [m, b, a] = parts.map((x) => (x === null ? null : done[k++]));
+        setMainData(m);
+        setBeforeData(b);
+        setAfterData(a);
+        setRefStatus('done');
+        COLLOCATION_CACHE.set(cacheKey, { ...entry, mainData: m, beforeData: b, afterData: a, withRef: true });
+      } catch {
+        if (ctrl.signal.aborted) return;
+        setRefStatus('error');
+      }
+    };
     const run = async () => {
       setLoading(true);
       setError(null);
+      setRefStatus(useRef ? 'loading' : 'off');
       try {
         const { corpus: effCorpus, extraMs } = await resolveEffectiveCorpus(
           baseUrl,
@@ -227,12 +258,15 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           setAfterData(resAfter.data);
           setMainData(null);
           setClientMs(totalMs);
-          COLLOCATION_CACHE.set(cacheKey, {
+          const entry = {
             mainData: null,
             beforeData: resBefore.data,
             afterData: resAfter.data,
             clientMs: totalMs,
-          });
+          };
+          COLLOCATION_CACHE.set(cacheKey, entry);
+          setLoading(false);
+          void addRefs(entry);
         } else {
           const before = dirMode === 'after' ? 0 : collWindow;
           const after = dirMode === 'before' ? 0 : collWindow;
@@ -257,12 +291,15 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           setBeforeData(null);
           setAfterData(null);
           setClientMs(totalMs);
-          COLLOCATION_CACHE.set(cacheKey, {
+          const entry = {
             mainData: data,
             beforeData: null,
             afterData: null,
             clientMs: totalMs,
-          });
+          };
+          COLLOCATION_CACHE.set(cacheKey, entry);
+          setLoading(false);
+          void addRefs(entry);
         }
       } catch (err) {
         if (ctrl.signal.aborted) return;
@@ -315,6 +352,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         if (sortBy === 'z') return row.z ?? null;
         if (sortBy === 'ps') return row.ps ?? null;
         if (sortBy === 'ratio') return row.ratio ?? null;
+        if (sortBy === 'tfidf') return row.tfidf ?? null;
         return null;
       };
 
@@ -367,6 +405,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           'foran_z',
           'foran_ps',
           'foran_ratio',
+          'foran_tfidf',
           'etter_ord',
           'etter_antall',
           'etter_dist',
@@ -374,6 +413,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           'etter_z',
           'etter_ps',
           'etter_ratio',
+          'etter_tfidf',
         ],
       ];
       for (let i = 0; i < maxLen; i++) {
@@ -387,6 +427,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           b && b.z !== null && b.z !== undefined ? b.z : '',
           b && b.ps !== null && b.ps !== undefined ? b.ps : '',
           b && b.ratio !== null && b.ratio !== undefined ? b.ratio : '',
+          b && b.tfidf != null ? b.tfidf : '',
           a?.word ?? '',
           a?.counts ?? '',
           a && a.dist !== null ? a.dist : '',
@@ -394,6 +435,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           a && a.z !== null && a.z !== undefined ? a.z : '',
           a && a.ps !== null && a.ps !== undefined ? a.ps : '',
           a && a.ratio !== null && a.ratio !== undefined ? a.ratio : '',
+          a && a.tfidf != null ? a.tfidf : '',
         ]);
       }
       downloadExcelFile(
@@ -414,6 +456,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         'z',
         'ps',
         'ratio',
+        'tfidf',
         'expected',
         'mu0',
       ],
@@ -426,6 +469,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         r.z !== null && r.z !== undefined ? r.z : '',
         r.ps !== null && r.ps !== undefined ? r.ps : '',
         r.ratio !== null && r.ratio !== undefined ? r.ratio : '',
+        r.tfidf != null ? r.tfidf : '',
         r.expected !== null && r.expected !== undefined ? r.expected : '',
         mainData.mu0,
       ]),
@@ -437,6 +481,8 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   };
 
   const activeStats = mainData ?? beforeData;
+  /** Association columns: from the server (expected) or against the collection (fold, computed here). */
+  const showAssoc = includeExpected || foldCase;
 
   return (
     <div className="panel-inner">
@@ -546,17 +592,14 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
             <label htmlFor={hidePunctCheckId}>{t.collHidePunctLabel}</label>
           </div>
 
-          <div
-            className="checkbox-inline"
-            title="expected = true (Poisson-Stirling ps & Ratio)"
-          >
+          <div className="checkbox-inline" title={t.collExpectedServerHint}>
             <input
               id={expectedCheckId}
               type="checkbox"
               checked={includeExpected}
               onChange={(e) => setIncludeExpected(e.target.checked)}
             />
-            <label htmlFor={expectedCheckId}>ps / ratio</label>
+            <label htmlFor={expectedCheckId}>{t.collExpectedServer}</label>
           </div>
 
           <div className="field-inline">
@@ -592,6 +635,11 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
             {activeStats.books.toLocaleString('nb-NO')} {t.booksUnit} · μ₀ ={' '}
             <strong>{activeStats.mu0.toFixed(2)}</strong> ·{' '}
             <strong className="speed-highlight">{clientMs} ms</strong>
+            {refStatus === 'loading' && <> · {t.collRefLoading}</>}
+            {refStatus === 'done' && <> · {t.collRefNote}</>}
+            {refStatus === 'error' && <> · {t.collRefError}</>}
+            {!foldCase && !includeExpected && <> · {t.collRefNeedsFold}</>}
+            {includeExpected && <> · {t.collExpectedServerHint}</>}
           </div>
         )}
       </div>
@@ -720,7 +768,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                     {renderSortArrow('z')}
                   </button>
                 </th>
-                {includeExpected && (
+                {showAssoc && (
                   <>
                     <th
                       scope="col"
@@ -748,6 +796,16 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                       >
                         <span>Ratio</span>
                         {renderSortArrow('ratio')}
+                      </button>
+                    </th>
+                    <th scope="col" aria-sort={getAriaSort('tfidf')} title={t.collTfidfTitle}>
+                      <button
+                        type="button"
+                        className="th-sort-btn"
+                        onClick={() => handleHeaderSort('tfidf')}
+                      >
+                        <span>tf-idf</span>
+                        {renderSortArrow('tfidf')}
                       </button>
                     </th>
                   </>
@@ -804,12 +862,13 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                     <td>
                       <strong>{formatMetric(row.z, 2)}</strong>
                     </td>
-                    {includeExpected && (
+                    {showAssoc && (
                       <>
                         <td>
                           <strong>{formatMetric(row.ps, 1)}</strong>
                         </td>
                         <td>{formatMetric(row.ratio, 1)}</td>
+                        <td>{formatMetric(row.tfidf, 1)}</td>
                       </>
                     )}
                     <td>
@@ -893,7 +952,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                       {renderSortArrow('z')}
                     </button>
                   </th>
-                  {includeExpected && (
+                  {showAssoc && (
                     <>
                       <th scope="col" aria-sort={getAriaSort('ps')}>
                         <button
@@ -915,6 +974,16 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                           {renderSortArrow('ratio')}
                         </button>
                       </th>
+                      <th scope="col" aria-sort={getAriaSort('tfidf')} title={t.collTfidfTitle}>
+                        <button
+                          type="button"
+                          className="th-sort-btn"
+                          onClick={() => handleHeaderSort('tfidf')}
+                        >
+                          <span>tf-idf</span>
+                          {renderSortArrow('tfidf')}
+                        </button>
+                      </th>
                     </>
                   )}
                   <th scope="col">KWIC</th>
@@ -934,10 +1003,11 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                     <td>
                       <strong>{formatMetric(row.z, 2)}</strong>
                     </td>
-                    {includeExpected && (
+                    {showAssoc && (
                       <>
                         <td>{formatMetric(row.ps, 1)}</td>
                         <td>{formatMetric(row.ratio, 1)}</td>
+                        <td>{formatMetric(row.tfidf, 1)}</td>
                       </>
                     )}
                     <td>
@@ -1016,7 +1086,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                       {renderSortArrow('z')}
                     </button>
                   </th>
-                  {includeExpected && (
+                  {showAssoc && (
                     <>
                       <th scope="col" aria-sort={getAriaSort('ps')}>
                         <button
@@ -1038,6 +1108,16 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                           {renderSortArrow('ratio')}
                         </button>
                       </th>
+                      <th scope="col" aria-sort={getAriaSort('tfidf')} title={t.collTfidfTitle}>
+                        <button
+                          type="button"
+                          className="th-sort-btn"
+                          onClick={() => handleHeaderSort('tfidf')}
+                        >
+                          <span>tf-idf</span>
+                          {renderSortArrow('tfidf')}
+                        </button>
+                      </th>
                     </>
                   )}
                   <th scope="col">KWIC</th>
@@ -1057,10 +1137,11 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                     <td>
                       <strong>{formatMetric(row.z, 2)}</strong>
                     </td>
-                    {includeExpected && (
+                    {showAssoc && (
                       <>
                         <td>{formatMetric(row.ps, 1)}</td>
                         <td>{formatMetric(row.ratio, 1)}</td>
+                        <td>{formatMetric(row.tfidf, 1)}</td>
                       </>
                     )}
                     <td>
