@@ -27,10 +27,12 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     title: { no: 'Prøv fliser (test)', en: 'Try tiles (test)' },
     items: {
       no: [
-        'Knappen «Fliser (test)» i topplinja samler innstillingene, korpuslinja, vindusvalget og valgene i Konkordans og Kollokasjoner i piller som åpnes med ett trykk. Det gir mer plass til resultatene, særlig på mobil. Trykk igjen for å gå tilbake.',
+        'Knappen «Fliser (test)» i topplinja samler innstillingene, korpuslinja, vindusvalget og valgene i hver fane i piller som åpnes med ett trykk. Det gir mer plass til resultatene, særlig på mobil. Trykk igjen for å gå tilbake.',
+        'Appen husker hvilke piller du har åpne til neste gang.',
       ],
       en: [
-        'The "Tiles (test)" button in the top bar folds the settings, the corpus line, the window choice and the options in Concordance and Collocations into pills that open with one tap. This leaves more room for the results, especially on phones. Tap again to go back.',
+        'The "Tiles (test)" button in the top bar folds the settings, the corpus line, the window choice and the options in each tab into pills that open with one tap. This leaves more room for the results, especially on phones. Tap again to go back.',
+        'The app remembers which pills you keep open.',
       ],
     },
   },

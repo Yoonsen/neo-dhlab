@@ -1223,7 +1223,7 @@ export const App: React.FC = () => {
               </button>
             )}
 
-            <ToolPill label={t.pillSettings} className="header-pill">
+            <ToolPill id="settings" label={t.pillSettings} className="header-pill">
             <select
               aria-label={t.profileLabel}
               title={t.profileLabel}
@@ -1365,6 +1365,7 @@ export const App: React.FC = () => {
 
       {/* KORPUS-KONTEKST */}
       <ToolPill
+        id="corpus"
         label={t.corpusBadge}
         className="corpus-pill"
         summary={
@@ -1823,6 +1824,7 @@ export const App: React.FC = () => {
               </div>
 
               <ToolPill
+                id="search"
                 label={t.windowLabel}
                 className="search-pill"
                 summary={`${windowSize}${symmetric ? ` · ${t.symmetricLabel.toLowerCase()}` : ''}`}

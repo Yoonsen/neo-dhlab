@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatClientMs, YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
+import { ToolPill } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
 import { BreadthDepthChart, breadthBinSize, BREADTH_BIN_CHOICES, MIN_DOCS, pickBinSize } from './BreadthDepthChart';
 
@@ -854,8 +855,23 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     return best;
   };
 
+  const metricShortLabel = {
+    perMillion: t.metricPpm,
+    cohort: t.metricCohort,
+    docShare: t.metricCoverage,
+    concentration: t.metricIntensity,
+    clumping: t.metricClumping,
+    total: t.metricTotal,
+    cumulative: t.metricCumulative,
+  }[metric];
+
   return (
     <div className="panel-inner">
+      <ToolPill
+        id="trend-options"
+        label={t.pillOptions}
+        summary={`${view === 'lines' ? t.viewLines : view === 'heatmap' ? t.viewHeatmap : view === 'circles' ? t.viewCircles : t.viewBreadth}${isBreadth ? '' : ` · ${metricShortLabel}`}`}
+      >
       <div className="trend-toolbar">
         <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
           {VIEWS.map((v) => (
@@ -997,6 +1013,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           )}
         </div>
       </div>
+      </ToolPill>
 
       {showStyleBox && computedSeries.length > 0 && (
         <div className="curve-style-toolbox" role="region" aria-label={t.moreOptionsBtn}>

@@ -529,7 +529,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   return (
     <div className="panel-inner">
       <div className="conc-toolbar">
-        <ToolPill label={t.pillOptions} summary={`${collWindow} · ${sampleSize.toLocaleString('nb-NO')}${foldCase ? ' · A/a' : ''}`}>
+        <ToolPill id="coll-options" label={t.pillOptions} summary={`${collWindow} · ${sampleSize.toLocaleString('nb-NO')}${foldCase ? ' · A/a' : ''}`}>
         <div className="conc-controls">
           {parsedList.length > 1 && (
             <div className="field-inline">

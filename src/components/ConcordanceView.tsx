@@ -303,7 +303,7 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
   return (
     <div className="panel-inner">
       <div className="conc-toolbar">
-        <ToolPill label={t.pillOptions} summary={`${t.linesCountLabel}: ${limit}`}>
+        <ToolPill id="conc-options" label={t.pillOptions} summary={`${t.linesCountLabel}: ${limit}`}>
         <div className="conc-controls">
           {parsedList.length > 1 && (
             <div className="field-inline">

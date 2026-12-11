@@ -11,6 +11,7 @@ import {
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings, collectionDocs } from '../i18n';
+import { ToolPill } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
 
 export interface CountSeriesItem {
@@ -275,7 +276,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <h3>
               {t.resultsCountHeader} ({items.length + pendingQueries.length})
             </h3>
-            <div className="trend-controls-right">
+            <ToolPill id="count-actions" label={t.pillOptions} summary="Excel">
+      <div className="trend-controls-right">
               <button
                 type="button"
                 className="btn-secondary"
@@ -292,6 +294,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 {t.showAsTrends}
               </button>
             </div>
+      </ToolPill>
           </div>
 
           <div

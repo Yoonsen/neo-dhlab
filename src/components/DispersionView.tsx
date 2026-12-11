@@ -18,6 +18,7 @@ import {
 } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
+import { ToolPill } from '../PillMode';
 import { FanoView } from './FanoView';
 import { PendingStatus } from './PendingStatus';
 import { SERIES_COLORS } from './TrendChart';
@@ -958,6 +959,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
       </section>
 
       {/* 2. VERKTØYLINJE FOR NARRATIV BUE */}
+      <ToolPill id="arc-options" label={t.pillOptions} summary={dispView === 'arc' ? t.dispViewArc : t.dispViewFano}>
       <div className="trend-toolbar">
         <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
           {(['arc', 'fano'] as const).map((v) => (
@@ -1095,6 +1097,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
       </>
         )}
       </div>
+      </ToolPill>
 
       {dispView === 'fano' ? (
         <FanoView
