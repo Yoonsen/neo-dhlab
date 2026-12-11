@@ -18,9 +18,24 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.5';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-11.6';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-11.6',
+    date: '2026-12-11',
+    title: { no: 'Fliser: søkefeltet nederst', en: 'Tiles: the search field at the bottom' },
+    items: {
+      no: [
+        'I fliser-modusen ligger søkefeltet nederst, med + til venstre, ▾ for siste søk og ↵ for å søke. Etter et søk forsvinner topplinja, fanene og pillene, så resultatene får hele flaten.',
+        'Trykk + for å få alt fram igjen, og × for å skjule det.',
+      ],
+      en: [
+        'In tile mode the search field sits at the bottom, with + on the left, ▾ for recent searches and ↵ to search. After a search the top bar, the tabs and the pills go away, so the results get the whole screen.',
+        'Tap + to bring everything back, and × to hide it.',
+      ],
+    },
+  },
   {
     version: '2026-12-11.5',
     date: '2026-12-11',

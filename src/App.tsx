@@ -235,6 +235,41 @@ export const App: React.FC = () => {
     }
   };
 
+  /** Tile mode: the top bar, tabs and pills hide after a search; the + in the search field brings them back. */
+  const [chromeOpen, setChromeOpen] = useState<boolean>(true);
+  const hideChromeAfterSearch = () => {
+    if (!pillMode) return;
+    setChromeOpen(false);
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
+  const toggleChrome = () => {
+    const next = !chromeOpen;
+    setChromeOpen(next);
+    if (next) window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Tile mode keeps the search field above the on-screen keyboard (iOS moves fixed elements unpredictably).
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    if (!pillMode || !vv) {
+      root.style.removeProperty('--kb-offset');
+      return;
+    }
+    const update = () => {
+      const offset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      root.style.setProperty('--kb-offset', `${Math.round(offset)}px`);
+    };
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+      root.style.removeProperty('--kb-offset');
+    };
+  }, [pillMode]);
+
   const handleThemeChange = (next: ThemeVolume) => {
     setThemeVolume(next);
     try {
@@ -954,6 +989,7 @@ export const App: React.FC = () => {
     if (activeTab !== 'concordance') setConcData(null);
     if (activeTab !== 'overview') setCountItems([]);
     runForActiveTab(parsedList, activeTab, corpus);
+    hideChromeAfterSearch();
   };
 
   const handleSelectQuery = (q: string) => {
@@ -969,6 +1005,7 @@ export const App: React.FC = () => {
     if (activeTab !== 'concordance') setConcData(null);
     if (activeTab !== 'overview') setCountItems([]);
     runForActiveTab(nextList, activeTab, corpus);
+    hideChromeAfterSearch();
   };
 
   // Only corpora built from the chosen collection are offered; with books and newspapers together, all are.
@@ -1188,7 +1225,9 @@ export const App: React.FC = () => {
 
   return (
     <PillModeContext.Provider value={pillMode}>
-    <div className="nb-page" data-volume={themeVolume} data-pills={pillMode ? 'on' : undefined}>
+    <div className="nb-page" data-volume={themeVolume} data-pills={pillMode ? 'on' : undefined}
+      data-chrome={pillMode ? (chromeOpen ? 'open' : 'closed') : undefined}
+    >
       <header className="nb-header">
         <div className="nb-header__wrapper">
           <a
@@ -1753,6 +1792,18 @@ export const App: React.FC = () => {
                   Søkeuttrykk
                 </label>
                 <div className="omnibox-container">
+                  {pillMode && (
+                    <button
+                      type="button"
+                      className="composer-plus"
+                      aria-label={t.composerMore}
+                      title={t.composerMore}
+                      aria-expanded={chromeOpen}
+                      onClick={toggleChrome}
+                    >
+                      <span aria-hidden="true">{chromeOpen ? '×' : '+'}</span>
+                    </button>
+                  )}
                   <input
                     id={searchInputId}
                     name="q"
@@ -1772,17 +1823,30 @@ export const App: React.FC = () => {
                     className="history-dropdown-btn"
                     aria-label={t.recentSearches}
                     aria-expanded={historyOpen}
+                    title={t.recentSearches}
                     onClick={() => setHistoryOpen((v) => !v)}
                   >
-                    {t.recentSearches}
+                    {pillMode ? <span aria-hidden="true">▾</span> : t.recentSearches}
                   </button>
 
                   <button
                     type="submit"
                     className="btn-submit-search"
                     disabled={isBusy || parsedList.length === 0 || Boolean(anyParseError)}
+                    aria-label={pillMode ? (isBusy ? t.searchingBtn : t.searchBtn) : undefined}
+                    title={pillMode ? t.searchBtn : undefined}
                   >
-                    {isBusy ? t.searchingBtn : t.searchBtn}
+                    {pillMode ? (
+                      isBusy ? (
+                        <span className="spinner composer-spinner" aria-hidden="true" />
+                      ) : (
+                        <span aria-hidden="true">↵</span>
+                      )
+                    ) : isBusy ? (
+                      t.searchingBtn
+                    ) : (
+                      t.searchBtn
+                    )}
                   </button>
                 </div>
 

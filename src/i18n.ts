@@ -22,6 +22,7 @@ export interface UiStrings {
   pillModeHint: string;
   pillSettings: string;
   pillOptions: string;
+  composerMore: string;
   profileGroupLight: string;
   profileGroupDark: string;
   profileGroupMix: string;
@@ -380,6 +381,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillModeHint: 'Prøv en kompakt visning der panelene er samlet i piller som åpnes med ett trykk. Mest for mobil.',
     pillSettings: 'Innstillinger',
     pillOptions: 'Valg',
+    composerMore: 'Vis topplinja, korpus og valg',
     profileGroupLight: 'Lys',
     profileGroupDark: 'Mørk',
     profileGroupMix: 'Blandinger',
@@ -859,6 +861,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillModeHint: 'Try a compact view where the panels fold into pills that open with one tap. Mostly for phones.',
     pillSettings: 'Settings',
     pillOptions: 'Options',
+    composerMore: 'Show the top bar, corpus and options',
     profileGroupLight: 'Light',
     profileGroupDark: 'Dark',
     profileGroupMix: 'Mixes',

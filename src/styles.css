@@ -3172,3 +3172,121 @@ tbody th {
 .corpus-pill .step-badge {
   display: none;
 }
+
+/* ---------- Tile mode: the search field as a composer at the bottom ---------- */
+
+[data-pills='on'] .app-shell {
+  padding-block-end: calc(7rem + env(safe-area-inset-bottom));
+}
+
+[data-pills='on'] .inline-search-bar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: var(--kb-offset, 0px);
+  z-index: 60;
+  padding: 0.5rem max(0.75rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom))
+    max(0.75rem, env(safe-area-inset-left));
+  border-block-start: 1px solid var(--border-subtle);
+  border-block-end: 0;
+  background: var(--bg);
+  box-shadow: 0 -6px 18px rgb(31 15 36 / 0.08);
+}
+
+/* The window pill sits above the field, closest to the thumb. */
+[data-pills='on'] .inline-search-bar .command-form {
+  flex-direction: column-reverse;
+  gap: 0.4rem;
+  max-inline-size: 860px;
+  margin-inline: auto;
+}
+
+[data-pills='on'] .inline-search-bar .search-pill {
+  margin-block-start: 0;
+}
+
+[data-pills='on'] .omnibox-container {
+  flex-wrap: nowrap;
+  gap: 0.15rem;
+  padding: 0.25rem;
+  border-radius: 1.6rem;
+}
+
+[data-pills='on'] .omnibox-input {
+  flex: 1 1 auto;
+  min-block-size: 40px;
+  padding-inline: 0.35rem;
+  font-size: 1rem;
+}
+
+.composer-plus,
+[data-pills='on'] .history-dropdown-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+[data-pills='on'] .history-dropdown-btn {
+  font-size: 1rem;
+}
+
+.composer-plus:hover,
+[data-pills='on'] .history-dropdown-btn:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.composer-plus[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+[data-pills='on'] .btn-submit-search {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  min-block-size: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.composer-spinner {
+  inline-size: 18px;
+  block-size: 18px;
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--on-accent) 35%, transparent);
+  border-block-start-color: var(--on-accent);
+}
+
+/* Recent searches open upwards from the bottom. */
+[data-pills='on'] .inline-search-bar .history-menu {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + 0.35rem);
+}
+
+/* After a search: only the results and the composer. The + brings the rest back. */
+[data-pills='on'][data-chrome='closed'] .nb-header,
+[data-pills='on'][data-chrome='closed'] .corpus-pill,
+[data-pills='on'][data-chrome='closed'] .search-pill,
+[data-pills='on'][data-chrome='closed'] .panel-inner .tool-pill {
+  display: none;
+}
+
+@media (max-width: 840px) {
+  [data-pills='on'][data-chrome='closed'] .vertical-tablist {
+    display: none;
+  }
+}
