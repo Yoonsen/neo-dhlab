@@ -18,9 +18,26 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.11';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.1',
+    date: '2026-12-12',
+    title: { no: 'Mer plass til trendgrafen', en: 'More room for the trend chart' },
+    items: {
+      no: [
+        'Forklaringsteksten under trendgrafen er borte, og fliser-visningen har smalere marger, så grafen får nesten hele bredden på mobil.',
+        'Kniping i trendgrafen skal nå virke på telefon og nettbrett: nettleseren tar ikke lenger over når to fingre lander.',
+        'Søkepila står uten ring.',
+      ],
+      en: [
+        'The explanation under the trend chart is gone, and the tile view has narrower margins, so the chart gets nearly the full width on phones.',
+        'Pinching the trend chart should now work on phones and tablets: the browser no longer takes over when two fingers land.',
+        'The search arrow has no ring.',
+      ],
+    },
+  },
   {
     version: '2026-12-11.11',
     date: '2026-12-11',

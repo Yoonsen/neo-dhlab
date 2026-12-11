@@ -3274,20 +3274,19 @@ tbody th {
   inline-size: 40px;
   block-size: 40px;
   padding: 0;
-  border: 1.5px solid var(--text);
+  border: 0;
   border-radius: 50%;
-  background: var(--surface);
+  background: transparent;
   color: var(--text);
   cursor: pointer;
 }
 
+/* Just the arrow; a faint disc on hover shows it is a button. */
 .composer-send:hover:not(:disabled) {
-  background: var(--text);
-  color: var(--surface);
+  background: var(--surface-subtle);
 }
 
 .composer-send:disabled {
-  border-color: var(--border);
   color: var(--text-muted);
   cursor: not-allowed;
 }
@@ -3510,4 +3509,33 @@ tbody th {
   .composer-load {
     padding-inline: 0.15rem;
   }
+}
+
+/* Tile mode gives the visualization the width: fewer frames and tighter padding around it. */
+[data-pills='on'] .panel-inner {
+  padding-inline: 0.75rem;
+}
+[data-pills='on'] .chart-figure {
+  padding-inline: 0.5rem;
+}
+@media (max-width: 640px) {
+  [data-pills='on'] .app-shell {
+    padding-inline: 0.35rem;
+  }
+  [data-pills='on'] .main-workspace .tabs {
+    border-color: transparent;
+    box-shadow: none;
+  }
+  [data-pills='on'] .panel-inner {
+    padding-inline: 0.25rem;
+  }
+  [data-pills='on'] .chart-figure {
+    padding-inline: 0.25rem;
+    border-color: transparent;
+  }
+}
+
+/* The zoom line under the trend chart takes no room when it has nothing to say. */
+.trend-zoom-bar:empty {
+  display: none;
 }

@@ -111,12 +111,6 @@ export interface UiStrings {
   hideNumbers: string;
   calculatingLabel: string;
   yearLabel: string;
-  hoverHintPpm: string;
-  hoverHintCohort: string;
-  hoverHintCoverage: string;
-  hoverHintIntensity: string;
-  hoverHintClumping: string;
-  hoverHintCumulative: string;
   noTrendData: string;
   curveStyleBtn: string;
   curveThicknessLabel: string;
@@ -288,7 +282,6 @@ export interface UiStrings {
   rowScaleRow: string;
   rowScaleShared: string;
   noBooksLabel: string;
-  gridBinNote: (years: number, wanted: number) => string;
   showCentreLabel: string;
   circleSizeLabel: string;
   metricLabel: string;
@@ -487,17 +480,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     hideNumbers: 'Skjul talltabell',
     calculatingLabel: 'Beregner',
     yearLabel: 'År',
-    hoverHintPpm: 'Hold pekeren over grafen for verdier per år.',
-    hoverHintCohort:
-      'Kohort (%): hver kurves relative andel av kurvegruppens samlede frekvens hvert år (summerer til 100 %).',
-    hoverHintCoverage:
-      'Dekning (bøker med treff / bøker i korpuset): prosentandel av bøkene hvert år som inneholder uttrykket.',
-    hoverHintIntensity:
-      'Intensitet (treff / bøker med treff): gjennomsnittlig antall forekomster per bok der uttrykket forekommer.',
-    hoverHintClumping:
-      'Klumping: hvor mange bøker ordet ville stått i om treffene falt tilfeldig, delt på hvor mange det faktisk står i. 1 = spredt som tilfeldig; høyere = ordet kommer igjen i de samme bøkene. Gir mest mening for enkeltord.',
-    hoverHintCumulative:
-      'Kumulativ: summen av treff fra korpusets første år til og med året. Zoom viser bare et utsnitt og endrer ikke summen.',
     noTrendData: 'Ingen årsdata funnet for dette søket/korpuset.',
     curveStyleBtn: 'Kurvestil ▾',
     curveThicknessLabel: 'Tykkelse:',
@@ -829,12 +811,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     showCentreHint:
       'Loddrett strek: året der ordets bruk balanserer. Vannrett strek: spredning (standardavvik) i år på hver side.',
     centreSummary: (year, spread) => `tyngdepunkt ${year} ± ${spread} år`,
-    gridBinNote: (years, wanted) =>
-      (years === 1
-        ? 'Hver kolonne er ett år.'
-        : `Hver kolonne er ${years} år (snitt).`) +
-      (years > wanted ? ` Zoom inn for kolonner på ${wanted === 1 ? 'ett år' : `${wanted} år`}.` : '') +
-      ' Skravert = ingen bøker.',
     deleteCorpusBtn: 'Slett korpus',
     importedTokenLabel: 'Importert token',
     unknownUrnsNote: 'URN-er ikke i samlingen',
@@ -973,17 +949,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     hideNumbers: 'Hide table',
     calculatingLabel: 'Computing',
     yearLabel: 'Year',
-    hoverHintPpm: 'Hover over the chart for yearly figures.',
-    hoverHintCohort:
-      'Cohort (%): each curve’s relative share of the group’s combined frequency per year (sums to 100%).',
-    hoverHintCoverage:
-      'Coverage (docs / books): percentage of books each year containing the expression.',
-    hoverHintIntensity:
-      'Intensity (hits / docs): average occurrences per book among books containing the expression.',
-    hoverHintClumping:
-      'Clumping: the number of books the word would appear in if its hits fell at random, divided by the number it actually appears in. 1 = spread as by chance; higher = the word comes back in the same books. Most meaningful for single words.',
-    hoverHintCumulative:
-      'Cumulative: total hits from the corpus\' first year up to and including each year. Zooming only crops the view and does not change the sum.',
     noTrendData: 'No yearly data found for this query/corpus.',
     curveStyleBtn: 'Curve style ▾',
     curveThicknessLabel: 'Thickness:',
@@ -1316,12 +1281,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     showCentreHint:
       'Vertical tick: the year where the word’s use balances. Horizontal bar: spread (standard deviation) in years on each side.',
     centreSummary: (year, spread) => `centre ${year} ± ${spread} yrs`,
-    gridBinNote: (years, wanted) =>
-      (years === 1
-        ? 'Each column is one year.'
-        : `Each column is ${years} years (mean).`) +
-      (years > wanted ? ` Zoom in for ${wanted === 1 ? 'one-year' : `${wanted}-year`} columns.` : '') +
-      ' Hatched = no books.',
     deleteCorpusBtn: 'Delete corpus',
     importedTokenLabel: 'Imported token',
     unknownUrnsNote: 'URNs not in the collection',
