@@ -18,9 +18,24 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.10';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-11.11';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-11.11',
+    date: '2026-12-11',
+    title: { no: 'Knip for å zoome i trendene', en: 'Pinch to zoom in trends' },
+    items: {
+      no: [
+        'Trendgrafen kan zoomes med to fingre på mobil og nettbrett: spre fingrene for å zoome inn, knip for å zoome ut, og flytt begge sidelengs for å bla i tid. Dobbelttrykk viser hele perioden. På laptop virker kniping på styreflata også. Dra med én finger eller med musa velger en periode, som før.',
+        'Søkepanelet har en liten prikk som viser lasten på serveren, som statusmerket: gul når søk står i kø, med antall søk andre har gående.',
+      ],
+      en: [
+        'The trend chart zooms with two fingers on phones and tablets: spread to zoom in, pinch to zoom out, and move both sideways to move in time. Double-tap shows the whole period. On a laptop, pinching on the trackpad works too. Dragging with one finger or the mouse picks a period, as before.',
+        'The search panel has a small dot for the load on the server, like the status badge: amber when searches are queued, with the number of searches others have running.',
+      ],
+    },
+  },
   {
     version: '2026-12-11.10',
     date: '2026-12-11',

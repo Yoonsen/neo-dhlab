@@ -3474,3 +3474,40 @@ tbody th {
 .status-busy .status-dot {
   background: #d97706;
 }
+
+/* Server load in the search panel: the status badge's dot, with the number of others' searches. */
+.composer-load {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-inline: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow phones: the corpus chip gives way first (its value ends in an ellipsis), and the
+   row packs tighter, so the send arrow always stays inside the panel. */
+.composer-tools > .composer-icon,
+.composer-tools > .composer-send,
+.composer-tools > .composer-load {
+  flex: none;
+}
+.composer-tools > .composer-chip-corpus {
+  flex: 0 1 auto;
+  min-inline-size: 4.5rem;
+}
+.composer-chip .pill-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-inline-size: 0;
+}
+@media (max-width: 420px) {
+  .composer-tools {
+    gap: 0.15rem;
+  }
+  .composer-load {
+    padding-inline: 0.15rem;
+  }
+}

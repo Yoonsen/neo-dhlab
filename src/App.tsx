@@ -1934,7 +1934,7 @@ export const App: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        className="composer-chip"
+                        className="composer-chip composer-chip-corpus"
                         aria-expanded={composerSheet === 'corpus'}
                         onClick={() => toggleComposerSheet('corpus')}
                       >
@@ -1953,6 +1953,34 @@ export const App: React.FC = () => {
                         </span>
                       </button>
                       <span className="composer-spacer" />
+                      {/* Load on the server, as in the status badge: green, amber when searches are queued, and the number of others' searches. */}
+                      <span
+                        className={`composer-load ${
+                          health?.status !== 'ok'
+                            ? 'status-wait'
+                            : serverLoad && serverLoad.queued > 0
+                              ? 'status-busy'
+                              : 'status-ok'
+                        }`}
+                        title={
+                          serverLoad
+                            ? t.serverLoadTitle(serverLoad.others, serverLoad.queued, serverLoad.lastMinute)
+                            : undefined
+                        }
+                        aria-label={
+                          serverLoad
+                            ? t.serverLoadTitle(serverLoad.others, serverLoad.queued, serverLoad.lastMinute)
+                            : undefined
+                        }
+                        role="img"
+                      >
+                        <span className="status-dot" aria-hidden="true" />
+                        {serverLoad && serverLoad.others > 0 && (
+                          <span className="composer-load-count" aria-hidden="true">
+                            {serverLoad.others}
+                          </span>
+                        )}
+                      </span>
                       <button
                         type="button"
                         className="composer-icon history-dropdown-btn"

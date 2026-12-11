@@ -7,6 +7,8 @@ import { PendingStatus } from './PendingStatus';
 import { BreadthDepthChart, breadthBinSize, BREADTH_BIN_CHOICES, MIN_DOCS, pickBinSize } from './BreadthDepthChart';
 
 const TREND_STATS_KEY = 'neo-dhlab-trend-stats';
+/** The narrowest period a zoom shows, in years. */
+const MIN_ZOOM_SPAN = 3;
 
 export interface TrendSeriesItem {
   query: string;
@@ -876,6 +878,88 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     return best;
   };
 
+  // Pinch on touch screens and on trackpads (ctrl + wheel): zoom around the fingers or the pointer.
+  // Spreading zooms in, pinching zooms out; moving both fingers sideways pans. The newest
+  // years and bounds are read through a ref, so the listeners never use a stale period.
+  const zoomCtxRef = useRef({ years, allYears });
+  zoomCtxRef.current = { years, allYears };
+  const touchPointsRef = useRef(new Map<number, number>());
+  const pinchRef = useRef<{ dist: number; midYear: number; span: number } | null>(null);
+  const lastTapRef = useRef(0);
+  const tapStartXRef = useRef<number | null>(null);
+
+  /** Show the years from..to, kept inside the corpus' period and at least MIN_ZOOM_SPAN wide. */
+  const zoomToSpan = (from: number, to: number) => {
+    const all = zoomCtxRef.current.allYears;
+    if (all.length < 2) return;
+    const lo = all[0];
+    const hi = all[all.length - 1];
+    let span = Math.max(MIN_ZOOM_SPAN, to - from);
+    if (span >= hi - lo) {
+      setZoom(null);
+      return;
+    }
+    let a = from;
+    if (a < lo) a = lo;
+    if (a + span > hi) a = hi - span;
+    span = Math.round(span);
+    a = Math.round(a);
+    setZoom({ from: a, to: a + span });
+  };
+
+  /** Fraction across the plot area for a screen x, from the overlay's on-screen box. */
+  const fracAt = (clientX: number, el: Element) => {
+    const box = el.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (clientX - box.left) / box.width));
+  };
+
+  const startPinch = (el: Element) => {
+    const xs = [...touchPointsRef.current.values()];
+    if (xs.length < 2) return;
+    const ys = zoomCtxRef.current.years;
+    const span = ys[ys.length - 1] - ys[0];
+    const mid = (xs[0] + xs[1]) / 2;
+    pinchRef.current = {
+      dist: Math.max(20, Math.abs(xs[0] - xs[1])),
+      midYear: ys[0] + fracAt(mid, el) * span,
+      span,
+    };
+  };
+
+  const movePinch = (el: Element) => {
+    const p = pinchRef.current;
+    const xs = [...touchPointsRef.current.values()];
+    if (!p || xs.length < 2) return;
+    const dist = Math.max(20, Math.abs(xs[0] - xs[1]));
+    const span = p.span * (p.dist / dist);
+    // Keep the year that was under the fingers' midpoint under it as they move.
+    const from = p.midYear - fracAt((xs[0] + xs[1]) / 2, el) * span;
+    zoomToSpan(from, from + span);
+  };
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      // Ordinary wheel scrolling stays with the page; a trackpad pinch arrives as ctrl + wheel.
+      if (!e.ctrlKey) return;
+      const overlay = svg.querySelector('.trend-zoom-overlay');
+      if (!overlay) return;
+      e.preventDefault();
+      const ys = zoomCtxRef.current.years;
+      if (ys.length < 2) return;
+      const span = ys[ys.length - 1] - ys[0];
+      const frac = fracAt(e.clientX, overlay);
+      const anchor = ys[0] + frac * span;
+      const newSpan = span * Math.exp(e.deltaY * 0.01);
+      const from = anchor - frac * newSpan;
+      zoomToSpan(from, from + newSpan);
+    };
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    return () => svg.removeEventListener('wheel', onWheel);
+    // zoomToSpan and fracAt read only refs and setZoom; rebind when the chart's svg is replaced.
+  }, [svgRef.current]);
+
   const metricShortLabel = {
     perMillion: t.metricPpm,
     cohort: t.metricCohort,
@@ -1563,13 +1647,57 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 width={plotW}
                 height={plotH}
                 fill="transparent"
-                onPointerMove={(e) => setHoverIndex(indexFromPointer(e))}
+                onPointerMove={(e) => {
+                  if (e.pointerType === 'touch' && touchPointsRef.current.has(e.pointerId)) {
+                    touchPointsRef.current.set(e.pointerId, e.clientX);
+                    if (pinchRef.current) {
+                      movePinch(e.currentTarget);
+                      return;
+                    }
+                  }
+                  setHoverIndex(indexFromPointer(e));
+                }}
                 onPointerDown={(e) => {
                   if (e.button !== 0) return;
-                  e.currentTarget.setPointerCapture(e.pointerId);
+                  try {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  } catch {
+                    // the pointer is already gone: the drag still works without capture
+                  }
+                  if (e.pointerType === 'touch') {
+                    touchPointsRef.current.set(e.pointerId, e.clientX);
+                    tapStartXRef.current = touchPointsRef.current.size === 1 ? e.clientX : null;
+                    if (touchPointsRef.current.size >= 2) {
+                      // A second finger turns the drag into a pinch.
+                      setDragStartIdx(null);
+                      startPinch(e.currentTarget);
+                      return;
+                    }
+                  }
                   setDragStartIdx(indexFromPointer(e));
                 }}
                 onPointerUp={(e) => {
+                  if (e.pointerType === 'touch') {
+                    touchPointsRef.current.delete(e.pointerId);
+                    if (pinchRef.current) {
+                      // The pinch ends when the fingers lift; the last finger does not start a drag.
+                      if (touchPointsRef.current.size === 0) pinchRef.current = null;
+                      return;
+                    }
+                    // A tap (the finger hardly moved): two in a row show the whole period, like double-click.
+                    const startX = tapStartXRef.current;
+                    tapStartXRef.current = null;
+                    if (startX !== null && Math.abs(e.clientX - startX) < 10) {
+                      setDragStartIdx(null);
+                      if (e.timeStamp - lastTapRef.current < 350) {
+                        setZoom(null);
+                        lastTapRef.current = 0;
+                      } else {
+                        lastTapRef.current = e.timeStamp;
+                      }
+                      return;
+                    }
+                  }
                   if (dragStartIdx === null) return;
                   const endIdx = indexFromPointer(e);
                   const a = years[Math.min(dragStartIdx, endIdx)];
@@ -1577,7 +1705,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   setDragStartIdx(null);
                   if (b - a >= 2) setZoom({ from: a, to: b });
                 }}
-                onPointerCancel={() => setDragStartIdx(null)}
+                onPointerCancel={(e) => {
+                  touchPointsRef.current.delete(e.pointerId);
+                  if (touchPointsRef.current.size === 0) pinchRef.current = null;
+                  setDragStartIdx(null);
+                }}
                 onDoubleClick={() => setZoom(null)}
               >
                 <title>{zoom ? t.zoomResetHint : t.zoomDragHint}</title>
