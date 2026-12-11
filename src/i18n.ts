@@ -24,6 +24,9 @@ export interface UiStrings {
   pillOptions: string;
   composerMore: string;
   startPrompt: string;
+  serverOthers: (n: number) => string;
+  serverQueued: (n: number) => string;
+  serverLoadTitle: (others: number, queued: number, perMinute: number) => string;
   profileGroupLight: string;
   profileGroupDark: string;
   profileGroupMix: string;
@@ -385,6 +388,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillOptions: 'Valg',
     composerMore: 'Vis topplinja, korpus og valg',
     startPrompt: 'Hva vil du se på i dag?',
+    serverOthers: (n) => (n === 1 ? '1 annet søk pågår' : `${n} andre søk pågår`),
+    serverQueued: (n) => `${n} i kø`,
+    serverLoadTitle: (others, queued, perMinute) =>
+      `Andre som bruker serveren, kan gjøre svarene tregere. Nå: ${others} søk for andre, ${queued} i kø, ${perMinute} kall siste minutt (alle).`,
     profileGroupLight: 'Lys',
     profileGroupDark: 'Mørk',
     profileGroupMix: 'Blandinger',
@@ -867,6 +874,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillOptions: 'Options',
     composerMore: 'Show the top bar, corpus and options',
     startPrompt: 'What would you like to look at today?',
+    serverOthers: (n) => (n === 1 ? '1 other search running' : `${n} other searches running`),
+    serverQueued: (n) => `${n} queued`,
+    serverLoadTitle: (others, queued, perMinute) =>
+      `Others using the server can make answers slower. Now: ${others} searches for others, ${queued} queued, ${perMinute} requests in the last minute (everyone).`,
     profileGroupLight: 'Light',
     profileGroupDark: 'Dark',
     profileGroupMix: 'Mixes',

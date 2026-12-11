@@ -1694,26 +1694,31 @@ async function timedPost<T>(
   }
 
   const t0 = performance.now();
-  let res: Response;
-  for (let attempt = 1; ; attempt++) {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: bodyJson,
-      signal,
-    });
-    if (res.status !== 503 || attempt > MAX_BUSY_RETRIES) break;
-    // Busy: the body says how long to wait (the Retry-After header is not readable across origins).
-    let waitS = DEFAULT_BUSY_WAIT_S;
-    try {
-      const busyJson = await res.json();
-      const s = Number(busyJson?.detail?.retryAfterS ?? res.headers.get('Retry-After'));
-      if (Number.isFinite(s) && s > 0) waitS = Math.min(s, 60);
-    } catch {
-      // no JSON body: use the default wait
+  let res!: Response;
+  ownInFlight++;
+  try {
+    for (let attempt = 1; ; attempt++) {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: bodyJson,
+        signal,
+      });
+      if (res.status !== 503 || attempt > MAX_BUSY_RETRIES) break;
+      // Busy: the body says how long to wait (the Retry-After header is not readable across origins).
+      let waitS = DEFAULT_BUSY_WAIT_S;
+      try {
+        const busyJson = await res.json();
+        const s = Number(busyJson?.detail?.retryAfterS ?? res.headers.get('Retry-After'));
+        if (Number.isFinite(s) && s > 0) waitS = Math.min(s, 60);
+      } catch {
+        // no JSON body: use the default wait
+      }
+      notifyServerBusy({ waitS, attempt, reason: 'busy' });
+      await sleepUnlessAborted(waitS * 1000, signal);
     }
-    notifyServerBusy({ waitS, attempt, reason: 'busy' });
-    await sleepUnlessAborted(waitS * 1000, signal);
+  } finally {
+    ownInFlight--;
   }
   const clientMs = Math.round(performance.now() - t0);
   notifyServerBusy(null);
@@ -1742,6 +1747,42 @@ async function timedPost<T>(
   }
   rememberResponse(key, text);
   return { data, clientMs: Math.max(clientMs, 1) };
+}
+
+/** Requests this page has running against the server, so the load shown is only other people's. */
+let ownInFlight = 0;
+
+/** What /stats says about the load right now; no one is named, only counts. */
+export interface ServerLoad {
+  /** Searches running for others (the server's inFlight minus this page's own). */
+  others: number;
+  /** Searches waiting in a queue or at a gate. */
+  queued: number;
+  /** Requests in the last minute, all clients (this page included). */
+  lastMinute: number;
+}
+
+interface StatsResponse {
+  inFlight?: number;
+  pools?: Record<string, { queued?: number }>;
+  gates?: Record<string, { waiting?: number }>;
+  recent?: { requests?: number };
+}
+
+export async function fetchServerLoad(baseUrl: string, signal?: AbortSignal): Promise<ServerLoad> {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const mine = ownInFlight;
+  const res = await fetch(`${cleanBase}/stats`, { method: 'GET', cache: 'no-store', signal });
+  if (!res.ok) throw new Error(`/stats ${res.status}`);
+  const d = (await res.json()) as StatsResponse;
+  const queued =
+    Object.values(d.pools ?? {}).reduce((n, p) => n + (p.queued ?? 0), 0) +
+    Object.values(d.gates ?? {}).reduce((n, g) => n + (g.waiting ?? 0), 0);
+  return {
+    others: Math.max(0, (d.inFlight ?? 0) - mine),
+    queued,
+    lastMinute: d.recent?.requests ?? 0,
+  };
 }
 
 export async function checkHealth(

@@ -27,6 +27,8 @@ import {
   resolveEffectiveCorpus,
   setResponseCacheEnabled,
   TEXT_STATS_MAX_BOOKS,
+  fetchServerLoad,
+  ServerLoad,
 } from './api';
 import {
   CURRENT_BUILD_ID,
@@ -186,6 +188,8 @@ export const App: React.FC = () => {
   const [baseUrl] = useState<string>(DEFAULT_BASE_URL);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthMs, setHealthMs] = useState<number | null>(null);
+  /** Others on the server right now (from /stats, counts only), so slow answers have an explanation. */
+  const [serverLoad, setServerLoad] = useState<ServerLoad | null>(null);
   const [themeVolume, setThemeVolume] = useState<ThemeVolume>(loadThemeVolume);
   const [uiLang, setUiLang] = useState<UiLang>(loadUiLang);
   const [doctype, setDoctype] = useState<string[]>(getAppDoctype());
@@ -592,6 +596,29 @@ export const App: React.FC = () => {
       });
     return () => ctrl.abort();
   }, [baseUrl, corpus.enabled, corpus.corpusToken, corpus.size]);
+
+  // Load from others: every 15 s while the page is visible, and when it comes back into view.
+  useEffect(() => {
+    let ctrl: AbortController | null = null;
+    const poll = () => {
+      if (document.visibilityState !== 'visible') return;
+      ctrl?.abort();
+      ctrl = new AbortController();
+      fetchServerLoad(baseUrl, ctrl.signal)
+        .then(setServerLoad)
+        .catch(() => {
+          // optional: the status pill works without it
+        });
+    };
+    poll();
+    const intervalId = window.setInterval(poll, 15_000);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      ctrl?.abort();
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', poll);
+    };
+  }, [baseUrl]);
 
   // Sjekk i bakgrunnen (ved vindusfokus og hvert 5. minutt) om en nyere build er rullet ut på GitHub Pages
   useEffect(() => {
@@ -1787,11 +1814,18 @@ export const App: React.FC = () => {
 
             <span
               className={`status-pill ${
-                health?.status === 'ok' ? 'status-ok' : 'status-wait'
+                health?.status !== 'ok' ? 'status-wait' : serverLoad && serverLoad.queued > 0 ? 'status-busy' : 'status-ok'
               }`}
+              title={
+                serverLoad
+                  ? t.serverLoadTitle(serverLoad.others, serverLoad.queued, serverLoad.lastMinute)
+                  : undefined
+              }
             >
               <span className="status-dot" aria-hidden="true" />
               {health?.status === 'ok' ? `${healthMs} ms` : 'API'}
+              {serverLoad && serverLoad.others > 0 && <> · {t.serverOthers(serverLoad.others)}</>}
+              {serverLoad && serverLoad.queued > 0 && <> · {t.serverQueued(serverLoad.queued)}</>}
             </span>
             {knownDoctypes.length <= 1 && !doctype.includes('digibok') && (
               <span className="status-pill status-ok" title={baseUrl}>

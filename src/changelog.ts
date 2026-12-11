@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-11.8';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-11.9';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-11.9',
+    date: '2026-12-11',
+    title: { no: 'Ser hvor travel serveren er', en: 'Shows how busy the server is' },
+    items: {
+      no: [
+        'Statusmerket øverst til høyre viser hvor mange søk andre har gående, og hvor mange som står i kø. Prikken blir gul når noe står i kø. Da kan svarene ta lengre tid. Appen sier ikke hvem som er inne, bare hvor mange søk.',
+      ],
+      en: [
+        'The status badge at the top right shows how many searches others have running, and how many are queued. The dot turns amber when something is queued. Answers can then take longer. The app does not say who is there, only how many searches.',
+      ],
+    },
+  },
   {
     version: '2026-12-11.8',
     date: '2026-12-11',

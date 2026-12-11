@@ -3467,3 +3467,8 @@ tbody th {
   background: transparent;
   box-shadow: none;
 }
+
+/* Searches are queued on the server: the dot turns amber, and the text says how many. */
+.status-busy .status-dot {
+  background: #d97706;
+}
