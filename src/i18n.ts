@@ -10,6 +10,17 @@ export interface UiStrings {
   profileCalm: string;
   profilePeach: string;
   profileDark: string;
+  profileNeutral: string;
+  profileLoud: string;
+  profileDarkNeutral: string;
+  profileDarkLoud: string;
+  profileMixBand: string;
+  profileMixStrip: string;
+  profileMixNight: string;
+  profileLabel: string;
+  profileGroupLight: string;
+  profileGroupDark: string;
+  profileGroupMix: string;
   whatsNewBtn: string;
   whatsNewTitle: string;
   updateAvailableBtn: string;
@@ -262,6 +273,7 @@ export interface UiStrings {
   doctypeChoiceLabel: string;
   doctypeName: (doctype: string) => string;
   doctypeAll: string;
+  doctypeAllShort: string;
   wholeCollectionOf: (doctype: string) => string;
   compareBtn: string;
   compareTitle: string;
@@ -334,9 +346,20 @@ export interface UiStrings {
 export const TRANSLATIONS: Record<UiLang, UiStrings> = {
   no: {
     brandSub: 'DHLAB · Korpusmotor',
-    profileCalm: 'Profil: Rolig',
-    profilePeach: 'Profil: NB Fersken 20',
-    profileDark: 'Profil: NB Aubergine (Mørk)',
+    profileCalm: 'Rolig · grå',
+    profilePeach: 'Standard · Fersken 20',
+    profileDark: 'Mørk standard · Aubergine',
+    profileNeutral: 'Nøytral · hvit',
+    profileLoud: 'Høylytt · Fersken 40',
+    profileDarkNeutral: 'Mørk nøytral · sort',
+    profileDarkLoud: 'Mørk høylytt · Plomme',
+    profileMixBand: 'Aubergine topplinje',
+    profileMixStrip: 'Hvit med høylytt korpuslinje',
+    profileMixNight: 'Mørk topp, lyst arbeidsområde',
+    profileLabel: 'Fargevolum (NBs visuelle profil)',
+    profileGroupLight: 'Lys',
+    profileGroupDark: 'Mørk',
+    profileGroupMix: 'Blandinger',
     whatsNewBtn: 'Nyheter',
     whatsNewTitle: 'Hva er nytt i Neo-DHLAB',
     updateAvailableBtn: '↻ Ny versjon klar – Oppdater',
@@ -673,6 +696,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     doctypeChoiceLabel: 'Søk i',
     doctypeName: (d) => ({ digibok: 'Bøker', digavis: 'Aviser' })[d] ?? d,
     doctypeAll: 'Bøker og aviser',
+    doctypeAllShort: 'Begge',
     wholeCollectionOf: (d) => ({ digibok: 'Alle bøker', digavis: 'Alle aviser' })[d] ?? `Alle: ${d}`,
     compareBtn: 'Sammenlign korpus',
     compareTitle: 'Sammenlign korpus',
@@ -780,9 +804,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
   },
   en: {
     brandSub: 'DHLAB · Corpus Engine',
-    profileCalm: 'Profile: Calm',
-    profilePeach: 'Profile: NB Peach 20',
-    profileDark: 'Profile: NB Aubergine (Dark)',
+    profileCalm: 'Calm · grey',
+    profilePeach: 'Standard · Peach 20',
+    profileDark: 'Dark standard · Aubergine',
+    profileNeutral: 'Neutral · white',
+    profileLoud: 'Loud · Peach 40',
+    profileDarkNeutral: 'Dark neutral · black',
+    profileDarkLoud: 'Dark loud · Plum',
+    profileMixBand: 'Aubergine top bar',
+    profileMixStrip: 'White with a loud corpus line',
+    profileMixNight: 'Dark top, light work area',
+    profileLabel: 'Colour volume (NB visual profile)',
+    profileGroupLight: 'Light',
+    profileGroupDark: 'Dark',
+    profileGroupMix: 'Mixes',
     whatsNewBtn: "What's new",
     whatsNewTitle: "What's new in Neo-DHLAB",
     updateAvailableBtn: '↻ Update ready – Reload',
@@ -1120,6 +1155,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     doctypeChoiceLabel: 'Search in',
     doctypeName: (d) => ({ digibok: 'Books', digavis: 'Newspapers' })[d] ?? d,
     doctypeAll: 'Books and newspapers',
+    doctypeAllShort: 'Both',
     wholeCollectionOf: (d) => ({ digibok: 'All books', digavis: 'All newspapers' })[d] ?? `All: ${d}`,
     compareBtn: 'Compare corpora',
     compareTitle: 'Compare corpora',
@@ -1291,6 +1327,7 @@ function nounSwaps(lang: UiLang, doctype: string[]): Swap[] {
 const KEEP_KEYS = new Set([
   'doctypeName',
   'doctypeAll',
+  'doctypeAllShort',
   'doctypeChoiceLabel',
   'corpusDoctypeMismatch',
   'wholeCollectionOf',

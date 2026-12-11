@@ -34,21 +34,90 @@
   --shadow-card: 0 1px 3px rgb(31 15 36 / 0.08);
 }
 
-/* NB Design Manual "Standard" fargevolum: Fersken 20 (#FDF2F2) bakgrunn + Aubergine (#40263E) */
-.nb-page[data-volume='peach'] {
+/*
+ * Colour volumes from the NB design profile (nb.no/design): Nøytral = Aubergine on white, Standard = Aubergine on
+ * Fersken 20 (the starting point), Høylytt = Plomme on Fersken 40; in dark mode white on black, Fersken 20 on
+ * Aubergine, Fersken 40 on Plomme. Mixes give the top bar or the corpus line its own volume.
+ *
+ * Three zones, one visual language:
+ *   top bar (--header-*)  app settings and status: quiet text controls, no boxes
+ *   corpus line (--strip-*) what you search in: information on a tint, outlined buttons
+ *   fields (--surface)    white with a border means you can type; the one filled button is Søk
+ */
+.nb-page {
+  --header-bg: var(--surface);
+  --header-text: var(--text);
+  --header-muted: var(--text-muted);
+  --header-hover: rgb(64 38 62 / 0.07);
+  --header-line: var(--border-subtle);
+  --strip-bg: var(--surface-subtle);
+  --strip-text: var(--text);
+  --strip-muted: var(--text-muted);
+  --strip-line: var(--border);
+  --strip-hover: rgb(64 38 62 / 0.07);
+  --on-accent: #ffffff;
+}
+
+.nb-page[data-volume='neutral'],
+.nb-page[data-volume='mix-strip'] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #f8f5f8;
+  --text: #1a1a1a;
+  --text-muted: #5b4a58;
+  --accent: #40263e;
+  --accent-hover: #550029;
+  --accent-soft: #f4edf3;
+  --border: #d6cad4;
+  --border-subtle: #ebe3ea;
+  --strip-bg: #f8f5f8;
+}
+
+.nb-page[data-volume='peach'],
+.nb-page[data-volume='mix-band'],
+.nb-page[data-volume='mix-night'] {
   --bg: #fdf2f2;
   --surface: #ffffff;
-  --surface-subtle: #fbebeb;
+  --surface-subtle: #fbe9e9;
   --text: #1a1a1a;
   --text-muted: #553b4f;
   --accent: #40263e;
   --accent-hover: #550029;
   --accent-soft: #ffebeb;
-  --border: #e4c9c9;
+  --border: #e2c6c8;
   --border-subtle: #f0dada;
+  --header-bg: #fdf2f2;
+  --header-text: #40263e;
+  --header-muted: #6b4f66;
+  --strip-bg: #ffebeb;
+  --strip-text: #40263e;
+  --strip-muted: #6b4f66;
+  --strip-line: #dcb9bd;
+  --strip-hover: rgb(64 38 62 / 0.08);
 }
 
-/* NB Design Manual mørkt fargevolum: Aubergine (#40263E / #1f0f24) + Fersken 20 (#FDF2F2) */
+.nb-page[data-volume='loud'] {
+  --bg: #ffebeb;
+  --surface: #ffffff;
+  --surface-subtle: #fde0e0;
+  --text: #1a1a1a;
+  --text-muted: #5e2a40;
+  --accent: #550029;
+  --accent-hover: #40263e;
+  --accent-soft: #fdf2f2;
+  --border: #e6bcc2;
+  --border-subtle: #f3d3d6;
+  --header-bg: #ffebeb;
+  --header-text: #550029;
+  --header-muted: #7a3854;
+  --header-hover: rgb(85 0 41 / 0.08);
+  --strip-bg: #550029;
+  --strip-text: #ffebeb;
+  --strip-muted: #eec3cd;
+  --strip-line: rgb(255 235 235 / 0.45);
+  --strip-hover: rgb(255 235 235 / 0.14);
+}
+
 .nb-page[data-volume='dark'] {
   --bg: #1f0f24;
   --surface: #2d1832;
@@ -65,6 +134,88 @@
   --error-bg: rgb(239 68 68 / 0.2);
   --error-text: #fca5a5;
   --shadow-float: 0 10px 28px rgb(0 0 0 / 0.45);
+  --header-bg: #40263e;
+  --header-hover: rgb(253 242 242 / 0.1);
+  --header-line: #40263e;
+  --strip-bg: #40263e;
+  --strip-line: rgb(253 242 242 / 0.35);
+  --strip-hover: rgb(253 242 242 / 0.1);
+  --on-accent: #40263e;
+}
+
+.nb-page[data-volume='dark-neutral'] {
+  --bg: #1a1a1a;
+  --surface: #262626;
+  --surface-subtle: #202020;
+  --text: #ffffff;
+  --text-muted: #bdbdbd;
+  --accent: #ffebeb;
+  --accent-hover: #ffffff;
+  --accent-soft: rgb(255 255 255 / 0.1);
+  --speed-green: #6ee7b7;
+  --speed-bg: rgb(16 185 129 / 0.16);
+  --border: #444444;
+  --border-subtle: #333333;
+  --error-bg: rgb(239 68 68 / 0.2);
+  --error-text: #fca5a5;
+  --shadow-float: 0 10px 28px rgb(0 0 0 / 0.5);
+  --header-bg: #1a1a1a;
+  --header-hover: rgb(255 255 255 / 0.08);
+  --strip-bg: #262626;
+  --strip-line: #555555;
+  --strip-hover: rgb(255 255 255 / 0.08);
+  --on-accent: #1a1a1a;
+}
+
+.nb-page[data-volume='dark-loud'] {
+  --bg: #3a001c;
+  --surface: #4a0828;
+  --surface-subtle: #420321;
+  --text: #ffebeb;
+  --text-muted: #e8bcc6;
+  --accent: #ffebeb;
+  --accent-hover: #ffffff;
+  --accent-soft: rgb(255 235 235 / 0.14);
+  --speed-green: #6ee7b7;
+  --speed-bg: rgb(16 185 129 / 0.16);
+  --border: #74264a;
+  --border-subtle: #5a123a;
+  --error-bg: rgb(239 68 68 / 0.22);
+  --error-text: #fecaca;
+  --shadow-float: 0 10px 28px rgb(0 0 0 / 0.5);
+  --header-bg: #550029;
+  --header-hover: rgb(255 235 235 / 0.1);
+  --header-line: #550029;
+  --strip-bg: #550029;
+  --strip-line: rgb(255 235 235 / 0.4);
+  --strip-hover: rgb(255 235 235 / 0.1);
+  --on-accent: #550029;
+}
+
+/* Mixes */
+.nb-page[data-volume='mix-band'],
+.nb-page[data-volume='mix-night'] {
+  --header-bg: #40263e;
+  --header-text: #fdf2f2;
+  --header-muted: #d8c2d3;
+  --header-hover: rgb(253 242 242 / 0.12);
+  --header-line: #40263e;
+}
+
+.nb-page[data-volume='mix-night'] {
+  --strip-bg: #4d3049;
+  --strip-text: #fdf2f2;
+  --strip-muted: #dcc6d7;
+  --strip-line: rgb(253 242 242 / 0.4);
+  --strip-hover: rgb(253 242 242 / 0.12);
+}
+
+.nb-page[data-volume='mix-strip'] {
+  --strip-bg: #ffebeb;
+  --strip-text: #550029;
+  --strip-muted: #7a3854;
+  --strip-line: #e0b3bc;
+  --strip-hover: rgb(85 0 41 / 0.07);
 }
 
 *,
@@ -638,7 +789,7 @@ button {
 
 .brand-badge {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 700;
   font-size: 0.8125rem;
   letter-spacing: 0.04em;
@@ -817,7 +968,7 @@ button {
 
 .btn-submit-search {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: 0;
   border-radius: var(--radius-sm);
   padding-block: 0.55rem;
@@ -1273,7 +1424,7 @@ button {
 /* Buttons */
 .btn-primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: 0;
   border-radius: var(--radius-sm);
   padding-block: 0.5rem;
@@ -2030,7 +2181,7 @@ tbody th {
 
 .badge-accent {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 0.78rem;
   font-weight: 700;
   padding: 0.15rem 0.55rem;
@@ -2377,7 +2528,7 @@ tbody th {
 }
 .view-switch-btn[aria-pressed='true'] {
   background: var(--accent, #4d2857);
-  color: #fff;
+  color: var(--on-accent);
 }
 .trend-grid-label {
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -2686,4 +2837,178 @@ tbody th {
 .docs-note {
   font-size: 0.8rem;
   margin-block-start: 0.75rem;
+}
+
+
+/* ---------- Zones: top bar, corpus line, fields (see the colour volumes at the top) ---------- */
+
+.nb-header {
+  background: var(--header-bg);
+  color: var(--header-text);
+  border-block-end: 1px solid var(--header-line);
+  box-shadow: none;
+}
+
+.nb-header .nb-brand-link {
+  color: var(--header-text);
+}
+
+.nb-header .nb-brand-logo {
+  fill: currentColor;
+}
+
+.nb-header .nb-brand-sub {
+  color: var(--header-muted);
+}
+
+/* Settings and status in the top bar are quiet text controls, not boxes. */
+.nb-header .header-right {
+  gap: 0.15rem;
+}
+
+.nb-header .info-header-btn,
+.nb-header .volume-select,
+.nb-header .lang-globe-wrap,
+.nb-header .status-pill {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--header-muted);
+  font-weight: 500;
+}
+
+.nb-header .info-header-btn:hover,
+.nb-header .volume-select:hover,
+.nb-header .lang-globe-wrap:hover {
+  background: var(--header-hover);
+  border-color: transparent;
+  color: var(--header-text);
+}
+
+.nb-header .lang-select {
+  color: inherit;
+}
+
+.nb-header .volume-select {
+  max-inline-size: 15rem;
+  cursor: pointer;
+}
+
+.nb-header .volume-select option,
+.nb-header .volume-select optgroup,
+.nb-header .lang-select option {
+  color: #1a1a1a;
+  background: #ffffff;
+}
+
+.nb-header .cache-toggle.cache-off {
+  border-style: dashed;
+  border-color: var(--header-muted);
+}
+
+.nb-header .status-pill {
+  font-size: 0.8rem;
+  padding-inline: 0.5rem;
+}
+
+.nb-header .unread-news-dot {
+  box-shadow: none;
+}
+
+/* The corpus line: what you search in. Information on a tint, outlined buttons, no white box. */
+.context-bar-card {
+  background: var(--strip-bg);
+  color: var(--strip-text);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: none;
+  padding: 0.5rem 0.9rem;
+}
+
+.context-bar-card .step-badge {
+  background: transparent;
+  color: var(--strip-muted);
+  border: 1px solid var(--strip-line);
+  padding: 0.12rem 0.45rem;
+}
+
+.context-bar-card .corpus-active-summary strong {
+  color: var(--strip-text);
+}
+
+.context-bar-card .corpus-active-summary .muted,
+.context-bar-card .compare-banner .muted {
+  color: var(--strip-muted);
+}
+
+.context-bar-card .badge-accent {
+  background: transparent;
+  color: var(--strip-text);
+  border: 1px solid var(--strip-line);
+}
+
+.context-actions > button {
+  background: transparent;
+  color: var(--strip-text);
+  border: 1px solid var(--strip-line);
+  min-block-size: 34px;
+  padding-block: 0.3rem;
+  padding-inline: 0.7rem;
+  font-weight: 500;
+}
+
+.context-actions > button:hover {
+  background: var(--strip-hover);
+  border-color: var(--strip-text);
+  color: var(--strip-text);
+}
+
+.context-actions > button.compare-btn-on {
+  background: var(--strip-text);
+  color: var(--strip-bg);
+  border-color: var(--strip-text);
+}
+
+/* Menus that open from the corpus line keep the page's own colours. */
+.context-bar-card .history-menu,
+.context-bar-card .corpus-modal {
+  color: var(--text);
+}
+
+/* Books | Newspapers | Both: one choice, so a segmented switch. */
+.doctype-switch {
+  display: inline-flex;
+  border: 1px solid var(--strip-line);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+  margin-inline-end: 0.35rem;
+}
+
+.doctype-switch-btn {
+  border: 0;
+  background: transparent;
+  color: var(--strip-text);
+  border-radius: 999px;
+  padding-block: 0.22rem;
+  padding-inline: 0.75rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.doctype-switch-btn:hover {
+  background: var(--strip-hover);
+}
+
+.doctype-switch-btn.is-on {
+  background: var(--strip-text);
+  color: var(--strip-bg);
+  font-weight: 600;
+}
+
+.doctype-switch-btn:focus-visible,
+.context-actions > button:focus-visible {
+  outline: 2px solid var(--strip-text);
+  outline-offset: 2px;
 }

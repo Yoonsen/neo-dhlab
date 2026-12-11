@@ -87,7 +87,11 @@ const UI_LANG_KEY = 'neo_dhlab_ui_lang_v1';
 const CACHE_ENABLED_KEY = 'neo_dhlab_cache_enabled_v1';
 const SEEN_CHANGELOG_KEY = 'neo_dhlab_seen_changelog_v1';
 
-type ThemeVolume = 'calm' | 'peach' | 'dark';
+/** NB colour volumes (nb.no/design), light and dark, plus mixes that give the top bar or corpus line another volume. */
+type ThemeVolume = 'calm' | 'neutral' | 'peach' | 'loud' | 'dark' | 'dark-neutral' | 'dark-loud' | 'mix-band' | 'mix-strip' | 'mix-night';
+const THEME_VOLUMES: ThemeVolume[] = [
+  'neutral', 'peach', 'loud', 'calm', 'dark', 'dark-neutral', 'dark-loud', 'mix-band', 'mix-strip', 'mix-night',
+];
 
 /** The arc tab lists a small corpus's own books; otherwise it takes its books from the concordance hits. */
 function dispersionUsesCorpusBooks(c: ActiveCorpus): boolean {
@@ -97,11 +101,12 @@ function dispersionUsesCorpusBooks(c: ActiveCorpus): boolean {
 function loadThemeVolume(): ThemeVolume {
   try {
     const val = localStorage.getItem(THEME_VOLUME_KEY);
-    if (val === 'calm' || val === 'peach' || val === 'dark') return val;
+    if (val && (THEME_VOLUMES as string[]).includes(val)) return val as ThemeVolume;
   } catch {
     // ignore storage errors
   }
-  return 'calm';
+  // The design profile says Standard (Aubergine on Fersken 20) is where to start.
+  return 'peach';
 }
 
 function loadCacheEnabled(): boolean {
@@ -1189,16 +1194,30 @@ export const App: React.FC = () => {
             )}
 
             <select
-              aria-label="Fargevolum (NB stilmanual)"
+              aria-label={t.profileLabel}
+              title={t.profileLabel}
               className="volume-select"
               value={themeVolume}
               onChange={(e) =>
                 handleThemeChange(e.target.value as ThemeVolume)
               }
             >
-              <option value="calm">{t.profileCalm}</option>
-              <option value="peach">{t.profilePeach}</option>
-              <option value="dark">{t.profileDark}</option>
+              <optgroup label={t.profileGroupLight}>
+                <option value="peach">{t.profilePeach}</option>
+                <option value="neutral">{t.profileNeutral}</option>
+                <option value="loud">{t.profileLoud}</option>
+                <option value="calm">{t.profileCalm}</option>
+              </optgroup>
+              <optgroup label={t.profileGroupDark}>
+                <option value="dark">{t.profileDark}</option>
+                <option value="dark-neutral">{t.profileDarkNeutral}</option>
+                <option value="dark-loud">{t.profileDarkLoud}</option>
+              </optgroup>
+              <optgroup label={t.profileGroupMix}>
+                <option value="mix-band">{t.profileMixBand}</option>
+                <option value="mix-strip">{t.profileMixStrip}</option>
+                <option value="mix-night">{t.profileMixNight}</option>
+              </optgroup>
             </select>
 
             <button
@@ -1291,28 +1310,10 @@ export const App: React.FC = () => {
               <span className="status-dot" aria-hidden="true" />
               {health?.status === 'ok' ? `${healthMs} ms` : 'API'}
             </span>
-            {knownDoctypes.length > 1 ? (
-              <label className="doctype-choice">
-                <span className="visually-hidden">{TRANSLATIONS[uiLang].doctypeChoiceLabel}</span>
-                <select
-                  value={doctype.join(',')}
-                  onChange={(e) => switchCollection(e.target.value.split(','))}
-                  title={TRANSLATIONS[uiLang].doctypeChoiceLabel}
-                >
-                  {knownDoctypes.map((d) => (
-                    <option key={d} value={d}>
-                      {TRANSLATIONS[uiLang].doctypeName(d)}
-                    </option>
-                  ))}
-                  <option value={knownDoctypes.join(',')}>{TRANSLATIONS[uiLang].doctypeAll}</option>
-                </select>
-              </label>
-            ) : (
-              !doctype.includes('digibok') && (
-                <span className="status-pill status-ok" title={baseUrl}>
-                  {t.doctypeBadge(doctype.join(', '))}
-                </span>
-              )
+            {knownDoctypes.length <= 1 && !doctype.includes('digibok') && (
+              <span className="status-pill status-ok" title={baseUrl}>
+                {t.doctypeBadge(doctype.join(', '))}
+              </span>
             )}
           </div>
         </div>
@@ -1371,6 +1372,28 @@ export const App: React.FC = () => {
           </div>
 
           <div className="context-actions" style={{ position: 'relative' }}>
+            {knownDoctypes.length > 1 && (
+              <div className="doctype-switch" role="radiogroup" aria-label={TRANSLATIONS[uiLang].doctypeChoiceLabel}>
+                {[...knownDoctypes.map((d) => [d]), knownDoctypes].map((types) => {
+                  const value = types.join(',');
+                  const on = doctype.join(',') === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      className={on ? 'doctype-switch-btn is-on' : 'doctype-switch-btn'}
+                      onClick={() => !on && switchCollection(types)}
+                    >
+                      {types.length > 1
+                        ? TRANSLATIONS[uiLang].doctypeAllShort
+                        : TRANSLATIONS[uiLang].doctypeName(types[0])}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <button
               type="button"
               className={compareActive ? 'history-dropdown-btn compare-btn-on' : 'history-dropdown-btn'}
