@@ -3232,7 +3232,9 @@ tbody th {
   color: var(--text);
 }
 
-.composer-plus[aria-expanded='true'] {
+/* The panel toggle: pressed (top bar and tabs shown) sits on a tint, like a switch that is on. */
+.composer-panels[aria-pressed='true'] {
+  background: var(--accent-soft);
   color: var(--text);
 }
 

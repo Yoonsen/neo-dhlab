@@ -28,9 +28,11 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     items: {
       no: [
         'Appen åpner nå i fliser-visningen: søkefeltet midt på siden, og nederst etter første søk. Vil du ha den gamle visningen, slår du av «Fliser» under Innstillinger. Valget huskes.',
+        'Knappen nederst til venstre i søkepanelet viser eller skjuler topplinja og fanene. Den ser ut som et vindu med en stripe øverst. Stripen er fylt når de vises.',
       ],
       en: [
         'The app now opens in the tile view: the search field in the middle, and at the bottom after the first search. For the old view, turn off "Tiles" under Settings. The choice is remembered.',
+        'The button at the bottom left of the search panel shows or hides the top bar and tabs. It looks like a window with a bar at the top; the bar is filled while they are shown.',
       ],
     },
   },

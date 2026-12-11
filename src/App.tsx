@@ -1906,13 +1906,31 @@ export const App: React.FC = () => {
                     <div className="composer-tools">
                       <button
                         type="button"
-                        className="composer-icon composer-plus"
+                        className="composer-icon composer-panels"
                         aria-label={t.composerMore}
                         title={t.composerMore}
-                        aria-expanded={chromeOpen}
+                        aria-pressed={chromeOpen}
                         onClick={toggleChrome}
                       >
-                        <span aria-hidden="true">{chromeOpen ? '×' : '+'}</span>
+                        {/* A window with a bar at the top: the bar is filled while the top bar and tabs are shown. */}
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          width="22"
+                          height="22"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
+                          {chromeOpen ? (
+                            <path d="M3.5 6.5a2.5 2.5 0 0 1 2.5-2.5h12a2.5 2.5 0 0 1 2.5 2.5V9.5h-17z" fill="currentColor" />
+                          ) : (
+                            <line x1="3.5" y1="9.5" x2="20.5" y2="9.5" />
+                          )}
+                        </svg>
                       </button>
                       <button
                         type="button"
