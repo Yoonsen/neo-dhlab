@@ -23,6 +23,7 @@ export interface UiStrings {
   pillSettings: string;
   pillOptions: string;
   composerMore: string;
+  startPrompt: string;
   profileGroupLight: string;
   profileGroupDark: string;
   profileGroupMix: string;
@@ -383,6 +384,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillSettings: 'Innstillinger',
     pillOptions: 'Valg',
     composerMore: 'Vis topplinja, korpus og valg',
+    startPrompt: 'Hva vil du se på i dag?',
     profileGroupLight: 'Lys',
     profileGroupDark: 'Mørk',
     profileGroupMix: 'Blandinger',
@@ -864,6 +866,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillSettings: 'Settings',
     pillOptions: 'Options',
     composerMore: 'Show the top bar, corpus and options',
+    startPrompt: 'What would you like to look at today?',
     profileGroupLight: 'Light',
     profileGroupDark: 'Dark',
     profileGroupMix: 'Mixes',

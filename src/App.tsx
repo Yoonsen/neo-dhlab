@@ -241,7 +241,10 @@ export const App: React.FC = () => {
   const [composerSheet, setComposerSheet] = useState<'corpus' | 'window' | null>(null);
   const toggleComposerSheet = (sheet: 'corpus' | 'window') =>
     setComposerSheet((cur) => (cur === sheet ? null : sheet));
+  /** Tile mode: until the first search the field sits in the middle with a question, like a start page. */
+  const [hasSearched, setHasSearched] = useState<boolean>(false);
   const hideChromeAfterSearch = () => {
+    setHasSearched(true);
     if (!pillMode) return;
     setChromeOpen(false);
     setComposerSheet(null);
@@ -1625,6 +1628,7 @@ export const App: React.FC = () => {
     <PillModeContext.Provider value={pillMode}>
     <div className="nb-page" data-volume={themeVolume} data-pills={pillMode ? 'on' : undefined}
       data-chrome={pillMode ? (chromeOpen ? 'open' : 'closed') : undefined}
+      data-start={pillMode && !hasSearched ? 'on' : undefined}
     >
       <header className="nb-header">
         <div className="nb-header__wrapper">
@@ -1836,6 +1840,9 @@ export const App: React.FC = () => {
           {/* Søkefelt øverst i arbeidsflaten */}
           <search className="inline-search-bar" aria-label="Søk i valgt modus">
             <form onSubmit={handleFormSubmit} className="command-form">
+              {pillMode && !hasSearched && (
+                <h1 className="composer-hello">{t.startPrompt}</h1>
+              )}
               {pillMode && composerSheet && (
                 <div className="composer-sheet">
                   {composerSheet === 'corpus' ? corpusCard : searchOptions}

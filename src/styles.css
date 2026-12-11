@@ -3241,8 +3241,9 @@ tbody th {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  flex: 0 1 auto;
+  flex: none;
   min-inline-size: 0;
+  max-inline-size: 50vw;
   min-block-size: 32px;
   padding: 0.2rem 0.65rem;
   border: 1px solid var(--border-subtle);
@@ -3424,4 +3425,45 @@ tbody th {
   border-color: var(--border);
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+/* ---------- Tile mode start page: the field in the middle with a question, until the first search ---------- */
+
+[data-pills='on'][data-start='on'] .workbench-body {
+  display: none;
+}
+
+[data-pills='on'][data-start='on'] .inline-search-bar {
+  inset-block-start: 28vh;
+  inset-block-end: auto;
+}
+
+[data-pills='on'][data-start='on'] .omnibox-container.composer-box {
+  padding: 0.85rem 0.75rem 0.6rem;
+}
+
+[data-pills='on'][data-start='on'] .composer-box .omnibox-input {
+  min-block-size: 72px;
+  font-size: 1.15rem;
+}
+
+.composer-hello {
+  margin: 0 0 0.75rem;
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* At the start the corpus or window sheet opens above the field, so it has less room. */
+[data-pills='on'][data-start='on'] .composer-sheet {
+  max-block-size: 45vh;
+}
+
+/* At the start the results frame is empty, so it is not drawn. */
+[data-pills='on'][data-start='on'] .main-workspace .tabs {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }

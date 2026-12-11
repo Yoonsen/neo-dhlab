@@ -44,10 +44,12 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       no: [
         'Søkefeltet i fliser-modusen er et eget panel litt over kanten, med større felt. Under feltet ligger korpus og vindu som små brikker. Et trykk åpner dem over panelet.',
         'Søkeknappen er en svart pil på hvit bakgrunn.',
+        'Når appen åpnes, står søkefeltet midt på siden under «Hva vil du se på i dag?». Etter første søk flytter det seg ned.',
       ],
       en: [
         'In tile mode the search field is a panel of its own, a little above the edge, with a taller field. Below the field, corpus and window sit as small chips. A tap opens them above the panel.',
         'The search button is a black arrow on white.',
+        'When the app opens, the search field sits in the middle under "What would you like to look at today?". After the first search it moves down.',
       ],
     },
   },
