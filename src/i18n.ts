@@ -1,8 +1,14 @@
 export type UiLang = 'no' | 'en';
 
 export const UI_LANG_OPTIONS: { code: UiLang; label: string; short: string }[] = [
-  { code: 'no', label: 'Norsk', short: 'NO' },
-  { code: 'en', label: 'English', short: 'EN' },
+  { code: 'no', label: 'Norsk bokmål', short: 'NOB' },
+  { code: 'en', label: 'English', short: 'ENG' },
+];
+
+/** Languages planned for the interface: shown in the language menu, not selectable yet. */
+export const UI_LANG_PLANNED: { label: string; short: string }[] = [
+  { label: 'Norsk nynorsk', short: 'NNO' },
+  { label: 'Davvisámegiella', short: 'SME' },
 ];
 
 export interface UiStrings {
@@ -22,7 +28,14 @@ export interface UiStrings {
   pillModeHint: string;
   pillSettings: string;
   pillOptions: string;
-  composerMore: string;
+  serverStatusTitle: string;
+  serverResponse: string;
+  serverNoAnswer: string;
+  serverOthersLabel: string;
+  serverQueuedLabel: string;
+  serverLastMinuteLabel: string;
+  serverStatusNote: string;
+  langComing: string;
   startPrompt: string;
   viewSwitch: string;
   panelOptions: string;
@@ -381,7 +394,14 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillModeHint: 'Kompakt visning: søkefeltet nederst, og panelene samlet i piller som åpnes med ett trykk. Slå av for den gamle visningen.',
     pillSettings: 'Innstillinger',
     pillOptions: 'Valg',
-    composerMore: 'Vis eller skjul topplinja',
+    serverStatusTitle: 'Belastning på serveren',
+    serverResponse: 'Svartid',
+    serverNoAnswer: 'Svarer ikke ennå',
+    serverOthersLabel: 'Andre søk som pågår',
+    serverQueuedLabel: 'Søk i kø',
+    serverLastMinuteLabel: 'Kall siste minutt (alle)',
+    serverStatusNote: 'Andre som bruker serveren samtidig, kan gjøre svarene tregere. Hvem de er, vises ikke. Prikken er grønn når alt går unna, gul når søk står i kø.',
+    langComing: 'kommer',
     startPrompt: 'Hvilke ord vil du se på?',
     viewSwitch: 'Bytt visning',
     panelOptions: 'Valg for visningen',
@@ -852,7 +872,14 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillModeHint: 'Compact view: the search field at the bottom, and the panels folded into pills that open with one tap. Turn off for the old view.',
     pillSettings: 'Settings',
     pillOptions: 'Options',
-    composerMore: 'Show or hide the top bar',
+    serverStatusTitle: 'Load on the server',
+    serverResponse: 'Response time',
+    serverNoAnswer: 'Not answering yet',
+    serverOthersLabel: 'Other searches running',
+    serverQueuedLabel: 'Searches in the queue',
+    serverLastMinuteLabel: 'Calls in the last minute (all)',
+    serverStatusNote: 'Others using the server at the same time can slow down the answers. Who they are is not shown. The dot is green when all goes through, amber when searches are queued.',
+    langComing: 'coming',
     startPrompt: 'Which words would you like to look at?',
     viewSwitch: 'Change view',
     panelOptions: 'Options for this view',

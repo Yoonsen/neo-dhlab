@@ -18,9 +18,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.10';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.11';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.11',
+    date: '2026-12-12',
+    title: { no: 'En smal topplinje', en: 'A slim top bar' },
+    items: {
+      no: [
+        'Topplinja er én linje med logo, belastning, språk og et tannhjul for innstillingene. Den står fast på alle skjermer.',
+        'Belastningen på serveren er en knapp: et trykk viser svartid, andre søk som pågår, søk i kø og kall siste minutt. Den står bare i topplinja, ikke i søkefeltet.',
+        'Språkvelgeren (globusen) viser NOB og ENG. Nynorsk og nordsamisk er lagt inn som kommende språk.',
+        'Søkefeltet har ikke lenger knappen for å vise eller skjule topplinja.',
+      ],
+      en: [
+        'The top bar is one line with the logo, the load, language and a gear for the settings. It stays on every screen.',
+        'The load on the server is a button: one tap shows response time, other searches running, searches in the queue and calls in the last minute. It is only in the top bar, not in the search field.',
+        'The language menu (the globe) shows NOB and ENG. Nynorsk and North Sámi are listed as coming.',
+        'The search field no longer has the button that showed or hid the top bar.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.10',
     date: '2026-12-12',

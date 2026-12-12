@@ -1,6 +1,7 @@
 import { trackResultsArea } from './holdHeight';
 import { ViewSwitcher } from './components/ViewSwitcher';
 import { DialogPanel } from './components/DialogPanel';
+import { ServerStatus } from './components/ServerStatus';
 import { ViewTileContext } from './ViewTileSlot';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -65,7 +66,7 @@ import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
 import { PanelOptionsContext, PillModeContext, ToolPill } from './PillMode';
-import { TRANSLATIONS, UI_LANG_OPTIONS, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
+import { TRANSLATIONS, UI_LANG_OPTIONS, UI_LANG_PLANNED, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect';
 
@@ -247,7 +248,6 @@ export const App: React.FC = () => {
   };
 
   /** Tile mode: the top bar, tabs and pills hide after a search; the + in the search field brings them back. */
-  const [chromeOpen, setChromeOpen] = useState<boolean>(true);
   /** Tile mode: the corpus line or the window options, opened from a chip in the search panel. */
   const [composerSheet, setComposerSheet] = useState<'corpus' | 'window' | null>(null);
   const toggleComposerSheet = (sheet: 'corpus' | 'window') =>
@@ -265,16 +265,8 @@ export const App: React.FC = () => {
   const hideChromeAfterSearch = () => {
     setHasSearched(true);
     if (!pillMode) return;
-    // On phones there is room to spare vertically, so the top bar stays as the way in to
-    // global settings and information; on wider screens it steps aside for the results.
-    if (!window.matchMedia('(max-width: 640px)').matches) setChromeOpen(false);
     setComposerSheet(null);
     (document.activeElement as HTMLElement | null)?.blur();
-  };
-  const toggleChrome = () => {
-    const next = !chromeOpen;
-    setChromeOpen(next);
-    if (next) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Tile mode keeps the search field above the on-screen keyboard (iOS moves fixed elements unpredictably).
@@ -1762,7 +1754,6 @@ export const App: React.FC = () => {
     <PillModeContext.Provider value={pillMode}>
     <PanelOptionsContext.Provider value={panelOptionsContext}>
     <div className="nb-page" data-volume={themeVolume} data-pills={pillMode ? 'on' : undefined}
-      data-chrome={pillMode ? (chromeOpen ? 'open' : 'closed') : undefined}
       data-start={pillMode && !hasSearched ? 'on' : undefined}
     >
       <header className="nb-header">
@@ -1799,7 +1790,81 @@ export const App: React.FC = () => {
               </button>
             )}
 
-            <ToolPill id="settings" label={t.pillSettings} className="header-pill" scope="own">
+            <ServerStatus
+              t={t}
+              ok={health?.status === 'ok'}
+              ms={health?.status === 'ok' ? healthMs : null}
+              others={serverLoad?.others ?? null}
+              queued={serverLoad?.queued ?? null}
+              lastMinute={serverLoad?.lastMinute ?? null}
+              extra={
+                knownDoctypes.length <= 1 && !doctype.includes('digibok') ? (
+                  <p className="server-status-note" title={baseUrl}>
+                    {t.doctypeBadge(doctype.join(', '))}
+                  </p>
+                ) : undefined
+              }
+            />
+            <div className="lang-globe-wrap" title={t.langLabel}>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="globe-icon"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+              <select
+                aria-label={t.langLabel}
+                className="lang-select"
+                value={uiLang}
+                onChange={(e) => handleLangChange(e.target.value as UiLang)}
+              >
+                {UI_LANG_OPTIONS.map((l) => (
+                  <option key={l.code} value={l.code} title={l.label}>
+                    {l.short}
+                  </option>
+                ))}
+                {UI_LANG_PLANNED.map((l) => (
+                  <option key={l.short} disabled title={`${l.label} (${t.langComing})`}>
+                    {l.short} ({t.langComing})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <ToolPill
+              id="settings"
+              label={
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  width="19"
+                  height="19"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              }
+              title={t.pillSettings}
+              caret={false}
+              className="header-pill header-gear"
+              scope="own"
+            >
             <select
               aria-label={t.profileLabel}
               title={t.profileLabel}
@@ -1867,37 +1932,6 @@ export const App: React.FC = () => {
               <span>{t.helpBtn}</span>
             </button>
 
-            <div className="lang-globe-wrap" title={t.langLabel}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                width="15"
-                height="15"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="globe-icon"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="2" y1="12" x2="22" y2="12" />
-                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-              </svg>
-              <select
-                aria-label={t.langLabel}
-                className="lang-select"
-                value={uiLang}
-                onChange={(e) => handleLangChange(e.target.value as UiLang)}
-              >
-                {UI_LANG_OPTIONS.map((l) => (
-                  <option key={l.code} value={l.code} title={l.label}>
-                    {l.short}
-                  </option>
-                ))}
-              </select>
-            </div>
 
             <button
               type="button"
@@ -1920,26 +1954,6 @@ export const App: React.FC = () => {
             </button>
             </ToolPill>
 
-            <span
-              className={`status-pill ${
-                health?.status !== 'ok' ? 'status-wait' : serverLoad && serverLoad.queued > 0 ? 'status-busy' : 'status-ok'
-              }`}
-              title={
-                serverLoad
-                  ? t.serverLoadTitle(serverLoad.others, serverLoad.queued, serverLoad.lastMinute)
-                  : undefined
-              }
-            >
-              <span className="status-dot" aria-hidden="true" />
-              {health?.status === 'ok' ? `${healthMs} ms` : 'API'}
-              {serverLoad && serverLoad.others > 0 && <> · {t.serverOthers(serverLoad.others)}</>}
-              {serverLoad && serverLoad.queued > 0 && <> · {t.serverQueued(serverLoad.queued)}</>}
-            </span>
-            {knownDoctypes.length <= 1 && !doctype.includes('digibok') && (
-              <span className="status-pill status-ok" title={baseUrl}>
-                {t.doctypeBadge(doctype.join(', '))}
-              </span>
-            )}
           </div>
         </div>
       </header>
@@ -2018,34 +2032,6 @@ export const App: React.FC = () => {
                     <div className="composer-tools">
                       <button
                         type="button"
-                        className="composer-icon composer-panels"
-                        aria-label={t.composerMore}
-                        title={t.composerMore}
-                        aria-pressed={chromeOpen}
-                        onClick={toggleChrome}
-                      >
-                        {/* A window with a bar at the top: the bar is filled while the top bar and tabs are shown. */}
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 24 24"
-                          width="22"
-                          height="22"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.9"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
-                          {chromeOpen ? (
-                            <path d="M3.5 6.5a2.5 2.5 0 0 1 2.5-2.5h12a2.5 2.5 0 0 1 2.5 2.5V9.5h-17z" fill="currentColor" />
-                          ) : (
-                            <line x1="3.5" y1="9.5" x2="20.5" y2="9.5" />
-                          )}
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
                         className="composer-chip composer-chip-corpus"
                         aria-expanded={composerSheet === 'corpus'}
                         onClick={() => toggleComposerSheet('corpus')}
@@ -2065,34 +2051,6 @@ export const App: React.FC = () => {
                         </span>
                       </button>
                       <span className="composer-spacer" />
-                      {/* Load on the server, as in the status badge: green, amber when searches are queued, and the number of others' searches. */}
-                      <span
-                        className={`composer-load ${
-                          health?.status !== 'ok'
-                            ? 'status-wait'
-                            : serverLoad && serverLoad.queued > 0
-                              ? 'status-busy'
-                              : 'status-ok'
-                        }`}
-                        title={
-                          serverLoad
-                            ? t.serverLoadTitle(serverLoad.others, serverLoad.queued, serverLoad.lastMinute)
-                            : undefined
-                        }
-                        aria-label={
-                          serverLoad
-                            ? t.serverLoadTitle(serverLoad.others, serverLoad.queued, serverLoad.lastMinute)
-                            : undefined
-                        }
-                        role="img"
-                      >
-                        <span className="status-dot" aria-hidden="true" />
-                        {serverLoad && serverLoad.others > 0 && (
-                          <span className="composer-load-count" aria-hidden="true">
-                            {serverLoad.others}
-                          </span>
-                        )}
-                      </span>
                       <button
                         type="button"
                         className="composer-icon history-dropdown-btn"

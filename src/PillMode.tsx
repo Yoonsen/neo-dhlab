@@ -56,6 +56,8 @@ export function ToolPill({
   summary,
   className,
   scope = 'panel',
+  title,
+  caret = true,
   children,
 }: {
   /** Stable name: for scope "own", whether the pill is open is remembered under it in localStorage. */
@@ -64,6 +66,9 @@ export function ToolPill({
   summary?: ReactNode;
   className?: string;
   scope?: 'panel' | 'own';
+  /** Name for the button and the dialog when the label is an icon. */
+  title?: string;
+  caret?: boolean;
   children: ReactNode;
 }) {
   const on = usePillMode();
@@ -105,17 +110,21 @@ export function ToolPill({
         type="button"
         className="pill-summary"
         aria-expanded={open}
+        aria-label={title}
+        title={title}
         onClick={() => setOpen((v) => !v)}
       >
         <span className="pill-label">{label}</span>
         {summary !== undefined && summary !== '' && <span className="pill-value">{summary}</span>}
-        <span className="pill-caret" aria-hidden="true">
-          {open ? '▴' : '▾'}
-        </span>
+        {caret && (
+          <span className="pill-caret" aria-hidden="true">
+            {open ? '▴' : '▾'}
+          </span>
+        )}
       </button>
       {open && (
         <DialogPanel
-          title={typeof label === 'string' ? label : id}
+          title={title ?? (typeof label === 'string' ? label : id)}
           closeLabel={panelOptions.closeLabel}
           onClose={() => setOpen(() => false)}
           className="tool-pill-body"
