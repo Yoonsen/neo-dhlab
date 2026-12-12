@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.2',
+    date: '2026-12-12',
+    title: { no: 'Lesbare trendgrafer på mobil', en: 'Readable trend charts on phones' },
+    items: {
+      no: [
+        'På mobil tegnes trendgrafen i skjermens egen bredde: aksetallene er nesten like store som vanlig tekst, grafen er høyere, og det er færre årstall langs aksen, så de ikke kolliderer.',
+      ],
+      en: [
+        'On phones the trend chart is drawn at the screen\'s own width: the axis numbers are nearly as large as ordinary text, the chart is taller, and there are fewer years along the axis so they do not collide.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.1',
     date: '2026-12-12',

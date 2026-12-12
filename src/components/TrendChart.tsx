@@ -9,6 +9,8 @@ import { BreadthDepthChart, breadthBinSize, BREADTH_BIN_CHOICES, MIN_DOCS, pickB
 const TREND_STATS_KEY = 'neo-dhlab-trend-stats';
 /** The narrowest period a zoom shows, in years. */
 const MIN_ZOOM_SPAN = 3;
+/** Below this width (px) the line chart is drawn at its real size, with screen-size axis text. */
+const NARROW_CHART = 640;
 
 export interface TrendSeriesItem {
   query: string;
@@ -147,6 +149,18 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [showDownloadMenu, setShowDownloadMenu] = useState<boolean>(false);
   const downloadMenuRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  // The chart's width on screen, so phones can draw it at real size (see NARROW_CHART).
+  const [boxWidth, setBoxWidth] = useState<number | null>(null);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => {
+      const w = Math.round(entry.contentRect.width);
+      if (w > 0) setBoxWidth((prev) => (prev === w ? prev : w));
+    });
+    ro.observe(svg);
+    return () => ro.disconnect();
+  });
   useEffect(() => {
     if (!showDownloadMenu) return;
     const onPointer = (e: PointerEvent) => {
@@ -739,17 +753,50 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     img.src = svgUrl;
   };
 
-  // SVG dimensions
-  const width = 920;
+  const maxVal = useMemo(() => {
+    if (metric === 'cohort') return 100;
+    let m = 0.0001;
+    for (const s of visibleSeries) {
+      for (const v of s.values) {
+        if (v > m) m = v;
+      }
+    }
+    return m;
+  }, [visibleSeries, metric]);
+
+  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => maxVal * t);
+
+  const yTickLabel = (v: number) =>
+    metric === 'total' || metric === 'cumulative'
+      ? Math.round(v).toLocaleString('nb-NO')
+      : metric === 'cohort' || metric === 'docShare'
+      ? `${v.toFixed(0)} %`
+      : v.toFixed(v >= 10 ? 1 : 2);
+  // Room for the longest y label at the phone font size (about 0.6 em per character).
+  const narrowPadLeft = Math.min(
+    90,
+    Math.max(34, 12 + Math.max(...yTicks.map((v) => yTickLabel(v).length)) * 8.4)
+  );
+
+  // SVG dimensions. On phones the line chart is drawn at its real width in pixels, so the
+  // axis text is real screen size instead of a 920-wide drawing shrunk to a third.
+  const narrow = !isGrid && boxWidth !== null && boxWidth < NARROW_CHART;
+  const width = narrow ? Math.round(boxWidth) : 920;
   // Bigger circles get taller rows, so they grow without running into the next word.
   const rowH = view === 'circles' ? Math.round(30 * circleSize) : 24;
-  const padLeft = isGrid ? 150 : 64;
-  const padRight = 24;
-  const padTop = isGrid ? 8 : 20;
-  const padBottom = 38;
+  const padLeft = isGrid ? 150 : narrow ? narrowPadLeft : 64;
+  const padRight = narrow ? 22 : 24;
+  const padTop = isGrid ? 8 : narrow ? 14 : 20;
+  const padBottom = narrow ? 34 : 38;
   const plotW = width - padLeft - padRight;
-  const height = isGrid ? padTop + Math.max(1, visibleSeries.length) * rowH + padBottom : 340;
+  const height = isGrid
+    ? padTop + Math.max(1, visibleSeries.length) * rowH + padBottom
+    : narrow
+    ? Math.round(Math.min(360, Math.max(220, width * 0.72)))
+    : 340;
   const plotH = height - padTop - padBottom;
+  // Year labels: about one per 70 px on phones, ten on the wide drawing.
+  const xTickCount = narrow ? Math.max(3, Math.floor(plotW / 70)) : 10;
 
   /** Grid views: years grouped into columns, rows sorted, each cell 0..1 of its scale. */
   const grid = useMemo(() => {
@@ -831,18 +878,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     return padLeft + Math.min(1, Math.max(0, frac)) * plotW;
   };
 
-  const maxVal = useMemo(() => {
-    if (metric === 'cohort') return 100;
-    let m = 0.0001;
-    for (const s of visibleSeries) {
-      for (const v of s.values) {
-        if (v > m) m = v;
-      }
-    }
-    return m;
-  }, [visibleSeries, metric]);
-
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => maxVal * t);
 
   // A time axis: x follows the year, so years without books (early print) are not squeezed out.
   const getX = (idx: number) => xOfYear(years[idx]);
@@ -1379,8 +1414,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             <svg
               ref={svgRef}
               viewBox={`0 0 ${width} ${height}`}
-              className="trend-svg"
-              style={isGrid ? { aspectRatio: `${width} / ${height}` } : undefined}
+              className={narrow ? 'trend-svg trend-svg-narrow' : 'trend-svg'}
+              style={isGrid || narrow ? { aspectRatio: `${width} / ${height}` } : undefined}
               role="img"
               aria-label={`${isGrid ? (view === 'heatmap' ? t.viewHeatmap : t.viewCircles) : t.viewLines}: ${visibleSeries
                 .map((s) => s.query)
@@ -1551,18 +1586,14 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       textAnchor="end"
                       className="chart-axis-text"
                     >
-                      {metric === 'total' || metric === 'cumulative'
-                        ? Math.round(t).toLocaleString('nb-NO')
-                        : metric === 'cohort' || metric === 'docShare'
-                        ? `${t.toFixed(0)} %`
-                        : t.toFixed(t >= 10 ? 1 : 2)}
+                      {yTickLabel(t)}
                     </text>
                   </g>
                 );
               })}
 
               {years.map((y, idx) => {
-                const step = Math.max(1, Math.floor(years.length / 10));
+                const step = Math.max(1, Math.floor(years.length / xTickCount));
                 const isLast = idx === years.length - 1;
                 const isStep = idx % step === 0;
                 // Unngå at nest siste tikk og siste tikk (f.eks. 2020 og 2025) overlapper
@@ -1620,7 +1651,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       d={linePath}
                       fill="none"
                       stroke={s.color}
-                      strokeWidth={lineWidth}
+                      strokeWidth={narrow ? lineWidth * 0.6 : lineWidth}
                       strokeOpacity={lineAlpha}
                       strokeLinejoin="round"
                       strokeLinecap="round"

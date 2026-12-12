@@ -3539,3 +3539,8 @@ tbody th {
 .trend-zoom-bar:empty {
   display: none;
 }
+
+/* Phones draw the line chart at real size, so the axis text can be close to the screen font. */
+.trend-svg-narrow .chart-axis-text {
+  font-size: 14px;
+}
