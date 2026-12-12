@@ -76,6 +76,14 @@ export interface UiStrings {
   docsLayoutLabel: string;
   docsLayoutList: string;
   docsLayoutCovers: string;
+  docsLayoutClusters: string;
+  docsClusterCount: string;
+  docsClustering: string;
+  docsClusterHead: (n: number) => string;
+  docsClusterMake: string;
+  docsCorpusClusterLabel: (expr: string, words: string[]) => string;
+  docsClustersNote: (docs: number, cols: number, seconds: number) => string;
+  docsClustersUnassigned: (n: number) => string;
   docsNoCover: string;
   docsMakeAll: (n: number) => string;
   docsMakePicked: (n: number) => string;
@@ -463,6 +471,16 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsLayoutLabel: 'Vis som',
     docsLayoutList: 'Liste',
     docsLayoutCovers: 'Forsider',
+    docsLayoutClusters: 'Klynger',
+    docsClusterCount: 'Antall klynger',
+    docsClustering: 'Grupperer dokumentene etter kollokatene …',
+    docsClusterHead: (n) => `${n.toLocaleString('nb-NO')} ${n === 1 ? 'dokument' : 'dokumenter'}`,
+    docsClusterMake: 'Lag korpus av klyngen',
+    docsCorpusClusterLabel: (expr, words) => `${expr} · ${words.join(', ')}`,
+    docsClustersNote: (docs, cols, seconds) =>
+      `${docs.toLocaleString('nb-NO')} dokumenter med treff er gruppert etter hvor ofte de bruker de ${cols} sterkeste kollokatene til uttrykket (tf-idf, k-means). Ordene ved hver klynge er de som skiller den mest fra resten. Korpus av en klynge tar bare dokumentene i utvalget. ${seconds.toLocaleString('nb-NO', { maximumFractionDigits: 1 })} s.`,
+    docsClustersUnassigned: (n) =>
+      `${n.toLocaleString('nb-NO')} ${n === 1 ? 'dokument har' : 'dokumenter har'} ingen av kollokatene og står utenfor.`,
     docsNoCover: 'Ingen forside',
     docsMakeAll: (n) => `Lag korpus av alle treff (${n.toLocaleString('nb-NO')})`,
     docsMakePicked: (n) => `Lag korpus av ${n} ${n === 1 ? 'valgt' : 'valgte'}`,
@@ -956,6 +974,16 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsLayoutLabel: 'Show as',
     docsLayoutList: 'List',
     docsLayoutCovers: 'Covers',
+    docsLayoutClusters: 'Clusters',
+    docsClusterCount: 'Number of clusters',
+    docsClustering: 'Grouping the documents by collocates …',
+    docsClusterHead: (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'document' : 'documents'}`,
+    docsClusterMake: 'Make a corpus of the cluster',
+    docsCorpusClusterLabel: (expr, words) => `${expr} · ${words.join(', ')}`,
+    docsClustersNote: (docs, cols, seconds) =>
+      `${docs.toLocaleString('en-GB')} documents with hits are grouped by how often they use the expression's ${cols} strongest collocates (tf-idf, k-means). The words by each cluster are those that set it most apart from the rest. A corpus of a cluster holds only the documents in the sample. ${seconds.toLocaleString('en-GB', { maximumFractionDigits: 1 })} s.`,
+    docsClustersUnassigned: (n) =>
+      `${n.toLocaleString('en-GB')} ${n === 1 ? 'document has' : 'documents have'} none of the collocates and are left out.`,
     docsNoCover: 'No cover',
     docsMakeAll: (n) => `Make a corpus of all hits (${n.toLocaleString('en-GB')})`,
     docsMakePicked: (n) => `Make a corpus of ${n} picked`,

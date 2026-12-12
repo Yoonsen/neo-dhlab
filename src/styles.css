@@ -4092,3 +4092,41 @@ tbody th {
   inset-block-start: 0.25rem;
   inset-inline-end: 0.25rem;
 }
+
+/* Documents as clusters: one block per cluster, its size, the words that set it apart, a row of covers. */
+.docs-clusters {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.docs-cluster-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}
+.docs-cluster-size {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.docs-cluster-words {
+  flex: 1 1 16rem;
+  color: var(--text-muted);
+}
+.docs-cluster-make {
+  margin-inline-start: auto;
+}
+.docs-cluster-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+  .docs-cluster-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

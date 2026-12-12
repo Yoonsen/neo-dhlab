@@ -9,8 +9,10 @@ import {
   buildNbItemUrl,
   corpusFromHits,
   inspectCorpus,
+  inspectCorpusSample,
   normalizeAuthorName,
 } from '../api';
+import { BookClustering, BookTermMatrix, clusterBooks, fetchBookTermMatrix } from '../bookClusters';
 import { UiStrings } from '../i18n';
 import { PendingStatus } from './PendingStatus';
 import { ViewTileSlot } from '../ViewTileSlot';
@@ -32,14 +34,29 @@ interface InspectCorpusViewProps {
 const POOL_SIZE = 1000;
 const SHOW = 20;
 
-type DocsLayout = 'list' | 'covers';
+type DocsLayout = 'list' | 'covers' | 'clusters';
+const DOCS_LAYOUTS: DocsLayout[] = ['list', 'covers', 'clusters'];
 const DOCS_LAYOUT_KEY = 'neo-dhlab-docs-layout';
+const CLUSTER_K_KEY = 'neo-dhlab-docs-clusters';
+const CLUSTER_KS = [2, 3, 4, 5, 6, 7, 8];
+/** Covers shown per cluster. */
+const CLUSTER_SHOW = 6;
 
 function loadDocsLayout(): DocsLayout {
   try {
-    return localStorage.getItem(DOCS_LAYOUT_KEY) === 'covers' ? 'covers' : 'list';
+    const v = localStorage.getItem(DOCS_LAYOUT_KEY);
+    return v === 'covers' || v === 'clusters' ? v : 'list';
   } catch {
     return 'list';
+  }
+}
+
+function loadClusterK(): number {
+  try {
+    const v = Number(localStorage.getItem(CLUSTER_K_KEY));
+    return CLUSTER_KS.includes(v) ? v : 5;
+  } catch {
+    return 5;
   }
 }
 
@@ -114,8 +131,28 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
       // ignore storage errors
     }
   };
+  const [clusterK, setClusterKState] = useState<number>(loadClusterK);
+  const setClusterK = (k: number) => {
+    setClusterKState(k);
+    try {
+      localStorage.setItem(CLUSTER_K_KEY, String(k));
+    } catch {
+      // ignore storage errors
+    }
+  };
   const parsed = parsedList[Math.min(exprIndex, parsedList.length - 1)] ?? null;
   const [pool, setPool] = useState<Pool | null>(null);
+  // The book × collocate matrix for the pool, fetched once per pool; the clustering is redone in the browser.
+  const [matrix, setMatrix] = useState<(BookTermMatrix & { key: string; ms_total: number }) | null>(null);
+  const [clusterView, setClusterView] = useState<{
+    key: string;
+    k: number;
+    clustering: BookClustering;
+    samples: BookMetadataRow[][];
+  } | null>(null);
+  const [clusterLoading, setClusterLoading] = useState(false);
+  const [clusterError, setClusterError] = useState<string | null>(null);
+  const clusterAbortRef = useRef<AbortController | null>(null);
   const [sample, setSample] = useState<Sample | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -215,6 +252,61 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, baseUrl]);
 
+  // Clusters: the matrix once per pool, then k-means and a few covers per cluster.
+  useEffect(() => {
+    if (layout !== 'clusters' || !parsed || !pool || pool.key !== key || !pool.corpusToken) return;
+    if (clusterView && clusterView.key === key && clusterView.k === clusterK) return;
+    clusterAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    clusterAbortRef.current = ctrl;
+    const signal = ctrl.signal;
+    const poolNow = pool;
+    setClusterLoading(true);
+    setClusterError(null);
+    void (async () => {
+      try {
+        let m = matrix && matrix.key === key ? matrix : null;
+        if (!m) {
+          const t0 = performance.now();
+          const fetched = await fetchBookTermMatrix(baseUrl, parsed, corpus, poolNow.corpusToken!, signal);
+          m = { ...fetched, key, ms_total: Math.round(performance.now() - t0) };
+          if (signal.aborted) return;
+          setMatrix(m);
+        }
+        const clustering = clusterBooks(m, clusterK);
+        const samples = await Promise.all(
+          clustering.clusters.map((c) =>
+            inspectCorpusSample(baseUrl, { ...poolNow, ids: c.ids }, CLUSTER_SHOW, signal).then((s) => s.rows)
+          )
+        );
+        if (signal.aborted) return;
+        setClusterView({ key, k: clusterK, clustering, samples });
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+        setClusterError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (clusterAbortRef.current === ctrl) setClusterLoading(false);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, key, pool, clusterK, baseUrl]);
+
+  useEffect(() => () => clusterAbortRef.current?.abort(), []);
+
+  const makeFromCluster = async (ids: number[], words: string[]) => {
+    if (!parsed || ids.length === 0) return;
+    setMaking(true);
+    setMakeError(null);
+    try {
+      const { data, clientMs } = await buildCorpusRequest(baseUrl, { dhlabids: ids });
+      applyNewCorpus(t.docsCorpusClusterLabel(parsed.raw, words.slice(0, 3)), data.corpusToken, data.size, `Roaring (${clientMs} ms)`);
+    } catch (err) {
+      setMakeError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setMaking(false);
+    }
+  };
+
   if (!parsed) {
     return (
       <div className="panel-inner">
@@ -224,6 +316,52 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
   }
 
   const totalMs = sample ? sample.poolMs + sample.ms.metadata : 0;
+
+  const renderCard = (m: BookMetadataRow) => {
+    const url = buildNbItemUrl(m.urn, parsed);
+    const date = formatDate(m);
+    const author = normalizeAuthorName(m.authors);
+    const place = [m.city, m.publisher].filter(Boolean).join(': ');
+    const title = m.title || String(m.dhlabid);
+    const body = (
+      <>
+        <Cover urn={m.urn} title={title} noCover={t.docsNoCover} />
+        <span className="docs-card-title">{title}</span>
+        {date && <span className="docs-card-year muted">{date}</span>}
+        {/* More on hover or focus: author, full title, place. */}
+        <span className="docs-card-more" aria-hidden="true">
+          <strong>{title}</strong>
+          {[author, date, place].filter(Boolean).join(' · ')}
+        </span>
+      </>
+    );
+    const label = [title, author, date, place].filter(Boolean).join(', ');
+    const picked = picks.has(m.dhlabid);
+    return (
+      <li key={m.dhlabid} className={`docs-card${picked ? ' is-picked' : ''}`}>
+        <button
+          type="button"
+          className="docs-pick"
+          aria-pressed={picked}
+          aria-label={t.docsPick(title)}
+          title={t.docsPick(title)}
+          onClick={() => togglePick(m)}
+        >
+          <span aria-hidden="true">✓</span>
+        </button>
+        {url ? (
+          <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label}>
+            {body}
+          </a>
+        ) : (
+          <div tabIndex={0} aria-label={label}>
+            {body}
+          </div>
+        )}
+      </li>
+    );
+  };
+
 
   return (
     <div className="panel-inner docs-view">
@@ -241,9 +379,11 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
             </select>
           </label>
         )}
-        <button type="button" className="btn-secondary" disabled={loading || !pool?.ids.length} onClick={() => void run(true)}>
-          ↻ {t.docsNewSample}
-        </button>
+        {layout !== 'clusters' && (
+          <button type="button" className="btn-secondary" disabled={loading || !pool?.ids.length} onClick={() => void run(true)}>
+            ↻ {t.docsNewSample}
+          </button>
+        )}
         {pool && pool.key === key && pool.docs > 0 && (
           <button type="button" className="btn-secondary" disabled={making} onClick={() => void makeFromHits()}>
             {making ? t.docsMaking : t.docsMakeAll(pool.docs)}
@@ -279,7 +419,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
         <div className="docs-layout-row">
           <span className="docs-layout-label">{t.docsLayoutLabel}</span>
           <div className="view-switch" role="group" aria-label={t.docsLayoutLabel}>
-            {(['list', 'covers'] as const).map((l) => (
+            {DOCS_LAYOUTS.map((l) => (
               <button
                 key={l}
                 type="button"
@@ -287,11 +427,23 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
                 aria-pressed={layout === l}
                 onClick={() => setLayout(l)}
               >
-                {l === 'list' ? t.docsLayoutList : t.docsLayoutCovers}
+                {l === 'list' ? t.docsLayoutList : l === 'covers' ? t.docsLayoutCovers : t.docsLayoutClusters}
               </button>
             ))}
           </div>
         </div>
+        {layout === 'clusters' && (
+          <label className="docs-layout-row">
+            <span className="docs-layout-label">{t.docsClusterCount}</span>
+            <select value={clusterK} onChange={(e) => setClusterK(Number(e.target.value))}>
+              {CLUSTER_KS.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </ToolPill>
 
       {error && (
@@ -301,7 +453,53 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
       )}
       {loading && <PendingStatus label={t.docsLoading} />}
 
-      {pool && pool.key === key && sample && (
+      {layout === 'clusters' && (
+        <>
+          {clusterError && (
+            <div role="alert" className="error-banner">
+              {clusterError}
+            </div>
+          )}
+          {clusterLoading && <PendingStatus label={t.docsClustering} />}
+          {clusterView && clusterView.key === key && (
+            <>
+              <ol className="docs-clusters">
+                {clusterView.clustering.clusters.map((c, i) => (
+                  <li key={i} className="docs-cluster">
+                    <div className="docs-cluster-head">
+                      <span className="docs-cluster-size">{t.docsClusterHead(c.ids.length)}</span>
+                      <span className="docs-cluster-words">{c.words.join(', ')}</span>
+                      <button
+                        type="button"
+                        className="btn-secondary docs-cluster-make"
+                        disabled={making}
+                        onClick={() => void makeFromCluster(c.ids, c.words)}
+                      >
+                        {t.docsClusterMake}
+                      </button>
+                    </div>
+                    <ol className="docs-grid docs-cluster-grid">{(clusterView.samples[i] ?? []).map(renderCard)}</ol>
+                  </li>
+                ))}
+              </ol>
+              {clusterView.clustering.unassigned.length > 0 && (
+                <p className="muted docs-note">{t.docsClustersUnassigned(clusterView.clustering.unassigned.length)}</p>
+              )}
+              {matrix && matrix.key === key && (
+                <p className="muted docs-note">
+                  {t.docsClustersNote(
+                    matrix.books.length - clusterView.clustering.unassigned.length,
+                    matrix.words.length,
+                    matrix.ms_total / 1000
+                  )}
+                </p>
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {layout !== 'clusters' && pool && pool.key === key && sample && (
         <>
           <p className="docs-summary">
             {t.docsSummary(pool.docs, sample.rows.length)}{' '}
@@ -312,50 +510,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
           {sample.rows.length === 0 && <p className="muted">{t.docsNone}</p>}
           {layout === 'covers' ? (
             <ol className="docs-grid">
-              {sample.rows.map((m) => {
-                const url = buildNbItemUrl(m.urn, parsed);
-                const date = formatDate(m);
-                const author = normalizeAuthorName(m.authors);
-                const place = [m.city, m.publisher].filter(Boolean).join(': ');
-                const title = m.title || String(m.dhlabid);
-                const body = (
-                  <>
-                    <Cover urn={m.urn} title={title} noCover={t.docsNoCover} />
-                    <span className="docs-card-title">{title}</span>
-                    {date && <span className="docs-card-year muted">{date}</span>}
-                    {/* More on hover or focus: author, full title, place. */}
-                    <span className="docs-card-more" aria-hidden="true">
-                      <strong>{title}</strong>
-                      {[author, date, place].filter(Boolean).join(' · ')}
-                    </span>
-                  </>
-                );
-                const label = [title, author, date, place].filter(Boolean).join(', ');
-                const picked = picks.has(m.dhlabid);
-                return (
-                  <li key={m.dhlabid} className={`docs-card${picked ? ' is-picked' : ''}`}>
-                    <button
-                      type="button"
-                      className="docs-pick"
-                      aria-pressed={picked}
-                      aria-label={t.docsPick(title)}
-                      title={t.docsPick(title)}
-                      onClick={() => togglePick(m)}
-                    >
-                      <span aria-hidden="true">✓</span>
-                    </button>
-                    {url ? (
-                      <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label}>
-                        {body}
-                      </a>
-                    ) : (
-                      <div tabIndex={0} aria-label={label}>
-                        {body}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
+              {sample.rows.map(renderCard)}
             </ol>
           ) : (
           <ol className="docs-list">

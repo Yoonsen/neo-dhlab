@@ -2230,6 +2230,26 @@ export async function addReferenceMeasures(
   });
 }
 
+/** Per-book counts for a word list in a corpus (/counts with by "book"), one portion of up to `limit` books. */
+export interface CountsByBookResponse {
+  books: number[];
+  tokens: number[];
+  columns: { words: string[] };
+  rows: number[];
+  cols: number[];
+  counts: number[];
+}
+
+export async function fetchCountsByBook(
+  baseUrl: string,
+  corpusToken: string,
+  words: string[],
+  limit: number,
+  signal?: AbortSignal
+): Promise<{ data: CountsByBookResponse; clientMs: number }> {
+  return timedPost<CountsByBookResponse>(baseUrl, '/counts', { corpusToken, by: 'book', words, limit }, signal);
+}
+
 /** Documents and word tokens in a corpus, or in a whole collection when corpusToken is null. */
 export async function fetchCorpusTotals(
   baseUrl: string,
@@ -2451,6 +2471,8 @@ export function describeCountMode(
 export interface InspectCorpusPool {
   /** Up to poolSize documents with hits (the server's fixed sample). */
   ids: number[];
+  /** The same documents as a Roaring token, for per-book counts. */
+  corpusToken?: string;
   /** All documents with hits, and all hits. */
   docs: number;
   total: number;
@@ -2485,7 +2507,13 @@ export async function inspectCorpusPool(
     const { data: m } = await fetchMetadata(baseUrl, { corpusToken: data.corpusToken, fields: ['year'] }, signal);
     ids = m.rows.map((r) => r.dhlabid);
   }
-  return { ids, docs: data.docs, total: data.total, ms: Math.round(performance.now() - t0) };
+  return {
+    ids,
+    corpusToken: data.corpusToken ?? undefined,
+    docs: data.docs,
+    total: data.total,
+    ms: Math.round(performance.now() - t0),
+  };
 }
 
 function shuffleTake<T>(xs: T[], n: number): T[] {
