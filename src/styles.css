@@ -3185,7 +3185,10 @@ tbody th {
   border: 1px solid var(--border);
   border-radius: 1.25rem;
   background: var(--surface);
-  box-shadow: 0 6px 24px rgb(31 15 36 / 0.14);
+  /* A tight shadow for the edge and a wide one that lifts the panel off the page. */
+  box-shadow:
+    0 2px 6px rgb(31 15 36 / 0.1),
+    0 12px 36px rgb(31 15 36 / 0.22);
 }
 
 [data-pills='on'] .composer-box .omnibox-input {
