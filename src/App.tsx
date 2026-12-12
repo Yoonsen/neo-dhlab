@@ -1,4 +1,5 @@
 import { trackResultsArea } from './holdHeight';
+import { ViewSwitcher } from './components/ViewSwitcher';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ActiveCorpus,
@@ -2122,6 +2123,11 @@ export const App: React.FC = () => {
             </div>
 
             <div className="workbench-panel-area">
+              {pillMode && (
+                <div className="panel-head">
+                  <ViewSwitcher views={tabs} active={activeTab} onSelect={handleTabSelect} label={t.viewSwitch} />
+                </div>
+              )}
               {serverBusy && (
                 <div role="status" aria-live="polite" className="server-busy-banner">
                   <span className="spinner" aria-hidden="true" />

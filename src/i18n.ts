@@ -24,6 +24,7 @@ export interface UiStrings {
   pillOptions: string;
   composerMore: string;
   startPrompt: string;
+  viewSwitch: string;
   serverOthers: (n: number) => string;
   serverQueued: (n: number) => string;
   serverLoadTitle: (others: number, queued: number, perMinute: number) => string;
@@ -379,8 +380,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillModeHint: 'Kompakt visning: søkefeltet nederst, og panelene samlet i piller som åpnes med ett trykk. Slå av for den gamle visningen.',
     pillSettings: 'Innstillinger',
     pillOptions: 'Valg',
-    composerMore: 'Vis eller skjul topplinja og fanene',
+    composerMore: 'Vis eller skjul topplinja og valgene',
     startPrompt: 'Hvilke ord vil du se på?',
+    viewSwitch: 'Bytt visning',
     serverOthers: (n) => (n === 1 ? '1 annet søk pågår' : `${n} andre søk pågår`),
     serverQueued: (n) => `${n} i kø`,
     serverLoadTitle: (others, queued, perMinute) =>
@@ -848,8 +850,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pillModeHint: 'Compact view: the search field at the bottom, and the panels folded into pills that open with one tap. Turn off for the old view.',
     pillSettings: 'Settings',
     pillOptions: 'Options',
-    composerMore: 'Show or hide the top bar and tabs',
+    composerMore: 'Show or hide the top bar and options',
     startPrompt: 'Which words would you like to look at?',
+    viewSwitch: 'Change view',
     serverOthers: (n) => (n === 1 ? '1 other search running' : `${n} other searches running`),
     serverQueued: (n) => `${n} queued`,
     serverLoadTitle: (others, queued, perMinute) =>

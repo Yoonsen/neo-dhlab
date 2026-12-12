@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.4';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.5';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.5',
+    date: '2026-12-12',
+    title: { no: 'Bytt visning på selve panelet', en: 'Change view on the panel itself' },
+    items: {
+      no: [
+        'Fanelista til venstre er borte i fliser-visningen. Øverst til venstre i panelet står en flis med navnet på visningen, for eksempel «📈 Trender ▾». Trykk på den for å bytte til telling, konkordans, kollokasjoner, narrative buer eller dokumenter. Panelet får hele bredden.',
+      ],
+      en: [
+        'The tab list on the left is gone in the tile view. At the top left of the panel a tile names the view, for example "📈 Trends ▾". Tap it to switch to counts, concordance, collocations, narrative arcs or documents. The panel gets the full width.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.4',
     date: '2026-12-12',

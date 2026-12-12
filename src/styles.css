@@ -3583,3 +3583,93 @@ tbody th {
   padding: 0.6rem 0.9rem;
   box-shadow: 0 4px 16px rgb(31 15 36 / 0.12);
 }
+
+/* Tile mode: no tab rail. The panel takes the full width, and the view is changed from the
+   tile at its top left (ViewSwitcher). */
+[data-pills='on'] .vertical-tablist {
+  display: none;
+}
+[data-pills='on'] .workbench-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.75rem 0;
+}
+@media (max-width: 640px) {
+  .panel-head {
+    padding-inline: 0.25rem;
+  }
+}
+
+.view-switcher {
+  position: relative;
+}
+
+.view-switcher-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 36px;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.view-switcher-tile:hover,
+.view-switcher-tile[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+.view-switcher-icon {
+  inline-size: 1.25em;
+  text-align: center;
+}
+.view-switcher-caret {
+  color: var(--text-muted);
+  font-size: 0.8em;
+}
+
+.view-switcher-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 0.35rem);
+  inset-inline-start: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 13rem;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgb(31 15 36 / 0.14);
+}
+.view-switcher-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 40px;
+  padding: 0.35rem 0.7rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.view-switcher-item:hover,
+.view-switcher-item:focus-visible {
+  background: var(--surface-subtle);
+  outline: none;
+}
+.view-switcher-item[aria-checked='true'] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
