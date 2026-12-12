@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.15';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.16';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.16',
+    date: '2026-12-12',
+    title: { no: 'Fliser er den eneste visningen', en: 'Tiles are the only layout' },
+    items: {
+      no: [
+        'Bryteren «Fliser» er borte fra innstillingene. Alt nås fra visningsflisen, valgknappen ved siden av den, brikkene i søkefeltet og topplinja.',
+      ],
+      en: [
+        'The «Tiles» switch is gone from the settings. Everything is reached from the view tile, the options button beside it, the chips in the search field and the top bar.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.15',
     date: '2026-12-12',

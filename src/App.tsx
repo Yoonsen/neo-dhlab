@@ -98,7 +98,6 @@ const SEEN_CHANGELOG_KEY = 'neo_dhlab_seen_changelog_v1';
 
 /** NB colour volumes (nb.no/design), light and dark, plus mixes that give the top bar or corpus line another volume. */
 type ThemeVolume = 'calm' | 'neutral' | 'peach' | 'loud' | 'dark' | 'dark-neutral' | 'dark-loud' | 'mix-band' | 'mix-strip' | 'mix-night';
-const PILL_MODE_KEY = 'neo-dhlab-pill-mode';
 /** Whether the options of the panel in view are shown (tile mode). */
 const PANEL_OPTIONS_KEY = 'neo-dhlab-panel-options';
 const THEME_VOLUMES: ThemeVolume[] = [
@@ -230,23 +229,9 @@ export const App: React.FC = () => {
   };
 
   /** Experimental tile mode: panels fold into pills (see PillMode.tsx). */
-  const [pillMode, setPillMode] = useState<boolean>(() => {
-    try {
-      // On unless someone has turned it off (tile mode became the default on 2026-12-11).
-      return localStorage.getItem(PILL_MODE_KEY) !== 'off';
-    } catch {
-      return true;
-    }
-  });
-  const handlePillModeToggle = () => {
-    const next = !pillMode;
-    setPillMode(next);
-    try {
-      localStorage.setItem(PILL_MODE_KEY, next ? 'on' : 'off');
-    } catch {
-      // ignore storage errors
-    }
-  };
+  // Tile mode is the only layout now: everything is reached from the view tile, the options button,
+  // the search field's chips and the top bar. The classic branches below are kept until cleaned up.
+  const pillMode = true;
 
   /** Tile mode: the top bar, tabs and pills hide after a search; the + in the search field brings them back. */
   /** Tile mode: the corpus line or the window options, opened from a chip in the search panel. */
@@ -1962,15 +1947,6 @@ export const App: React.FC = () => {
               {cacheEnabled ? t.cacheToggleOn : t.cacheToggleOff}
             </button>
 
-            <button
-              type="button"
-              className={`info-header-btn pill-mode-toggle${pillMode ? ' is-on' : ''}`}
-              onClick={handlePillModeToggle}
-              aria-pressed={pillMode}
-              title={t.pillModeHint}
-            >
-              {t.pillModeBtn}
-            </button>
             </ToolPill>
 
           </div>

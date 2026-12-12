@@ -24,8 +24,6 @@ export interface UiStrings {
   profileMixStrip: string;
   profileMixNight: string;
   profileLabel: string;
-  pillModeBtn: string;
-  pillModeHint: string;
   pillSettings: string;
   pillOptions: string;
   serverStatusTitle: string;
@@ -406,8 +404,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     profileMixStrip: 'Hvit med høylytt korpuslinje',
     profileMixNight: 'Mørk topp, lyst arbeidsområde',
     profileLabel: 'Fargevolum (NBs visuelle profil)',
-    pillModeBtn: 'Fliser',
-    pillModeHint: 'Kompakt visning: søkefeltet nederst, og panelene samlet i piller som åpnes med ett trykk. Slå av for den gamle visningen.',
     pillSettings: 'Innstillinger',
     pillOptions: 'Valg',
     serverStatusTitle: 'Belastning på serveren',
@@ -901,8 +897,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     profileMixStrip: 'White with a loud corpus line',
     profileMixNight: 'Dark top, light work area',
     profileLabel: 'Colour volume (NB visual profile)',
-    pillModeBtn: 'Tiles',
-    pillModeHint: 'Compact view: the search field at the bottom, and the panels folded into pills that open with one tap. Turn off for the old view.',
     pillSettings: 'Settings',
     pillOptions: 'Options',
     serverStatusTitle: 'Load on the server',
