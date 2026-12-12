@@ -72,9 +72,11 @@ interface TrendStyle {
 const DEFAULT_TREND_STYLE: TrendStyle = {
   metric: 'perMillion',
   smoothing: 5,
-  lineWidth: 2.4,
-  lineAlpha: 0.92,
-  fillArea: false,
+  // A little weight and a light fill under the line: the area shows magnitude from zero, and
+  // embellished charts are remembered better without being read less accurately.
+  lineWidth: 4,
+  lineAlpha: 0.75,
+  fillArea: true,
   view: 'lines',
   rowSort: 'input',
   rowScale: 'row',
@@ -1183,9 +1185,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 type="button"
                 className="btn-tiny"
                 onClick={() => {
-                  setLineWidth(2.4);
-                  setLineAlpha(0.92);
-                  setFillArea(false);
+                  setLineWidth(DEFAULT_TREND_STYLE.lineWidth);
+                  setLineAlpha(DEFAULT_TREND_STYLE.lineAlpha);
+                  setFillArea(DEFAULT_TREND_STYLE.fillArea);
                 }}
               >
                 {t.curveResetBtn}

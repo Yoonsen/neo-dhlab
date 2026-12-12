@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.11';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.12';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.12',
+    date: '2026-12-12',
+    title: { no: 'Trendlinjene får mer tyngde', en: 'Trend lines get more weight' },
+    items: {
+      no: [
+        'Trendlinjene tegnes nå med 4 px tykkelse, 75 % dekkevne og en lett flate under linja. Flaten viser størrelsen fra null, og linjene ses gjennom hverandre der de krysser. Har du stilt på dette selv, beholdes dine valg. «Nullstill» går tilbake til de nye standardverdiene.',
+      ],
+      en: [
+        'Trend lines are now drawn 4 px wide at 75 % opacity with a light fill under the line. The fill shows magnitude from zero, and lines show through each other where they cross. If you have set these yourself, your choices are kept. «Reset» goes back to the new defaults.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.11',
     date: '2026-12-12',
