@@ -11,6 +11,7 @@ import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { ToolPill } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
+import { ViewTileSlot } from '../ViewTileSlot';
 
 interface ConcordanceViewProps {
   t: UiStrings;
@@ -303,6 +304,7 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
   return (
     <div className="panel-inner">
       <div className="conc-toolbar">
+        <ViewTileSlot />
         <ToolPill id="conc-options" label={t.pillOptions} summary={`${t.linesCountLabel}: ${limit}`}>
         <div className="conc-controls">
           {parsedList.length > 1 && (

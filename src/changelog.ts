@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.5';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.6';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.6',
+    date: '2026-12-12',
+    title: { no: 'Visningsflisen står i panelets egen topprad', en: 'The view tile sits in the panel\'s own top row' },
+    items: {
+      no: [
+        'Flisen for å bytte visning står nå først på panelets øverste linje, sammen med overskriften, forklaringen eller infolinja, og tar ikke en egen rad. Statuslinja under søk legger seg i høyre hjørne, så flisen kan brukes mens det søkes.',
+      ],
+      en: [
+        'The tile for changing views now leads the panel\'s top line, next to its heading, key or info line, instead of taking a row of its own. The status line during a search sits in the right corner, so the tile can be used while searching.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.5',
     date: '2026-12-12',

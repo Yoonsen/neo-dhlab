@@ -1,5 +1,6 @@
 import { trackResultsArea } from './holdHeight';
 import { ViewSwitcher } from './components/ViewSwitcher';
+import { ViewTileContext } from './ViewTileSlot';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ActiveCorpus,
@@ -1235,6 +1236,18 @@ export const App: React.FC = () => {
     { id: 'inspect', label: t.tabDocuments, icon: '▤' },
   ];
 
+  // The view tile goes into each panel's own top row (ViewTileSlot); while no panel offers one,
+  // it stands on a row of its own above the panel.
+  const [viewTileSlots, setViewTileSlots] = useState(0);
+  const registerViewTileSlot = useCallback(() => {
+    setViewTileSlots((n) => n + 1);
+    return () => setViewTileSlots((n) => n - 1);
+  }, []);
+  const viewTile = pillMode ? (
+    <ViewSwitcher views={tabs} active={activeTab} onSelect={handleTabSelect} label={t.viewSwitch} />
+  ) : null;
+  const viewTileContext = { tile: viewTile, register: registerViewTileSlot };
+
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
     let nextIdx: number | null = null;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
@@ -2086,6 +2099,7 @@ export const App: React.FC = () => {
           </search>
 
           {/* Arbeidsflate under søkefeltet: Vertikal venstremeny (rail) + aktivt panel */}
+          <ViewTileContext.Provider value={viewTileContext}>
           <div className="workbench-body" ref={trackResultsArea}>
             <div
               role="tablist"
@@ -2123,11 +2137,7 @@ export const App: React.FC = () => {
             </div>
 
             <div className="workbench-panel-area">
-              {pillMode && (
-                <div className="panel-head">
-                  <ViewSwitcher views={tabs} active={activeTab} onSelect={handleTabSelect} label={t.viewSwitch} />
-                </div>
-              )}
+              {pillMode && viewTileSlots === 0 && <div className="panel-head">{viewTile}</div>}
               {serverBusy && (
                 <div role="status" aria-live="polite" className="server-busy-banner">
                   <span className="spinner" aria-hidden="true" />
@@ -2307,6 +2317,7 @@ export const App: React.FC = () => {
               )}
             </div>
           </div>
+          </ViewTileContext.Provider>
         </div>
       </main>
       </div>

@@ -22,6 +22,7 @@ import { ToolPill } from '../PillMode';
 import { FanoView } from './FanoView';
 import { PendingStatus } from './PendingStatus';
 import { SERIES_COLORS } from './TrendChart';
+import { ViewTileSlot } from '../ViewTileSlot';
 
 interface DispersionViewProps {
   t: UiStrings;
@@ -829,6 +830,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
       {/* 1. BOKVELGER FRA KORPUS / KONKORDANS */}
       <section className="arc-book-selector-card" aria-label={t.tabDispersion}>
         <div className="arc-book-header">
+          <ViewTileSlot />
           <div>
             <strong>{t.dispHeaderTitle(orderedSelectedIds.length)}</strong>{' '}
             <span className="muted" style={{ fontSize: '0.84rem' }}>

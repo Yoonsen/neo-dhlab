@@ -13,6 +13,7 @@ import { downloadExcelFile } from '../excelExport';
 import { UiStrings, collectionDocs } from '../i18n';
 import { ToolPill } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
+import { ViewTileSlot } from '../ViewTileSlot';
 
 export interface CountSeriesItem {
   parsed: ParsedQuery;
@@ -273,6 +274,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           aria-label={t.resultsCountHeader}
         >
           <div className="section-header-row">
+            <ViewTileSlot />
             <h3>
               {t.resultsCountHeader} ({items.length + pendingQueries.length})
             </h3>

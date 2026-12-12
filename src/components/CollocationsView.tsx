@@ -12,6 +12,7 @@ import {
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { ToolPill } from '../PillMode';
+import { ViewTileSlot } from '../ViewTileSlot';
 
 interface CollocationsViewProps {
   t: UiStrings;
@@ -529,6 +530,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   return (
     <div className="panel-inner">
       <div className="conc-toolbar">
+        <ViewTileSlot />
         <ToolPill id="coll-options" label={t.pillOptions} summary={`${collWindow} · ${sampleSize.toLocaleString('nb-NO')}${foldCase ? ' · A/a' : ''}`}>
         <div className="conc-controls">
           {parsedList.length > 1 && (

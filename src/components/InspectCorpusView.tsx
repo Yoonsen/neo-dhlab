@@ -11,6 +11,7 @@ import {
 } from '../api';
 import { UiStrings } from '../i18n';
 import { PendingStatus } from './PendingStatus';
+import { ViewTileSlot } from '../ViewTileSlot';
 
 interface InspectCorpusViewProps {
   t: UiStrings;
@@ -107,6 +108,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
   return (
     <div className="panel-inner docs-view">
       <div className="docs-toolbar">
+        <ViewTileSlot />
         {parsedList.length > 1 && (
           <label className="docs-expr">
             {t.docsExprLabel}{' '}

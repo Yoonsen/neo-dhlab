@@ -5,6 +5,7 @@ import { UiStrings } from '../i18n';
 import { ToolPill } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
 import { BreadthDepthChart, breadthBinSize, BREADTH_BIN_CHOICES, MIN_DOCS, pickBinSize } from './BreadthDepthChart';
+import { ViewTileSlot } from '../ViewTileSlot';
 
 const TREND_STATS_KEY = 'neo-dhlab-trend-stats';
 /** The narrowest period a zoom shows, in years. */
@@ -1355,6 +1356,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         <>
           <figure className="chart-figure">
             <div className={`chart-compact-key${showStats ? ' with-stats' : ''}`}>
+              <ViewTileSlot />
               {computedSeries.map((s) => {
                 const stats = `${s.totalHits.toLocaleString('nb-NO')} ${t.colHits.toLowerCase()} · ${s.totalDocs.toLocaleString('nb-NO')} ${t.booksUnit} (${s.overallConcentration.toFixed(1)} ${t.hitsPerBook}) · ${formatClientMs(s.clientMs, t.cachedMs)}`;
                 return (
