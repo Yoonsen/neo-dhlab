@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { holdResultsHeight, releaseResultsHeight } from '../holdHeight';
 
 /**
  * A visible spinner with a status line and the seconds spent so far. Mount it while work is pending;
@@ -10,6 +11,11 @@ export const PendingStatus: React.FC<{ label: string }> = ({ label }) => {
   useEffect(() => {
     const id = window.setInterval(() => setNow(performance.now()), 200);
     return () => window.clearInterval(id);
+  }, []);
+  // While anything is pending, the results area keeps its height (see holdHeight.ts).
+  useLayoutEffect(() => {
+    holdResultsHeight();
+    return releaseResultsHeight;
   }, []);
   const s = (now - t0) / 1000;
   return (

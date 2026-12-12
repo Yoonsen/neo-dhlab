@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.3';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.4';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.4',
+    date: '2026-12-12',
+    title: { no: 'Søkefeltet står stille under søk', en: 'The search field stands still while searching' },
+    items: {
+      no: [
+        'Mens et søk kjører, holder resultatflaten høyden sin, og statuslinja legger seg oppå innholdet i stedet for å skyve det ned. Søkefeltet flytter seg derfor ikke mens svaret tegnes, bare én gang til slutt hvis det nye resultatet er kortere.',
+      ],
+      en: [
+        'While a search runs, the results area keeps its height, and the status line floats over the content instead of pushing it down. The search field therefore stays put while the answer is drawn, and moves at most once at the end if the new result is shorter.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.3',
     date: '2026-12-12',

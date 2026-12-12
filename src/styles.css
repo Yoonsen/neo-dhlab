@@ -3568,3 +3568,18 @@ tbody th {
 [data-pills='on']:not([data-start='on']) .app-shell {
   padding-block-end: calc(1.75rem + env(safe-area-inset-bottom));
 }
+
+/* Tile mode: the pending status floats over the top of the results instead of pushing them
+   down, so nothing below it (the search panel included) moves while it comes and goes. */
+[data-pills='on'] .panel-inner {
+  position: relative;
+}
+[data-pills='on'] .panel-inner > .pending-status,
+[data-pills='on'] .panel-inner .pending-status {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline: 0.75rem;
+  z-index: 5;
+  padding: 0.6rem 0.9rem;
+  box-shadow: 0 4px 16px rgb(31 15 36 / 0.12);
+}

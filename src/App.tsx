@@ -1,3 +1,4 @@
+import { trackResultsArea } from './holdHeight';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ActiveCorpus,
@@ -2084,7 +2085,7 @@ export const App: React.FC = () => {
           </search>
 
           {/* Arbeidsflate under søkefeltet: Vertikal venstremeny (rail) + aktivt panel */}
-          <div className="workbench-body">
+          <div className="workbench-body" ref={trackResultsArea}>
             <div
               role="tablist"
               aria-orientation="vertical"
