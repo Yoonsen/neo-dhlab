@@ -3832,3 +3832,8 @@ tbody th {
   gap: 0.15rem;
   padding: 0.25rem 0.5rem 0.5rem;
 }
+
+/* The trend readout keeps its place while nothing is hovered: laid out, but not shown. */
+.hover-multi-readout.is-idle {
+  visibility: hidden;
+}

@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.8';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.9';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.9',
+    date: '2026-12-12',
+    title: { no: 'Søkefeltet står stille når du holder over trendgrafen', en: 'The search field stays put when you hover the trend chart' },
+    items: {
+      no: [
+        'Plassen til tallene under trendgrafen er satt av på forhånd, så ingenting flytter seg når tallene dukker opp ved hover.',
+      ],
+      en: [
+        'The room for the numbers under the trend chart is set aside in advance, so nothing moves when they appear on hover.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.8',
     date: '2026-12-12',

@@ -899,7 +899,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     });
   };
 
-  const hoveredYear = hoverIndex !== null ? years[hoverIndex] : null;
+  // The readout under the chart is always laid out (for the last year while nothing is
+  // hovered, then invisible), so its height is already taken and nothing below moves.
+  const readoutIndex = hoverIndex ?? Math.max(0, years.length - 1);
 
   /** Year index under the pointer, from its position across the plot area. */
   const indexFromPointer = (e: React.PointerEvent<SVGRectElement>) => {
@@ -1795,15 +1797,15 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             <figcaption className="chart-caption">
               {isBreadth ? (
                 <span>{t.breadthNote(breadthBinSize(years, breadthBin), MIN_DOCS, breadthNorm)}</span>
-              ) : grid && hoverIndex !== null ? (
+              ) : grid && years.length > 0 ? (
                 (() => {
-                  const bi = grid.bins.findIndex((bin) => bin.idxs.includes(hoverIndex));
+                  const bi = grid.bins.findIndex((bin) => bin.idxs.includes(readoutIndex));
                   const b = grid.bins[bi];
                   if (!b) return null;
                   const from = Math.max(b.from, years[0]);
                   const to = Math.min(b.to, years[years.length - 1]);
                   return (
-                    <div className="hover-multi-readout">
+                    <div className={`hover-multi-readout${hoverIndex === null ? ' is-idle' : ''}`}>
                       <strong>{from === to ? `${t.yearLabel} ${from}` : `${from}–${to}`}:</strong>
                       {grid.rows.map((row) => {
                         const v = row.cells[bi];
@@ -1824,14 +1826,14 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     </div>
                   );
                 })()
-              ) : hoverIndex !== null && hoveredYear !== null ? (
-                <div className="hover-multi-readout">
+              ) : years.length > 0 ? (
+                <div className={`hover-multi-readout${hoverIndex === null ? ' is-idle' : ''}`}>
                   <strong>
-                    {t.yearLabel} {hoveredYear}:
+                    {t.yearLabel} {years[readoutIndex]}:
                   </strong>
                   {visibleSeries.map((s) => {
-                    const r = s.alignedRows[hoverIndex];
-                    const v = s.values[hoverIndex] ?? 0;
+                    const r = s.alignedRows[readoutIndex];
+                    const v = s.values[readoutIndex] ?? 0;
                     return (
                       <span key={s.query} className="hover-series-chip">
                         <span
