@@ -79,6 +79,15 @@ export interface UiStrings {
   docsLayoutList: string;
   docsLayoutCovers: string;
   docsNoCover: string;
+  docsMakeAll: (n: number) => string;
+  docsMakePicked: (n: number) => string;
+  docsClearPicks: string;
+  docsPick: (title: string) => string;
+  docsMaking: string;
+  docsCorpusAllLabel: (expr: string, within: string | null) => string;
+  docsCorpusPickedLabel: (expr: string, n: number) => string;
+  docsCorpusMade: (label: string, size: number) => string;
+  docsCorpusCircular: (expr: string) => string;
   docsLoading: string;
   docsSummary: (docs: number, shown: number) => string;
   docsTiming: (total: number, pool: number, metadata: number) => string;
@@ -460,6 +469,17 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsLayoutList: 'Liste',
     docsLayoutCovers: 'Forsider',
     docsNoCover: 'Ingen forside',
+    docsMakeAll: (n) => `Lag korpus av alle treff (${n.toLocaleString('nb-NO')})`,
+    docsMakePicked: (n) => `Lag korpus av ${n} ${n === 1 ? 'valgt' : 'valgte'}`,
+    docsClearPicks: 'Tøm valget',
+    docsPick: (title) => `Velg «${title}»`,
+    docsMaking: 'Lager korpus …',
+    docsCorpusAllLabel: (expr, within) => (within ? `${expr} i ${within}` : `Treff på ${expr}`),
+    docsCorpusPickedLabel: (expr, n) => `${expr} · ${n} ${n === 1 ? 'valgt' : 'valgte'}`,
+    docsCorpusMade: (label, size) =>
+      `Korpuset «${label}» (${size.toLocaleString('nb-NO')} dokumenter) er laget, tatt i bruk og lagret under «Mine korpus».`,
+    docsCorpusCircular: (expr) =>
+      `Alle dokumentene inneholder «${expr}», så å telle eller trende det samme uttrykket her blir sirkulært. Bruk korpuset til å se på andre ord, kollokasjoner eller sammenligning med hele samlingen.`,
     docsLoading: 'Henter dokumenter med treff …',
     docsSummary: (docs, shown) =>
       `${docs.toLocaleString('nb-NO')} dokumenter med treff. Her er ${shown} av dem, tilfeldig valgt.`,
@@ -946,6 +966,17 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsLayoutList: 'List',
     docsLayoutCovers: 'Covers',
     docsNoCover: 'No cover',
+    docsMakeAll: (n) => `Make a corpus of all hits (${n.toLocaleString('en-GB')})`,
+    docsMakePicked: (n) => `Make a corpus of ${n} picked`,
+    docsClearPicks: 'Clear the picks',
+    docsPick: (title) => `Pick "${title}"`,
+    docsMaking: 'Making the corpus …',
+    docsCorpusAllLabel: (expr, within) => (within ? `${expr} in ${within}` : `Hits for ${expr}`),
+    docsCorpusPickedLabel: (expr, n) => `${expr} · ${n} picked`,
+    docsCorpusMade: (label, size) =>
+      `The corpus "${label}" (${size.toLocaleString('en-GB')} documents) is made, in use and saved under "My corpora".`,
+    docsCorpusCircular: (expr) =>
+      `Every document contains "${expr}", so counting or trending the same expression here is circular. Use the corpus to look at other words, collocations or a comparison with the whole collection.`,
     docsLoading: 'Fetching documents with hits …',
     docsSummary: (docs, shown) =>
       `${docs.toLocaleString('en-GB')} documents with hits. Here are ${shown} of them, picked at random.`,

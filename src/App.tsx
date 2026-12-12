@@ -2437,6 +2437,8 @@ export const App: React.FC = () => {
                     corpus={corpus}
                     parsedList={submittedDispParsedList}
                     doctypeKey={doctype.join(',')}
+                    doctype={doctype}
+                    onCorpusChange={handleCorpusUpdate}
                   />
                 </div>
               )}

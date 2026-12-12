@@ -5,7 +5,9 @@ import {
   InspectCorpusPool,
   InspectCorpusSample,
   ParsedQuery,
+  buildCorpusRequest,
   buildNbItemUrl,
+  corpusFromHits,
   inspectCorpus,
   normalizeAuthorName,
 } from '../api';
@@ -21,6 +23,9 @@ interface InspectCorpusViewProps {
   parsedList: ParsedQuery[];
   /** The collection searched; a change fetches a new list. */
   doctypeKey: string;
+  doctype: string[];
+  /** Makes a corpus the active one (and saves it under My corpora). */
+  onCorpusChange: (corpus: ActiveCorpus) => void;
 }
 
 /** Documents with hits to draw from: the server gives a fixed sample of this size. */
@@ -90,7 +95,15 @@ function formatDate(meta: BookMetadataRow & { timestamp?: number | string }): st
  * linked to Nettbiblioteket. Metadata only, no text. Meant to make the corpus visible and the engine's speed plain,
  * not to replace Nettbiblioteket's search.
  */
-export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl, corpus, parsedList, doctypeKey }) => {
+export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
+  t,
+  baseUrl,
+  corpus,
+  parsedList,
+  doctypeKey,
+  doctype,
+  onCorpusChange,
+}) => {
   const [exprIndex, setExprIndex] = useState(0);
   const [layout, setLayoutState] = useState<DocsLayout>(loadDocsLayout);
   const setLayout = (next: DocsLayout) => {
@@ -107,6 +120,62 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Picked documents stay picked across new samples and searches, until a corpus is made of them.
+  const [picks, setPicks] = useState<Map<number, BookMetadataRow>>(() => new Map());
+  const [making, setMaking] = useState(false);
+  const [made, setMade] = useState<{ label: string; size: number; expr: string } | null>(null);
+  const [makeError, setMakeError] = useState<string | null>(null);
+  const togglePick = (m: BookMetadataRow) =>
+    setPicks((prev) => {
+      const next = new Map(prev);
+      if (next.has(m.dhlabid)) next.delete(m.dhlabid);
+      else next.set(m.dhlabid, m);
+      return next;
+    });
+
+  const applyNewCorpus = (label: string, corpusToken: string, size: number, source: string, expr: string) => {
+    onCorpusChange({
+      enabled: true,
+      label,
+      corpusToken,
+      filterIds: [],
+      size,
+      sourceDescription: source,
+      doctype: doctype.length > 0 ? doctype : undefined,
+    });
+    setMade({ label, size, expr });
+  };
+
+  const makeFromHits = async () => {
+    if (!parsed) return;
+    setMaking(true);
+    setMakeError(null);
+    try {
+      const res = await corpusFromHits(baseUrl, parsed, corpus);
+      const label = t.docsCorpusAllLabel(parsed.raw, corpus.enabled ? corpus.label : null);
+      applyNewCorpus(label, res.corpusToken, res.size, `Roaring (${res.ms} ms)`, parsed.raw);
+    } catch (err) {
+      setMakeError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setMaking(false);
+    }
+  };
+
+  const makeFromPicks = async () => {
+    if (!parsed || picks.size === 0) return;
+    setMaking(true);
+    setMakeError(null);
+    try {
+      const { data, clientMs } = await buildCorpusRequest(baseUrl, { dhlabids: [...picks.keys()] });
+      const label = t.docsCorpusPickedLabel(parsed.raw, picks.size);
+      applyNewCorpus(label, data.corpusToken, data.size, `Roaring (${clientMs} ms)`, parsed.raw);
+      setPicks(new Map());
+    } catch (err) {
+      setMakeError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setMaking(false);
+    }
+  };
 
   const corpusKey = corpus.enabled ? `${corpus.corpusToken?.length ?? 0}:${corpus.size}:${corpus.label}` : 'all';
   const key = parsed ? `${parsed.raw}|${parsed.window}|${parsed.symmetric}|${corpusKey}|${doctypeKey}` : '';
@@ -175,7 +244,37 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
         <button type="button" className="btn-secondary" disabled={loading || !pool?.ids.length} onClick={() => void run(true)}>
           ↻ {t.docsNewSample}
         </button>
+        {pool && pool.key === key && pool.docs > 0 && (
+          <button type="button" className="btn-secondary" disabled={making} onClick={() => void makeFromHits()}>
+            {making ? t.docsMaking : t.docsMakeAll(pool.docs)}
+          </button>
+        )}
+        {picks.size > 0 && (
+          <>
+            <button type="button" className="btn-primary docs-make-picked" disabled={making} onClick={() => void makeFromPicks()}>
+              {t.docsMakePicked(picks.size)}
+            </button>
+            <button type="button" className="btn-tiny" onClick={() => setPicks(new Map())}>
+              {t.docsClearPicks}
+            </button>
+          </>
+        )}
       </div>
+
+      {made && (
+        <div className="docs-made" role="status">
+          <p>{t.docsCorpusMade(made.label, made.size)}</p>
+          <p className="muted">{t.docsCorpusCircular(made.expr)}</p>
+          <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} title={t.closeBtn} onClick={() => setMade(null)}>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      )}
+      {makeError && (
+        <div role="alert" className="error-banner">
+          {makeError}
+        </div>
+      )}
 
       <ToolPill id="docs-layout" label={t.docsLayoutLabel}>
         <div className="docs-layout-row">
@@ -233,8 +332,19 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
                   </>
                 );
                 const label = [title, author, date, place].filter(Boolean).join(', ');
+                const picked = picks.has(m.dhlabid);
                 return (
-                  <li key={m.dhlabid} className="docs-card">
+                  <li key={m.dhlabid} className={`docs-card${picked ? ' is-picked' : ''}`}>
+                    <button
+                      type="button"
+                      className="docs-pick"
+                      aria-pressed={picked}
+                      aria-label={t.docsPick(title)}
+                      title={t.docsPick(title)}
+                      onClick={() => togglePick(m)}
+                    >
+                      <span aria-hidden="true">✓</span>
+                    </button>
                     {url ? (
                       <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label}>
                         {body}
@@ -255,7 +365,14 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
               const date = formatDate(m);
               const place = [m.city, m.publisher].filter(Boolean).join(': ');
               return (
-                <li key={m.dhlabid} className="docs-item">
+                <li key={m.dhlabid} className={`docs-item${picks.has(m.dhlabid) ? ' is-picked' : ''}`}>
+                  <input
+                    type="checkbox"
+                    className="docs-item-pick"
+                    checked={picks.has(m.dhlabid)}
+                    aria-label={t.docsPick(m.title || String(m.dhlabid))}
+                    onChange={() => togglePick(m)}
+                  />
                   <div className="docs-title">
                     {url ? (
                       <a href={url} target="_blank" rel="noopener noreferrer">

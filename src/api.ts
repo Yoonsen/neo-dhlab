@@ -2516,6 +2516,34 @@ export async function inspectCorpusSample(
   return { rows, ms: { metadata: Math.round(performance.now() - t0) } };
 }
 
+/** At most this many documents go into a corpus made from all hits (the server's cap for returnCorpus). */
+export const HITS_CORPUS_MAX = 1000000;
+
+/**
+ * Every document with a hit for the expression, within the active corpus, as a Roaring token: the same
+ * /near_query as the documents pool, without its cap. `size` is the number of documents with hits.
+ */
+export async function corpusFromHits(
+  baseUrl: string,
+  parsed: ParsedQuery,
+  corpus: ActiveCorpus,
+  signal?: AbortSignal
+): Promise<{ corpusToken: string; size: number; ms: number }> {
+  const t0 = performance.now();
+  const { corpus: eff } = await resolveEffectiveCorpus(baseUrl, parsed, corpus, signal);
+  const { data } = await fetchNearCount(
+    baseUrl,
+    buildNearQueryPayload(parsed, eff, { returnCorpus: true, maxCorpusDocs: HITS_CORPUS_MAX }),
+    signal
+  );
+  if (!data.corpusToken || data.docs === 0) throw new Error('No documents with hits.');
+  return {
+    corpusToken: data.corpusToken,
+    size: Math.min(data.docs, HITS_CORPUS_MAX),
+    ms: Math.round(performance.now() - t0),
+  };
+}
+
 /** The whole operation: a pool (reused when given) and one sample from it. */
 export async function inspectCorpus(
   baseUrl: string,

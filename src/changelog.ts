@@ -18,9 +18,26 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.14';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.15';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.15',
+    date: '2026-12-12',
+    title: { no: 'Lag korpus fra Dokumenter', en: 'Make a corpus from Documents' },
+    items: {
+      no: [
+        '«Lag korpus av alle treff» i Dokumenter gjør alle dokumentene med treff på uttrykket til et korpus, også om det er titusener.',
+        'Du kan også velge enkeltdokumenter: en avkrysning i lista eller en sirkel på forsiden. Valgene blir stående når du trekker et nytt utvalg eller søker på noe annet, og «Lag korpus av … valgte» gjør dem til et korpus.',
+        'Korpuset tas i bruk med en gang og lagres under «Mine korpus», klart for sammenligning. Siden alle dokumentene inneholder uttrykket, minner appen om at det samme uttrykket ikke bør telles eller trendes i korpuset.',
+      ],
+      en: [
+        '«Make a corpus of all hits» in Documents turns every document with a hit for the expression into a corpus, even tens of thousands.',
+        'You can also pick single documents: a checkbox in the list or a circle on the cover. Picks stay as you draw a new sample or search for something else, and «Make a corpus of … picked» turns them into a corpus.',
+        'The corpus is used at once and saved under "My corpora", ready for comparison. Since every document contains the expression, the app reminds you not to count or trend that same expression in the corpus.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.14',
     date: '2026-12-12',
