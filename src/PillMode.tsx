@@ -1,4 +1,6 @@
 import { createContext, ReactNode, useContext, useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { DialogPanel } from './components/DialogPanel';
 
 /** Tile mode: panels fold into pills that open with one tap. */
 export const PillModeContext = createContext(false);
@@ -12,9 +14,23 @@ export function usePillMode(): boolean {
  * (App), not from a pill in each panel. Panel pills register while mounted, so the button is
  * shown only for views that have options.
  */
-export const PanelOptionsContext = createContext<{ open: boolean; register: () => () => void }>({
+export interface PanelOptionsValue {
+  open: boolean;
+  register: () => () => void;
+  /** Where the options dialog floats (top of the results area); inline when missing. */
+  host: HTMLElement | null;
+  close: () => void;
+  title: string;
+  closeLabel: string;
+}
+
+export const PanelOptionsContext = createContext<PanelOptionsValue>({
   open: false,
   register: () => () => {},
+  host: null,
+  close: () => {},
+  title: '',
+  closeLabel: '',
 });
 
 const OPEN_KEY_PREFIX = 'neo-dhlab-pill-open:';
@@ -68,11 +84,20 @@ export function ToolPill({
   };
   if (!on) return <>{children}</>;
   if (isPanel) {
-    return panelOptions.open ? (
-      <div className={`tool-pill tool-pill-panel is-open${className ? ` ${className}` : ''}`} data-pill={id}>
-        <div className="tool-pill-body">{children}</div>
-      </div>
-    ) : null;
+    if (!panelOptions.open) return null;
+    // A dialog over the results: the controls keep their state (a portal stays in this tree),
+    // and the results change under it as the options are set.
+    const dialog = (
+      <DialogPanel
+        title={panelOptions.title}
+        closeLabel={panelOptions.closeLabel}
+        onClose={panelOptions.close}
+        className={`panel-options-dialog${className ? ` ${className}` : ''}`}
+      >
+        {children}
+      </DialogPanel>
+    );
+    return panelOptions.host ? createPortal(dialog, panelOptions.host) : dialog;
   }
   return (
     <div className={`tool-pill${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}>
@@ -88,7 +113,16 @@ export function ToolPill({
           {open ? '▴' : '▾'}
         </span>
       </button>
-      {open && <div className="tool-pill-body">{children}</div>}
+      {open && (
+        <DialogPanel
+          title={typeof label === 'string' ? label : id}
+          closeLabel={panelOptions.closeLabel}
+          onClose={() => setOpen(() => false)}
+          className="tool-pill-body"
+        >
+          {children}
+        </DialogPanel>
+      )}
     </div>
   );
 }

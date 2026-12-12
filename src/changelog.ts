@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.7';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.8';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.8',
+    date: '2026-12-12',
+    title: { no: 'Valg og korpus åpner i egne bokser med ×', en: 'Options and corpus open in boxes with ×' },
+    items: {
+      no: [
+        'Valgene for visningen åpner i en boks som legger seg over resultatene, så du ser dem endre seg mens du stiller. Korpus, vindu og innstillinger åpner på samme måte. Alle boksene har en × i høyre hjørne og lukkes også med Escape, og knappen som åpnet dem, lukker dem igjen.',
+      ],
+      en: [
+        'The options for the view open in a box over the results, so you see them change as you adjust. Corpus, window and settings open the same way. Every box has a × in the top right corner and also closes with Escape, and the button that opened it closes it again.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.7',
     date: '2026-12-12',

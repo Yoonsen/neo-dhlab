@@ -3728,10 +3728,107 @@ tbody th {
 .panel-options-btn[aria-pressed='true'] circle {
   fill: var(--accent-soft);
 }
-/* Panel options open where they stand, without a pill of their own. */
-.tool-pill-panel {
-  flex-basis: 100%;
+
+/* Dialogs that float over the page (DialogPanel): a title, an explicit ×, Escape closes. */
+.dialog-panel {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow:
+    0 2px 6px rgb(31 15 36 / 0.1),
+    0 12px 36px rgb(31 15 36 / 0.22);
 }
-.tool-pill-panel > .tool-pill-body {
-  margin: 0;
+.dialog-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.4rem 0 0.9rem;
+}
+.dialog-panel-title {
+  flex: 1 1 auto;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.dialog-panel-close {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.dialog-panel-close:hover {
+  background: var(--surface-subtle);
+}
+.dialog-panel-body {
+  padding: 0.5rem 0.9rem 0.9rem;
+}
+/* The composer sheet already has its own frame; the dialog only adds the head. */
+.composer-sheet.dialog-panel {
+  padding: 0;
+}
+
+/* The view options float over the top of the results, just under the view tile's row. */
+[data-pills='on'] .workbench-panel-area {
+  position: relative;
+}
+.panel-options-host {
+  position: absolute;
+  inset-block-start: 3.4rem;
+  inset-inline: 0.75rem;
+  z-index: 50;
+  display: flex;
+  justify-content: flex-start;
+  pointer-events: none;
+}
+.panel-options-host > .dialog-panel {
+  max-inline-size: min(100%, 52rem);
+  max-block-size: 70vh;
+  overflow: auto;
+  pointer-events: auto;
+}
+@media (max-width: 640px) {
+  .panel-options-host {
+    position: fixed;
+    inset-block-start: 0.5rem;
+    inset-inline: 0.5rem;
+  }
+  .panel-options-host > .dialog-panel {
+    max-block-size: 60vh;
+  }
+}
+/* In the dark top bar the dialog's title and × take the bar's light text colour. */
+.nb-header .dialog-panel-title,
+.nb-header .dialog-panel-close {
+  color: inherit;
+}
+.nb-header .dialog-panel-title {
+  opacity: 0.75;
+}
+.nb-header .dialog-panel-close:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+/* The settings drop-down is a dialog: its head spans the width (× in the corner) and the
+   controls wrap in the body. */
+.nb-header .header-pill > .tool-pill-body.dialog-panel {
+  display: block;
+  padding: 0;
+}
+.nb-header .header-pill > .dialog-panel > .dialog-panel-head {
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+.nb-header .header-pill > .dialog-panel > .dialog-panel-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.25rem 0.5rem 0.5rem;
 }

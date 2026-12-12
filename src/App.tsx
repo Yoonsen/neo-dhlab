@@ -1,5 +1,6 @@
 import { trackResultsArea } from './holdHeight';
 import { ViewSwitcher } from './components/ViewSwitcher';
+import { DialogPanel } from './components/DialogPanel';
 import { ViewTileContext } from './ViewTileSlot';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -251,6 +252,14 @@ export const App: React.FC = () => {
   const [composerSheet, setComposerSheet] = useState<'corpus' | 'window' | null>(null);
   const toggleComposerSheet = (sheet: 'corpus' | 'window') =>
     setComposerSheet((cur) => (cur === sheet ? null : sheet));
+  /** Closing a sheet with × or Escape returns focus to the chip that opened it. */
+  const closeComposerSheet = () => {
+    const chip = document.querySelector<HTMLElement>(
+      composerSheet === 'corpus' ? '.composer-chip-corpus' : '.composer-chip:not(.composer-chip-corpus)'
+    );
+    setComposerSheet(null);
+    chip?.focus();
+  };
   /** Tile mode: until the first search the field sits in the middle with a question, like a start page. */
   const [hasSearched, setHasSearched] = useState<boolean>(false);
   const hideChromeAfterSearch = () => {
@@ -1267,9 +1276,26 @@ export const App: React.FC = () => {
     setPanelOptionPills((n) => n + 1);
     return () => setPanelOptionPills((n) => n - 1);
   }, []);
+  const [panelOptionsHost, setPanelOptionsHost] = useState<HTMLDivElement | null>(null);
+  const closePanelOptions = useCallback(() => {
+    setPanelOptionsOpen(false);
+    try {
+      localStorage.setItem(PANEL_OPTIONS_KEY, '0');
+    } catch {
+      // ignore storage errors
+    }
+    document.querySelector<HTMLElement>('.panel-options-btn')?.focus();
+  }, []);
   const panelOptionsContext = useMemo(
-    () => ({ open: panelOptionsOpen, register: registerPanelOptionPill }),
-    [panelOptionsOpen, registerPanelOptionPill]
+    () => ({
+      open: panelOptionsOpen,
+      register: registerPanelOptionPill,
+      host: panelOptionsHost,
+      close: closePanelOptions,
+      title: t.panelOptions,
+      closeLabel: t.closeBtn,
+    }),
+    [panelOptionsOpen, registerPanelOptionPill, panelOptionsHost, closePanelOptions, t]
   );
   const panelOptionsButton =
     panelOptionPills > 0 ? (
@@ -1732,6 +1758,7 @@ export const App: React.FC = () => {
 
   return (
     <PillModeContext.Provider value={pillMode}>
+    <PanelOptionsContext.Provider value={panelOptionsContext}>
     <div className="nb-page" data-volume={themeVolume} data-pills={pillMode ? 'on' : undefined}
       data-chrome={pillMode ? (chromeOpen ? 'open' : 'closed') : undefined}
       data-start={pillMode && !hasSearched ? 'on' : undefined}
@@ -1957,9 +1984,14 @@ export const App: React.FC = () => {
                 <h1 className="composer-hello">{t.startPrompt}</h1>
               )}
               {pillMode && composerSheet && (
-                <div className="composer-sheet">
+                <DialogPanel
+                  title={composerSheet === 'corpus' ? t.corpusBadge : t.windowLabel}
+                  closeLabel={t.closeBtn}
+                  onClose={closeComposerSheet}
+                  className="composer-sheet"
+                >
                   {composerSheet === 'corpus' ? corpusCard : searchOptions}
-                </div>
+                </DialogPanel>
               )}
               <div className="omnibox-wrapper">
                 <label htmlFor={searchInputId} className="visually-hidden">
@@ -2163,7 +2195,6 @@ export const App: React.FC = () => {
 
           {/* Arbeidsflate under søkefeltet: Vertikal venstremeny (rail) + aktivt panel */}
           <ViewTileContext.Provider value={viewTileContext}>
-          <PanelOptionsContext.Provider value={panelOptionsContext}>
           <div className="workbench-body" ref={trackResultsArea}>
             <div
               role="tablist"
@@ -2201,6 +2232,7 @@ export const App: React.FC = () => {
             </div>
 
             <div className="workbench-panel-area">
+              {pillMode && <div className="panel-options-host" ref={setPanelOptionsHost} />}
               {pillMode && viewTileSlots === 0 && <div className="panel-head">{viewTile}</div>}
               {serverBusy && (
                 <div role="status" aria-live="polite" className="server-busy-banner">
@@ -2381,12 +2413,12 @@ export const App: React.FC = () => {
               )}
             </div>
           </div>
-          </PanelOptionsContext.Provider>
           </ViewTileContext.Provider>
         </div>
       </main>
       </div>
     </div>
+    </PanelOptionsContext.Provider>
     </PillModeContext.Provider>
   );
 };
