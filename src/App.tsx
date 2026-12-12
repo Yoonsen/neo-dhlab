@@ -265,7 +265,9 @@ export const App: React.FC = () => {
   const hideChromeAfterSearch = () => {
     setHasSearched(true);
     if (!pillMode) return;
-    setChromeOpen(false);
+    // On phones there is room to spare vertically, so the top bar stays as the way in to
+    // global settings and information; on wider screens it steps aside for the results.
+    if (!window.matchMedia('(max-width: 640px)').matches) setChromeOpen(false);
     setComposerSheet(null);
     (document.activeElement as HTMLElement | null)?.blur();
   };

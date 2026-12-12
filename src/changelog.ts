@@ -18,9 +18,24 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.9';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.10';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.10',
+    date: '2026-12-12',
+    title: { no: 'Alle trendvalg på ett sted, og topplinja blir på mobil', en: 'All trend options in one place, and the top bar stays on phones' },
+    items: {
+      no: [
+        'I valgboksen for trendene står linjetykkelse, gjennomsiktighet og fyll rett under de andre valgene. Knappen «Flere valg» trengs ikke lenger der.',
+        'På mobil blir topplinja stående etter et søk, som vei inn til innstillinger og informasjon. På større skjermer viker den fortsatt for resultatene.',
+      ],
+      en: [
+        'In the trend options box, line width, transparency and fill sit right under the other options. The «More options» button is no longer needed there.',
+        'On phones the top bar stays after a search, as the way in to settings and information. On larger screens it still steps aside for the results.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.9',
     date: '2026-12-12',

@@ -1042,161 +1042,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   // The view's options: above the chart in the classic layout; in tile mode right under the
   // key row, where the options button next to the view tile is.
-  const optionsPill = (
-      <ToolPill
-        id="trend-options"
-        label={t.pillOptions}
-        summary={`${view === 'lines' ? t.viewLines : view === 'heatmap' ? t.viewHeatmap : view === 'circles' ? t.viewCircles : t.viewBreadth}${isBreadth ? '' : ` · ${metricShortLabel}`}`}
-      >
-      <div className="trend-toolbar">
-        <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
-          {VIEWS.map((v) => (
-            <button
-              type="button"
-              key={v}
-              className="view-switch-btn"
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-            >
-              {v === 'lines' ? t.viewLines : v === 'heatmap' ? t.viewHeatmap : v === 'circles' ? t.viewCircles : t.viewBreadth}
-            </button>
-          ))}
-        </div>
-
-        {isBreadth ? (
-          <label className="field-inline">
-            <input type="checkbox" checked={breadthNorm} onChange={(e) => setBreadthNorm(e.target.checked)} />
-            {t.breadthNormLabel}
-          </label>
-        ) : (
-        <div className="field-inline">
-          <label htmlFor={metricGroupName}>{t.metricLabel}</label>
-          <select
-            id={metricGroupName}
-            value={metric}
-            disabled={isBreadth}
-            onChange={(e) => setMetric(e.target.value as MetricType)}
-          >
-            <option value="perMillion">{t.metricPpm}</option>
-            <option value="cohort">{t.metricCohort}</option>
-            <option value="docShare">{t.metricCoverage}</option>
-            <option value="concentration">{t.metricIntensity}</option>
-            <option value="clumping">{t.metricClumping}</option>
-            <option value="total">{t.metricTotal}</option>
-            <option value="cumulative">{t.metricCumulative}</option>
-          </select>
-        </div>
-        )}
-
-        {isBreadth ? (
-          <div className="field-inline">
-            <label htmlFor={`${smoothSelectId}-breadth-bin`}>{t.breadthBinLabel}</label>
-            <select
-              id={`${smoothSelectId}-breadth-bin`}
-              value={breadthBin}
-              onChange={(e) => setBreadthBin(Number(e.target.value))}
-            >
-              {BREADTH_BIN_CHOICES.map((b) => (
-                <option key={b} value={b}>
-                  {b === 0 ? t.breadthBinAuto(breadthBinSize(years)) : t.breadthBinYears(b)}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : (
-        <div className="field-inline">
-          <label htmlFor={smoothSelectId}>{t.smoothingLabel}</label>
-          <select
-            id={smoothSelectId}
-            value={smoothing}
-            disabled={metric === 'cumulative' || isBreadth}
-            onChange={(e) => setSmoothing(Number(e.target.value))}
-          >
-            <option value={1}>{t.smooth1}</option>
-            <option value={3}>{t.smooth3}</option>
-            <option value={5}>{t.smooth5}</option>
-            <option value={11}>{t.smooth11}</option>
-          </select>
-        </div>
-        )}
-
-        <button
-          type="button"
-          className="btn-secondary"
-          aria-expanded={showStyleBox}
-          onClick={() => setShowStyleBox((v) => !v)}
-          disabled={computedSeries.length === 0}
-        >
-          ⚙ {t.moreOptionsBtn}
-        </button>
-
-        <div className="trend-menu-wrap" ref={downloadMenuRef}>
-          <button
-            type="button"
-            className="btn-secondary"
-            aria-haspopup="menu"
-            aria-expanded={showDownloadMenu}
-            onClick={() => setShowDownloadMenu((v) => !v)}
-            disabled={computedSeries.length === 0 || years.length === 0}
-          >
-            ⬇ {t.downloadMenuBtn}
-          </button>
-          {showDownloadMenu && (
-            <div className="trend-menu" role="menu">
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setShowDownloadMenu(false);
-                  if (view !== 'lines') exportGridPng();
-                  else exportPng();
-                }}
-              >
-                {t.menuPng}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setShowDownloadMenu(false);
-                  exportSvg();
-                }}
-              >
-                {t.menuSvg}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setShowDownloadMenu(false);
-                  exportExcel();
-                }}
-              >
-                {t.menuExcel}
-              </button>
-              <button
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={showNumbers}
-                onClick={() => {
-                  setShowDownloadMenu(false);
-                  setShowNumbers((v) => !v);
-                }}
-              >
-                {showNumbers ? t.hideNumbers : t.showNumbers}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-      </ToolPill>
-  );
-
-  return (
-    <div className="panel-inner">
-      {!pillMode && optionsPill}
-
-      {showStyleBox && computedSeries.length > 0 && (
+  // Extra curve options: behind «Flere valg» in the classic layout, always shown in the tile
+  // mode's options dialog, where nothing competes for attention.
+  const styleBox =
+    computedSeries.length > 0 ? (
         <div className="curve-style-toolbox" role="region" aria-label={t.moreOptionsBtn}>
           {isBreadth ? (
             <>
@@ -1344,7 +1193,167 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             </>
           )}
         </div>
-      )}
+    ) : null;
+
+  const optionsPill = (
+      <ToolPill
+        id="trend-options"
+        label={t.pillOptions}
+        summary={`${view === 'lines' ? t.viewLines : view === 'heatmap' ? t.viewHeatmap : view === 'circles' ? t.viewCircles : t.viewBreadth}${isBreadth ? '' : ` · ${metricShortLabel}`}`}
+      >
+      <div className="trend-toolbar">
+        <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
+          {VIEWS.map((v) => (
+            <button
+              type="button"
+              key={v}
+              className="view-switch-btn"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+            >
+              {v === 'lines' ? t.viewLines : v === 'heatmap' ? t.viewHeatmap : v === 'circles' ? t.viewCircles : t.viewBreadth}
+            </button>
+          ))}
+        </div>
+
+        {isBreadth ? (
+          <label className="field-inline">
+            <input type="checkbox" checked={breadthNorm} onChange={(e) => setBreadthNorm(e.target.checked)} />
+            {t.breadthNormLabel}
+          </label>
+        ) : (
+        <div className="field-inline">
+          <label htmlFor={metricGroupName}>{t.metricLabel}</label>
+          <select
+            id={metricGroupName}
+            value={metric}
+            disabled={isBreadth}
+            onChange={(e) => setMetric(e.target.value as MetricType)}
+          >
+            <option value="perMillion">{t.metricPpm}</option>
+            <option value="cohort">{t.metricCohort}</option>
+            <option value="docShare">{t.metricCoverage}</option>
+            <option value="concentration">{t.metricIntensity}</option>
+            <option value="clumping">{t.metricClumping}</option>
+            <option value="total">{t.metricTotal}</option>
+            <option value="cumulative">{t.metricCumulative}</option>
+          </select>
+        </div>
+        )}
+
+        {isBreadth ? (
+          <div className="field-inline">
+            <label htmlFor={`${smoothSelectId}-breadth-bin`}>{t.breadthBinLabel}</label>
+            <select
+              id={`${smoothSelectId}-breadth-bin`}
+              value={breadthBin}
+              onChange={(e) => setBreadthBin(Number(e.target.value))}
+            >
+              {BREADTH_BIN_CHOICES.map((b) => (
+                <option key={b} value={b}>
+                  {b === 0 ? t.breadthBinAuto(breadthBinSize(years)) : t.breadthBinYears(b)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+        <div className="field-inline">
+          <label htmlFor={smoothSelectId}>{t.smoothingLabel}</label>
+          <select
+            id={smoothSelectId}
+            value={smoothing}
+            disabled={metric === 'cumulative' || isBreadth}
+            onChange={(e) => setSmoothing(Number(e.target.value))}
+          >
+            <option value={1}>{t.smooth1}</option>
+            <option value={3}>{t.smooth3}</option>
+            <option value={5}>{t.smooth5}</option>
+            <option value={11}>{t.smooth11}</option>
+          </select>
+        </div>
+        )}
+
+        {!pillMode && (
+          <button
+            type="button"
+            className="btn-secondary"
+            aria-expanded={showStyleBox}
+            onClick={() => setShowStyleBox((v) => !v)}
+            disabled={computedSeries.length === 0}
+          >
+            ⚙ {t.moreOptionsBtn}
+            </button>
+        )}
+
+        <div className="trend-menu-wrap" ref={downloadMenuRef}>
+          <button
+            type="button"
+            className="btn-secondary"
+            aria-haspopup="menu"
+            aria-expanded={showDownloadMenu}
+            onClick={() => setShowDownloadMenu((v) => !v)}
+            disabled={computedSeries.length === 0 || years.length === 0}
+          >
+            ⬇ {t.downloadMenuBtn}
+          </button>
+          {showDownloadMenu && (
+            <div className="trend-menu" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setShowDownloadMenu(false);
+                  if (view !== 'lines') exportGridPng();
+                  else exportPng();
+                }}
+              >
+                {t.menuPng}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setShowDownloadMenu(false);
+                  exportSvg();
+                }}
+              >
+                {t.menuSvg}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setShowDownloadMenu(false);
+                  exportExcel();
+                }}
+              >
+                {t.menuExcel}
+              </button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={showNumbers}
+                onClick={() => {
+                  setShowDownloadMenu(false);
+                  setShowNumbers((v) => !v);
+                }}
+              >
+                {showNumbers ? t.hideNumbers : t.showNumbers}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+        {pillMode && styleBox}
+      </ToolPill>
+  );
+
+  return (
+    <div className="panel-inner">
+      {!pillMode && optionsPill}
+
+      {!pillMode && showStyleBox && styleBox}
+
 
       {loading && <PendingStatus label={t.trendLoadingStatus} />}
 
