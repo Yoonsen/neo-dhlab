@@ -328,10 +328,11 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
         <Cover urn={m.urn} title={title} noCover={t.docsNoCover} />
         <span className="docs-card-title">{title}</span>
         {date && <span className="docs-card-year muted">{date}</span>}
+        {extra && <span className="docs-card-typicality">{extra}</span>}
         {/* More on hover or focus: author, full title, place. */}
         <span className="docs-card-more" aria-hidden="true">
           <strong>{title}</strong>
-          {[author, date, place, extra].filter(Boolean).join(' · ')}
+          {[author, date, place].filter(Boolean).join(' · ')}
         </span>
       </>
     );

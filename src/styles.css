@@ -128,6 +128,7 @@
   --accent-hover: #ffebeb;
   --accent-soft: rgb(253 242 242 / 0.14);
   --speed-green: #6ee7b7;
+  --typicality: #8fd3ff;
   --speed-bg: rgb(16 185 129 / 0.16);
   --border: #523557;
   --border-subtle: #40263e;
@@ -153,6 +154,7 @@
   --accent-hover: #ffffff;
   --accent-soft: rgb(255 255 255 / 0.1);
   --speed-green: #6ee7b7;
+  --typicality: #8fd3ff;
   --speed-bg: rgb(16 185 129 / 0.16);
   --border: #444444;
   --border-subtle: #333333;
@@ -177,6 +179,7 @@
   --accent-hover: #ffffff;
   --accent-soft: rgb(255 235 235 / 0.14);
   --speed-green: #6ee7b7;
+  --typicality: #8fd3ff;
   --speed-bg: rgb(16 185 129 / 0.16);
   --border: #74264a;
   --border-subtle: #5a123a;
@@ -4129,4 +4132,10 @@ tbody th {
   .docs-cluster-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+/* Typicality on a cluster's cover: its own line, bold, in the accent colour. */
+.docs-card-typicality {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--typicality, #0b5f8a);
 }

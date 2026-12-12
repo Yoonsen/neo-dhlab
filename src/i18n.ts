@@ -477,10 +477,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsClustering: 'Grupperer dokumentene etter kollokatene …',
     docsClusterHead: (n) => `${n.toLocaleString('nb-NO')} ${n === 1 ? 'dokument' : 'dokumenter'}`,
     docsClusterMake: 'Lag korpus av klyngen',
-    docsTypicality: (sim) => `typiskhet ${sim.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    docsTypicality: (sim) => `typiskhet: ${sim.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     docsCorpusClusterLabel: (expr, words) => `${expr} · ${words.join(', ')}`,
     docsClustersNote: (docs, cols, seconds) =>
-      `${docs.toLocaleString('nb-NO')} dokumenter med treff er gruppert etter hvor ofte de bruker de ${cols} sterkeste kollokatene til uttrykket (tf-idf, k-means). Ordene ved hver klynge er de som skiller den mest fra resten, og forsidene er klyngens mest typiske dokumenter: de som ligger nærmest midtpunktet (typiskheten, en cosinus mellom 0 og 1, vises når du holder over). Korpus av en klynge tar bare dokumentene i utvalget. ${seconds.toLocaleString('nb-NO', { maximumFractionDigits: 1 })} s.`,
+      `${docs.toLocaleString('nb-NO')} dokumenter med treff er gruppert etter hvor ofte de bruker de ${cols} sterkeste kollokatene til uttrykket (tf-idf, k-means). Ordene ved hver klynge er de som skiller den mest fra resten, og forsidene er klyngens mest typiske dokumenter: de som ligger nærmest midtpunktet (typiskheten under hver forside er en cosinus mellom 0 og 1, der 1 er midt i klyngen). Korpus av en klynge tar bare dokumentene i utvalget. ${seconds.toLocaleString('nb-NO', { maximumFractionDigits: 1 })} s.`,
     docsClustersUnassigned: (n) =>
       `${n.toLocaleString('nb-NO')} ${n === 1 ? 'dokument har' : 'dokumenter har'} ingen av kollokatene og står utenfor.`,
     docsNoCover: 'Ingen forside',
@@ -981,10 +981,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsClustering: 'Grouping the documents by collocates …',
     docsClusterHead: (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'document' : 'documents'}`,
     docsClusterMake: 'Make a corpus of the cluster',
-    docsTypicality: (sim) => `typicality ${sim.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    docsTypicality: (sim) => `typicality: ${sim.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     docsCorpusClusterLabel: (expr, words) => `${expr} · ${words.join(', ')}`,
     docsClustersNote: (docs, cols, seconds) =>
-      `${docs.toLocaleString('en-GB')} documents with hits are grouped by how often they use the expression's ${cols} strongest collocates (tf-idf, k-means). The words by each cluster are those that set it most apart from the rest, and the covers are the cluster's most typical documents: those closest to its centre (the typicality, a cosine between 0 and 1, shows on hover). A corpus of a cluster holds only the documents in the sample. ${seconds.toLocaleString('en-GB', { maximumFractionDigits: 1 })} s.`,
+      `${docs.toLocaleString('en-GB')} documents with hits are grouped by how often they use the expression's ${cols} strongest collocates (tf-idf, k-means). The words by each cluster are those that set it most apart from the rest, and the covers are the cluster's most typical documents: those closest to its centre (the typicality under each cover is a cosine between 0 and 1, where 1 is the middle of the cluster). A corpus of a cluster holds only the documents in the sample. ${seconds.toLocaleString('en-GB', { maximumFractionDigits: 1 })} s.`,
     docsClustersUnassigned: (n) =>
       `${n.toLocaleString('en-GB')} ${n === 1 ? 'document has' : 'documents have'} none of the collocates and are left out.`,
     docsNoCover: 'No cover',
