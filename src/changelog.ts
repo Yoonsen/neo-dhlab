@@ -10,17 +10,37 @@ export const CURRENT_BUILD_ID: string =
 export interface ChangelogRelease {
   version: string;
   date: string;
-  title: Record<UiLang, string>;
-  items: Record<UiLang, string[]>;
+  /** Nynorsk is optional: a release without it shows the Bokmål text. */
+  title: Record<'no' | 'en', string> & Partial<Record<UiLang, string>>;
+  items: Record<'no' | 'en', string[]> & Partial<Record<UiLang, string[]>>;
 }
 
 /**
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.17';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.18';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.18',
+    date: '2026-12-12',
+    title: { no: 'Appen på nynorsk', nn: 'Appen på nynorsk', en: 'The app in Nynorsk' },
+    items: {
+      no: [
+        'Velg NNO under globusen i topplinja for å bruke appen på nynorsk. Eldre nyheter står fortsatt på bokmål.',
+        'Nordsamisk (SME) kommer når en ordliste er lest av samiske fagfolk.',
+      ],
+      nn: [
+        'Vel NNO under globusen i topplinja for å bruke appen på nynorsk. Eldre nyheiter står framleis på bokmål.',
+        'Nordsamisk (SME) kjem når ei ordliste er lesen av samiske fagfolk.',
+      ],
+      en: [
+        'Pick NNO under the globe in the top bar to use the app in Nynorsk. Older news stays in Bokmål.',
+        'North Sámi (SME) will follow once a word list has been read by Sámi specialists.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.17',
     date: '2026-12-12',

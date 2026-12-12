@@ -199,6 +199,10 @@ export const App: React.FC = () => {
   const [serverLoad, setServerLoad] = useState<ServerLoad | null>(null);
   const [themeVolume, setThemeVolume] = useState<ThemeVolume>(loadThemeVolume);
   const [uiLang, setUiLang] = useState<UiLang>(loadUiLang);
+  // The page's language follows the UI language from the start (nb, nn, en), not only after a change.
+  useEffect(() => {
+    document.documentElement.lang = uiLang === 'no' ? 'nb' : uiLang;
+  }, [uiLang]);
   const [doctype, setDoctype] = useState<string[]>(getAppDoctype());
   const chooseDoctype = (next: string[]) => {
     setAppDoctype(next);

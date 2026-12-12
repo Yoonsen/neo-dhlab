@@ -1,13 +1,15 @@
-export type UiLang = 'no' | 'en';
+import { NN_STRINGS } from './i18n-nn';
+
+export type UiLang = 'no' | 'nn' | 'en';
 
 export const UI_LANG_OPTIONS: { code: UiLang; label: string; short: string }[] = [
   { code: 'no', label: 'Norsk bokmål', short: 'NOB' },
+  { code: 'nn', label: 'Norsk nynorsk', short: 'NNO' },
   { code: 'en', label: 'English', short: 'ENG' },
 ];
 
 /** Languages planned for the interface: shown in the language menu, not selectable yet. */
 export const UI_LANG_PLANNED: { label: string; short: string }[] = [
-  { label: 'Norsk nynorsk', short: 'NNO' },
   { label: 'Davvisámegiella', short: 'SME' },
 ];
 
@@ -904,6 +906,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     helpCopyright:
       'Konkordansvisningen følger Nasjonalbibliotekets rammer for opphavsrett: maks 25 ord per utdrag (klippet ved avsnitt), maks 2 000 linjer og maks 10 % av hver bok.',
   },
+  nn: NN_STRINGS,
   en: {
     brandSub: 'DHLAB · Corpus Engine',
     profileCalm: 'Calm · grey',
@@ -1442,6 +1445,21 @@ function nounSwaps(lang: UiLang, doctype: string[]): Swap[] {
   const size = doctype.length === 1 ? COLLECTION_SIZES[doctype[0]] : undefined;
   const docs = collectionDocs(doctype);
   const tokens = size?.billionTokens ?? doctype.reduce((n, d) => n + (COLLECTION_SIZES[d]?.billionTokens ?? 0), 0);
+  if (lang === 'nn') {
+    const [sg, def, pl, plDef, coll] = news
+      ? ['avis', 'avisa', 'aviser', 'avisene', 'avissamlinga']
+      : ['dokument', 'dokumentet', 'dokument', 'dokumenta', 'samlinga'];
+    const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
+    return [
+      [w('boksamlinga'), coll], [w('Boksamlinga'), cap(coll)],
+      [w('bøkene'), plDef], [w('Bøkene'), cap(plDef)],
+      [w('bøker'), pl], [w('Bøker'), cap(pl)],
+      [w('boka'), def], [w('Boka'), cap(def)],
+      [w('bok'), sg], [w('Bok'), cap(sg)],
+      [/713 913/g, docs.toLocaleString('nb-NO')],
+      ...(tokens > 0 ? [[/38,5 (mrd\.|milliardar)/g, `${tokens.toLocaleString('nb-NO')} $1`] as Swap] : []),
+    ];
+  }
   if (lang === 'no') {
     const [sg, def, defGen, pl, plDef, coll] = news
       ? ['avis', 'avisa', 'avisas', 'aviser', 'avisene', 'avissamlingen']

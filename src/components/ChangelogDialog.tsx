@@ -54,9 +54,11 @@ export const ChangelogDialog: React.FC<ChangelogDialogProps> = ({
         {updateAvailable && (
           <div className="info-banner" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
             <span>
-              {lang === 'no'
-                ? 'En nyere versjon av appen er rullet ut på serveren.'
-                : 'A newer version of the application has been deployed.'}
+              {lang === 'en'
+                ? 'A newer version of the application has been deployed.'
+                : lang === 'nn'
+                  ? 'Ein nyare versjon av appen er rulla ut på serveren.'
+                  : 'En nyere versjon av appen er rullet ut på serveren.'}
             </span>
             <button
               type="button"
@@ -71,13 +73,13 @@ export const ChangelogDialog: React.FC<ChangelogDialogProps> = ({
         {CHANGELOG_RELEASES.map((rel, idx) => (
           <section key={rel.version} className="help-section changelog-card">
             <div className="changelog-card-header">
-              <h3>{rel.title[lang]}</h3>
+              <h3>{rel.title[lang] ?? rel.title.no}</h3>
               <span className="badge-mode">
                 {rel.date} {idx === 0 ? '· NY' : ''}
               </span>
             </div>
             <ul>
-              {rel.items[lang].map((bullet, bIdx) => (
+              {(rel.items[lang] ?? rel.items.no).map((bullet, bIdx) => (
                 <li key={bIdx}>{bullet}</li>
               ))}
             </ul>
