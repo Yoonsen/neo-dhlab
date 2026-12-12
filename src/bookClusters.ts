@@ -96,7 +96,10 @@ export async function fetchBookTermMatrix(
 }
 
 export interface BookCluster {
+  /** Most typical first: cosine similarity to the cluster's centre, highest first. */
   ids: number[];
+  /** Cosine similarity to the centre (0–1), in the order of `ids`. */
+  typicality: number[];
   /** Words that set the cluster apart from the rest, strongest first. */
   words: string[];
 }
@@ -214,14 +217,23 @@ export function clusterBooks(m: BookTermMatrix, k: number): BookClustering {
   for (const i of live) for (let w = 0; w < nw; w++) overall[w] += X[i][w] / live.length;
   const clusters: BookCluster[] = [];
   for (let j = 0; j < kk; j++) {
-    const members = live.filter((i) => best!.labels[i] === j);
+    const centre = best.centroids[j];
+    const members = live
+      .filter((i) => best!.labels[i] === j)
+      .map((i) => ({ i, sim: dot(X[i], centre) }))
+      .sort((a, b) => b.sim - a.sim)
+      .map((x) => x.i);
     if (members.length === 0) continue;
     const mean = new Float64Array(nw);
     for (const i of members) for (let w = 0; w < nw; w++) mean[w] += X[i][w] / members.length;
     const order = Array.from({ length: nw }, (_, w) => w)
       .filter((w) => mean[w] - overall[w] > 0)
       .sort((a, b) => mean[b] - overall[b] - (mean[a] - overall[a]));
-    clusters.push({ ids: members.map((i) => m.books[i]), words: order.slice(0, 8).map((w) => m.words[w]) });
+    clusters.push({
+      ids: members.map((i) => m.books[i]),
+      typicality: members.map((i) => dot(X[i], centre)),
+      words: order.slice(0, 8).map((w) => m.words[w]),
+    });
   }
   clusters.sort((a, b) => b.ids.length - a.ids.length);
   return { clusters, unassigned };

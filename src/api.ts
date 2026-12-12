@@ -2544,6 +2544,18 @@ export async function inspectCorpusSample(
   return { rows, ms: { metadata: Math.round(performance.now() - t0) } };
 }
 
+/** Metadata for given documents, in the order given (for documents ranked elsewhere). */
+export async function fetchDocsInOrder(
+  baseUrl: string,
+  ids: number[],
+  signal?: AbortSignal
+): Promise<BookMetadataRow[]> {
+  if (ids.length === 0) return [];
+  const { data } = await fetchMetadata(baseUrl, { dhlabids: ids, fields: INSPECT_FIELDS }, signal);
+  const byId = new Map(data.rows.map((r) => [r.dhlabid, r]));
+  return ids.map((id) => byId.get(id)).filter((r): r is BookMetadataRow => Boolean(r));
+}
+
 /** At most this many documents go into a corpus made from all hits (the server's cap for returnCorpus). */
 export const HITS_CORPUS_MAX = 1000000;
 

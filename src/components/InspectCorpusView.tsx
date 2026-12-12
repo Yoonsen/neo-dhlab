@@ -9,7 +9,7 @@ import {
   buildNbItemUrl,
   corpusFromHits,
   inspectCorpus,
-  inspectCorpusSample,
+  fetchDocsInOrder,
   normalizeAuthorName,
 } from '../api';
 import { BookClustering, BookTermMatrix, clusterBooks, fetchBookTermMatrix } from '../bookClusters';
@@ -274,11 +274,11 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
           setMatrix(m);
         }
         const clustering = clusterBooks(m, clusterK);
-        const samples = await Promise.all(
-          clustering.clusters.map((c) =>
-            inspectCorpusSample(baseUrl, { ...poolNow, ids: c.ids }, CLUSTER_SHOW, signal).then((s) => s.rows)
-          )
-        );
+        // The most typical documents of each cluster, in one metadata call.
+        const top = clustering.clusters.map((c) => c.ids.slice(0, CLUSTER_SHOW));
+        const rows = await fetchDocsInOrder(baseUrl, top.flat(), signal);
+        const byId = new Map(rows.map((r) => [r.dhlabid, r]));
+        const samples = top.map((ids) => ids.map((id) => byId.get(id)).filter((r): r is BookMetadataRow => Boolean(r)));
         if (signal.aborted) return;
         setClusterView({ key, k: clusterK, clustering, samples });
       } catch (err) {
@@ -317,7 +317,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
 
   const totalMs = sample ? sample.poolMs + sample.ms.metadata : 0;
 
-  const renderCard = (m: BookMetadataRow) => {
+  const renderCard = (m: BookMetadataRow, extra?: string) => {
     const url = buildNbItemUrl(m.urn, parsed);
     const date = formatDate(m);
     const author = normalizeAuthorName(m.authors);
@@ -331,11 +331,11 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
         {/* More on hover or focus: author, full title, place. */}
         <span className="docs-card-more" aria-hidden="true">
           <strong>{title}</strong>
-          {[author, date, place].filter(Boolean).join(' · ')}
+          {[author, date, place, extra].filter(Boolean).join(' · ')}
         </span>
       </>
     );
-    const label = [title, author, date, place].filter(Boolean).join(', ');
+    const label = [title, author, date, place, extra].filter(Boolean).join(', ');
     const picked = picks.has(m.dhlabid);
     return (
       <li key={m.dhlabid} className={`docs-card${picked ? ' is-picked' : ''}`}>
@@ -478,7 +478,11 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
                         {t.docsClusterMake}
                       </button>
                     </div>
-                    <ol className="docs-grid docs-cluster-grid">{(clusterView.samples[i] ?? []).map(renderCard)}</ol>
+                    <ol className="docs-grid docs-cluster-grid">
+                      {(clusterView.samples[i] ?? []).map((m) =>
+                        renderCard(m, t.docsTypicality(c.typicality[c.ids.indexOf(m.dhlabid)] ?? 0))
+                      )}
+                    </ol>
                   </li>
                 ))}
               </ol>
@@ -510,7 +514,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
           {sample.rows.length === 0 && <p className="muted">{t.docsNone}</p>}
           {layout === 'covers' ? (
             <ol className="docs-grid">
-              {sample.rows.map(renderCard)}
+              {sample.rows.map((m) => renderCard(m))}
             </ol>
           ) : (
           <ol className="docs-list">

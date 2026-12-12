@@ -29,10 +29,12 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       no: [
         'Dokumenter kan vises som klynger: dokumentene med treff grupperes etter hvor ofte de bruker de sterkeste kollokatene til uttrykket, slik at ulike bruk av ordet skilles fra hverandre. Hver klynge viser ordene som kjennetegner den og et utvalg forsider, og kan gjøres til et korpus.',
         'Antall klynger velges under valgknappen; et nytt antall regnes ut i nettleseren med en gang.',
+        'Forsidene i hver klynge er klyngens mest typiske dokumenter, de som ligger nærmest midtpunktet. Typiskheten vises når du holder over en forside.',
       ],
       en: [
         "Documents can show as clusters: the documents with hits are grouped by how often they use the expression's strongest collocates, so different uses of the word come apart. Each cluster shows the words that mark it and a sample of covers, and can be made into a corpus.",
         'The number of clusters is set under the options button; a new number is computed in the browser at once.',
+        "The covers in each cluster are its most typical documents, those closest to its centre. The typicality shows when you hover over a cover.",
       ],
     },
   },
