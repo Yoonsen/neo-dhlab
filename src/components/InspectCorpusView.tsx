@@ -12,6 +12,7 @@ import {
 import { UiStrings } from '../i18n';
 import { PendingStatus } from './PendingStatus';
 import { ViewTileSlot } from '../ViewTileSlot';
+import { ToolPill } from '../PillMode';
 
 interface InspectCorpusViewProps {
   t: UiStrings;
@@ -25,6 +26,47 @@ interface InspectCorpusViewProps {
 /** Documents with hits to draw from: the server gives a fixed sample of this size. */
 const POOL_SIZE = 1000;
 const SHOW = 20;
+
+type DocsLayout = 'list' | 'covers';
+const DOCS_LAYOUT_KEY = 'neo-dhlab-docs-layout';
+
+function loadDocsLayout(): DocsLayout {
+  try {
+    return localStorage.getItem(DOCS_LAYOUT_KEY) === 'covers' ? 'covers' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
+/**
+ * The cover from Nettbiblioteket's IIIF image service, about 300 px tall: the book cover (C1), or for a
+ * newspaper its first page (1_001). The service only takes the "0,h" size form: a standard ",h" returns
+ * the full image (hundreds of kB).
+ */
+function coverUrl(urn: string | null | undefined): string | null {
+  if (!urn || !/^URN:NBN:no-nb_/i.test(urn)) return null;
+  const image = /_digavis_/i.test(urn) ? `${urn}-1_001_null` : `${urn}_C1`;
+  return `https://www.nb.no/services/image/resolver/${image}/full/0,300/0/native.jpg`;
+}
+
+/** A cover that falls back to a quiet card with the title when there is no image. */
+const Cover: React.FC<{ urn?: string | null; title: string; noCover: string }> = ({ urn, title, noCover }) => {
+  const src = coverUrl(urn);
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className="docs-cover docs-cover-empty" aria-hidden="true">
+        <span className="docs-cover-empty-title">{title}</span>
+        <span className="docs-cover-empty-note">{noCover}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="docs-cover">
+      <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+    </div>
+  );
+};
 
 interface Pool extends InspectCorpusPool {
   key: string;
@@ -50,6 +92,15 @@ function formatDate(meta: BookMetadataRow & { timestamp?: number | string }): st
  */
 export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl, corpus, parsedList, doctypeKey }) => {
   const [exprIndex, setExprIndex] = useState(0);
+  const [layout, setLayoutState] = useState<DocsLayout>(loadDocsLayout);
+  const setLayout = (next: DocsLayout) => {
+    setLayoutState(next);
+    try {
+      localStorage.setItem(DOCS_LAYOUT_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  };
   const parsed = parsedList[Math.min(exprIndex, parsedList.length - 1)] ?? null;
   const [pool, setPool] = useState<Pool | null>(null);
   const [sample, setSample] = useState<Sample | null>(null);
@@ -126,6 +177,25 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
         </button>
       </div>
 
+      <ToolPill id="docs-layout" label={t.docsLayoutLabel}>
+        <div className="docs-layout-row">
+          <span className="docs-layout-label">{t.docsLayoutLabel}</span>
+          <div className="view-switch" role="group" aria-label={t.docsLayoutLabel}>
+            {(['list', 'covers'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                className="view-switch-btn"
+                aria-pressed={layout === l}
+                onClick={() => setLayout(l)}
+              >
+                {l === 'list' ? t.docsLayoutList : t.docsLayoutCovers}
+              </button>
+            ))}
+          </div>
+        </div>
+      </ToolPill>
+
       {error && (
         <div role="alert" className="error-banner">
           {error}
@@ -142,6 +212,43 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
             </span>
           </p>
           {sample.rows.length === 0 && <p className="muted">{t.docsNone}</p>}
+          {layout === 'covers' ? (
+            <ol className="docs-grid">
+              {sample.rows.map((m) => {
+                const url = buildNbItemUrl(m.urn, parsed);
+                const date = formatDate(m);
+                const author = normalizeAuthorName(m.authors);
+                const place = [m.city, m.publisher].filter(Boolean).join(': ');
+                const title = m.title || String(m.dhlabid);
+                const body = (
+                  <>
+                    <Cover urn={m.urn} title={title} noCover={t.docsNoCover} />
+                    <span className="docs-card-title">{title}</span>
+                    {date && <span className="docs-card-year muted">{date}</span>}
+                    {/* More on hover or focus: author, full title, place. */}
+                    <span className="docs-card-more" aria-hidden="true">
+                      <strong>{title}</strong>
+                      {[author, date, place].filter(Boolean).join(' · ')}
+                    </span>
+                  </>
+                );
+                const label = [title, author, date, place].filter(Boolean).join(', ');
+                return (
+                  <li key={m.dhlabid} className="docs-card">
+                    {url ? (
+                      <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label}>
+                        {body}
+                      </a>
+                    ) : (
+                      <div tabIndex={0} aria-label={label}>
+                        {body}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
           <ol className="docs-list">
             {sample.rows.map((m) => {
               const url = buildNbItemUrl(m.urn, parsed);
@@ -165,6 +272,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({ t, baseUrl
               );
             })}
           </ol>
+          )}
           <p className="muted docs-note">{t.docsNote}</p>
         </>
       )}

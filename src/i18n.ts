@@ -75,6 +75,10 @@ export interface UiStrings {
   docsEmptyHint: string;
   docsExprLabel: string;
   docsNewSample: string;
+  docsLayoutLabel: string;
+  docsLayoutList: string;
+  docsLayoutCovers: string;
+  docsNoCover: string;
   docsLoading: string;
   docsSummary: (docs: number, shown: number) => string;
   docsTiming: (total: number, pool: number, metadata: number) => string;
@@ -452,6 +456,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsEmptyHint: 'Søk etter noe for å se et utvalg av dokumentene med treff.',
     docsExprLabel: 'Uttrykk',
     docsNewSample: 'Nytt utvalg',
+    docsLayoutLabel: 'Vis som',
+    docsLayoutList: 'Liste',
+    docsLayoutCovers: 'Forsider',
+    docsNoCover: 'Ingen forside',
     docsLoading: 'Henter dokumenter med treff …',
     docsSummary: (docs, shown) =>
       `${docs.toLocaleString('nb-NO')} dokumenter med treff. Her er ${shown} av dem, tilfeldig valgt.`,
@@ -934,6 +942,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsEmptyHint: 'Search for something to see a sample of the documents with hits.',
     docsExprLabel: 'Expression',
     docsNewSample: 'New sample',
+    docsLayoutLabel: 'Show as',
+    docsLayoutList: 'List',
+    docsLayoutCovers: 'Covers',
+    docsNoCover: 'No cover',
     docsLoading: 'Fetching documents with hits …',
     docsSummary: (docs, shown) =>
       `${docs.toLocaleString('en-GB')} documents with hits. Here are ${shown} of them, picked at random.`,

@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.13';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.14';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.14',
+    date: '2026-12-12',
+    title: { no: 'Dokumenter med forsider', en: 'Documents with covers' },
+    items: {
+      no: [
+        'Dokumentvisningen kan vise forsider i et rutenett i stedet for en liste: bokomslaget, eller førstesiden for aviser, hentet fra Nettbiblioteket. Under hver forside står tittel og år, og mer kommer fram når du holder over eller går til den med tastaturet. Velg «Liste» eller «Forsider» i valgboksen. Lista er standard.',
+      ],
+      en: [
+        'The documents view can show covers in a grid instead of a list: the book cover, or the first page for newspapers, from Nettbiblioteket. Title and year sit under each cover, and more shows on hover or keyboard focus. Choose «List» or «Covers» in the options box. The list is the default.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.13',
     date: '2026-12-12',
