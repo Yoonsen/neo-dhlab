@@ -680,7 +680,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     cacheToggleHint:
       'Med cache på vises svar på søk du har gjort før i økten, med en gang. Slå den av for å hente alle svar på nytt fra serveren, for eksempel for å måle svartid.',
     zoomDragHint: 'Dra i grafen for å zoome inn på en periode. Knip med to fingre (eller på styreflata) for å zoome inn og ut.',
-    zoomResetHint: 'Dra eller knip for å zoome, dobbeltklikk eller dobbelttrykk for hele perioden',
+    zoomResetHint: 'Dra eller knip for å zoome (på berøringsskjerm flytter én finger perioden), dobbeltklikk eller dobbelttrykk for hele perioden',
     zoomShowing: 'Viser',
     zoomResetBtn: (from, to) => `Hele perioden (${from}–${to})`,
     trendViewLabel: 'Visning',
@@ -1150,7 +1150,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     cacheToggleHint:
       'With the cache on, answers to searches you have already run in this session appear at once. Turn it off to fetch every answer from the server again, for example to measure response times.',
     zoomDragHint: 'Drag across the chart to zoom in on a period. Pinch with two fingers (or on the trackpad) to zoom in and out.',
-    zoomResetHint: 'Drag or pinch to zoom, double-click or double-tap for the full period',
+    zoomResetHint: 'Drag or pinch to zoom (on touch screens one finger moves the period), double-click or double-tap for the full period',
     zoomShowing: 'Showing',
     zoomResetBtn: (from, to) => `Full period (${from}–${to})`,
     trendViewLabel: 'View',

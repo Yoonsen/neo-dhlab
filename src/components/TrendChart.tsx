@@ -921,6 +921,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const pinchRef = useRef<{ dist: number; midYear: number; span: number } | null>(null);
   const lastTapRef = useRef(0);
   const tapStartXRef = useRef<number | null>(null);
+  // One finger on a zoomed chart moves the period, as on a map; at full period it picks one.
+  const panRef = useRef<{ x: number; from: number; span: number } | null>(null);
 
   /** Show the years from..to, kept inside the corpus' period and at least MIN_ZOOM_SPAN wide. */
   const zoomToSpan = (from: number, to: number) => {
@@ -996,6 +998,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       if (e.touches.length < 2 || !overlay) return;
       e.preventDefault();
       setDragStartIdx(null);
+      panRef.current = null;
       startPinch(xsOf(e), overlay);
     };
     const onTouchMove = (e: TouchEvent) => {
@@ -1708,6 +1711,13 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 fill="transparent"
                 onPointerMove={(e) => {
                   if (pinchRef.current) return;
+                  const pan = panRef.current;
+                  if (pan) {
+                    const box = e.currentTarget.getBoundingClientRect();
+                    const from = pan.from - ((e.clientX - pan.x) / box.width) * pan.span;
+                    zoomToSpan(from, from + pan.span);
+                    return;
+                  }
                   setHoverIndex(indexFromPointer(e));
                 }}
                 onPointerDown={(e) => {
@@ -1718,14 +1728,27 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     // the pointer is already gone: the drag still works without capture
                   }
                   if (pinchRef.current) return;
-                  if (e.pointerType === 'touch') tapStartXRef.current = e.isPrimary ? e.clientX : null;
+                  if (e.pointerType === 'touch') {
+                    tapStartXRef.current = e.isPrimary ? e.clientX : null;
+                    if (e.isPrimary && zoom && years.length < allYears.length) {
+                      panRef.current = {
+                        x: e.clientX,
+                        from: years[0],
+                        span: years[years.length - 1] - years[0],
+                      };
+                      return;
+                    }
+                  }
                   setDragStartIdx(indexFromPointer(e));
                 }}
                 onPointerUp={(e) => {
+                  const panned = panRef.current;
+                  panRef.current = null;
                   if (pinchRef.current) {
                     setDragStartIdx(null);
                     return;
                   }
+                  if (panned && Math.abs(e.clientX - panned.x) >= 10) return;
                   if (e.pointerType === 'touch') {
                     // A tap (the finger hardly moved): two in a row show the whole period, like double-click.
                     const startX = tapStartXRef.current;
@@ -1748,7 +1771,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   setDragStartIdx(null);
                   if (b - a >= 2) setZoom({ from: a, to: b });
                 }}
-                onPointerCancel={() => setDragStartIdx(null)}
+                onPointerCancel={() => {
+                  panRef.current = null;
+                  setDragStartIdx(null);
+                }}
                 onDoubleClick={() => setZoom(null)}
               >
                 <title>{zoom ? t.zoomResetHint : t.zoomDragHint}</title>

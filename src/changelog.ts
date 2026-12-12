@@ -18,9 +18,24 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.3',
+    date: '2026-12-12',
+    title: { no: 'Søkefeltet følger visualiseringen', en: 'The search field follows the visualization' },
+    items: {
+      no: [
+        'Etter et søk legger søkepanelet seg rett under visualiseringen. Er innholdet langt, blir panelet liggende nederst på skjermen mens innholdet ruller forbi.',
+        'På mobil og nettbrett flytter dra med én finger perioden når trendgrafen er zoomet inn. Med hele perioden synlig velger dra en periode, som før.',
+      ],
+      en: [
+        'After a search the search panel sits right under the visualization. When the content is long, the panel stays at the bottom of the screen while the content scrolls past.',
+        'On phones and tablets, dragging with one finger moves the period when the trend chart is zoomed in. With the whole period shown, dragging picks a period, as before.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.2',
     date: '2026-12-12',

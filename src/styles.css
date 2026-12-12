@@ -3544,3 +3544,27 @@ tbody th {
 .trend-svg-narrow .chart-axis-text {
   font-size: 14px;
 }
+
+/* After the first search the panel follows the content: right under a short visualization,
+   and held at the bottom edge while a long one (documents, concordance) scrolls past.
+   Sticky positioning does this by itself, so the panel never jumps. */
+[data-pills='on']:not([data-start='on']) .main-workspace .tabs {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+[data-pills='on']:not([data-start='on']) .workbench-body {
+  order: 1;
+  min-block-size: 0;
+}
+[data-pills='on']:not([data-start='on']) .inline-search-bar {
+  order: 2;
+  position: sticky;
+  inset-inline: auto;
+  inset-block-end: calc(var(--kb-offset, 0px) + 1.75rem + env(safe-area-inset-bottom));
+  margin-block-start: 0.5rem;
+  padding-inline: 0;
+}
+[data-pills='on']:not([data-start='on']) .app-shell {
+  padding-block-end: calc(1.75rem + env(safe-area-inset-bottom));
+}
