@@ -123,7 +123,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
   // Picked documents stay picked across new samples and searches, until a corpus is made of them.
   const [picks, setPicks] = useState<Map<number, BookMetadataRow>>(() => new Map());
   const [making, setMaking] = useState(false);
-  const [made, setMade] = useState<{ label: string; size: number; expr: string } | null>(null);
+  const [made, setMade] = useState<{ label: string; size: number } | null>(null);
   const [makeError, setMakeError] = useState<string | null>(null);
   const togglePick = (m: BookMetadataRow) =>
     setPicks((prev) => {
@@ -133,7 +133,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
       return next;
     });
 
-  const applyNewCorpus = (label: string, corpusToken: string, size: number, source: string, expr: string) => {
+  const applyNewCorpus = (label: string, corpusToken: string, size: number, source: string) => {
     onCorpusChange({
       enabled: true,
       label,
@@ -143,7 +143,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
       sourceDescription: source,
       doctype: doctype.length > 0 ? doctype : undefined,
     });
-    setMade({ label, size, expr });
+    setMade({ label, size });
   };
 
   const makeFromHits = async () => {
@@ -153,7 +153,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
     try {
       const res = await corpusFromHits(baseUrl, parsed, corpus);
       const label = t.docsCorpusAllLabel(parsed.raw, corpus.enabled ? corpus.label : null);
-      applyNewCorpus(label, res.corpusToken, res.size, `Roaring (${res.ms} ms)`, parsed.raw);
+      applyNewCorpus(label, res.corpusToken, res.size, `Roaring (${res.ms} ms)`);
     } catch (err) {
       setMakeError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -168,7 +168,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
     try {
       const { data, clientMs } = await buildCorpusRequest(baseUrl, { dhlabids: [...picks.keys()] });
       const label = t.docsCorpusPickedLabel(parsed.raw, picks.size);
-      applyNewCorpus(label, data.corpusToken, data.size, `Roaring (${clientMs} ms)`, parsed.raw);
+      applyNewCorpus(label, data.corpusToken, data.size, `Roaring (${clientMs} ms)`);
       setPicks(new Map());
     } catch (err) {
       setMakeError(err instanceof Error ? err.message : String(err));
@@ -264,7 +264,6 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
       {made && (
         <div className="docs-made" role="status">
           <p>{t.docsCorpusMade(made.label, made.size)}</p>
-          <p className="muted">{t.docsCorpusCircular(made.expr)}</p>
           <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} title={t.closeBtn} onClick={() => setMade(null)}>
             <span aria-hidden="true">×</span>
           </button>
