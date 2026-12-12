@@ -63,7 +63,7 @@ import { InspectCorpusView } from './components/InspectCorpusView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
-import { PillModeContext, ToolPill } from './PillMode';
+import { PanelOptionsContext, PillModeContext, ToolPill } from './PillMode';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect';
@@ -96,6 +96,8 @@ const SEEN_CHANGELOG_KEY = 'neo_dhlab_seen_changelog_v1';
 /** NB colour volumes (nb.no/design), light and dark, plus mixes that give the top bar or corpus line another volume. */
 type ThemeVolume = 'calm' | 'neutral' | 'peach' | 'loud' | 'dark' | 'dark-neutral' | 'dark-loud' | 'mix-band' | 'mix-strip' | 'mix-night';
 const PILL_MODE_KEY = 'neo-dhlab-pill-mode';
+/** Whether the options of the panel in view are shown (tile mode). */
+const PANEL_OPTIONS_KEY = 'neo-dhlab-panel-options';
 const THEME_VOLUMES: ThemeVolume[] = [
   'neutral', 'peach', 'loud', 'calm', 'dark', 'dark-neutral', 'dark-loud', 'mix-band', 'mix-strip', 'mix-night',
 ];
@@ -1243,8 +1245,69 @@ export const App: React.FC = () => {
     setViewTileSlots((n) => n + 1);
     return () => setViewTileSlots((n) => n - 1);
   }, []);
+  // Options of the panel in view: one button next to the view tile, remembered across views.
+  const [panelOptionsOpen, setPanelOptionsOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(PANEL_OPTIONS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const togglePanelOptions = () =>
+    setPanelOptionsOpen((v) => {
+      try {
+        localStorage.setItem(PANEL_OPTIONS_KEY, v ? '0' : '1');
+      } catch {
+        // ignore storage errors
+      }
+      return !v;
+    });
+  const [panelOptionPills, setPanelOptionPills] = useState(0);
+  const registerPanelOptionPill = useCallback(() => {
+    setPanelOptionPills((n) => n + 1);
+    return () => setPanelOptionPills((n) => n - 1);
+  }, []);
+  const panelOptionsContext = useMemo(
+    () => ({ open: panelOptionsOpen, register: registerPanelOptionPill }),
+    [panelOptionsOpen, registerPanelOptionPill]
+  );
+  const panelOptionsButton =
+    panelOptionPills > 0 ? (
+      <button
+        type="button"
+        className="panel-options-btn"
+        aria-pressed={panelOptionsOpen}
+        aria-label={t.panelOptions}
+        title={t.panelOptions}
+        onClick={togglePanelOptions}
+      >
+        {/* Sliders: adjust this view (the top bar's settings are for the whole app). */}
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="17" x2="20" y2="17" />
+          <circle cx="9" cy="7" r="2.4" fill="var(--surface)" />
+          <circle cx="15" cy="17" r="2.4" fill="var(--surface)" />
+        </svg>
+      </button>
+    ) : null;
   const viewTile = pillMode ? (
-    <ViewSwitcher views={tabs} active={activeTab} onSelect={handleTabSelect} label={t.viewSwitch} />
+    <ViewSwitcher
+      views={tabs}
+      active={activeTab}
+      onSelect={handleTabSelect}
+      label={t.viewSwitch}
+      extra={panelOptionsButton}
+    />
   ) : null;
   const viewTileContext = { tile: viewTile, register: registerViewTileSlot };
 
@@ -1707,7 +1770,7 @@ export const App: React.FC = () => {
               </button>
             )}
 
-            <ToolPill id="settings" label={t.pillSettings} className="header-pill">
+            <ToolPill id="settings" label={t.pillSettings} className="header-pill" scope="own">
             <select
               aria-label={t.profileLabel}
               title={t.profileLabel}
@@ -2100,6 +2163,7 @@ export const App: React.FC = () => {
 
           {/* Arbeidsflate under søkefeltet: Vertikal venstremeny (rail) + aktivt panel */}
           <ViewTileContext.Provider value={viewTileContext}>
+          <PanelOptionsContext.Provider value={panelOptionsContext}>
           <div className="workbench-body" ref={trackResultsArea}>
             <div
               role="tablist"
@@ -2317,6 +2381,7 @@ export const App: React.FC = () => {
               )}
             </div>
           </div>
+          </PanelOptionsContext.Provider>
           </ViewTileContext.Provider>
         </div>
       </main>

@@ -18,9 +18,22 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.6';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.7';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.7',
+    date: '2026-12-12',
+    title: { no: 'Valgene åpnes fra panelet', en: 'Options open from the panel' },
+    items: {
+      no: [
+        'Ved siden av visningsflisen står en knapp med skyveknapper. Den åpner og lukker valgene for visningen du ser på, for eksempel målestokk og utjevning i trendene eller antall linjer i konkordansen. Valget huskes når du bytter visning. Panelknappen i søkefeltet viser nå bare topplinja.',
+      ],
+      en: [
+        'Next to the view tile is a button with sliders. It opens and closes the options for the view in front of you, such as scale and smoothing in trends or the number of lines in the concordance. It stays open or closed as you change views. The panel button in the search field now only shows the top bar.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.6',
     date: '2026-12-12',

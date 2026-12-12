@@ -3329,8 +3329,7 @@ tbody th {
 }
 
 /* After a search: only the results and the composer. The + brings the rest back. */
-[data-pills='on'][data-chrome='closed'] .nb-header,
-[data-pills='on'][data-chrome='closed'] .panel-inner .tool-pill {
+[data-pills='on'][data-chrome='closed'] .nb-header {
   display: none;
 }
 
@@ -3698,4 +3697,41 @@ tbody th {
 }
 .chart-compact-key > .view-switcher {
   margin-inline-end: 0.5rem;
+}
+
+/* The view tile and the options button travel together. */
+.view-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.panel-options-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.panel-options-btn:hover {
+  border-color: var(--border-subtle);
+  background: var(--surface-subtle);
+}
+.panel-options-btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.panel-options-btn[aria-pressed='true'] circle {
+  fill: var(--accent-soft);
+}
+/* Panel options open where they stand, without a pill of their own. */
+.tool-pill-panel {
+  flex-basis: 100%;
+}
+.tool-pill-panel > .tool-pill-body {
+  margin: 0;
 }

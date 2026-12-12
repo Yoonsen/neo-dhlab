@@ -15,12 +15,15 @@ export function ViewSwitcher<Id extends string>({
   active,
   onSelect,
   label,
+  extra,
 }: {
   views: ViewOption<Id>[];
   active: Id;
   onSelect: (id: Id) => void;
   /** Accessible name of the button and the menu, e.g. "Change view". */
   label: string;
+  /** Shown right after the tile, e.g. the button for the view's options. */
+  extra?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -99,6 +102,7 @@ export function ViewSwitcher<Id extends string>({
           ▾
         </span>
       </button>
+      {extra}
       {open && (
         <div className="view-switcher-menu" role="menu" aria-label={label}>
           {views.map((v, idx) => (

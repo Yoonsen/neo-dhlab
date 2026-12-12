@@ -2,7 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatClientMs, YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
-import { ToolPill } from '../PillMode';
+import { ToolPill, usePillMode } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
 import { BreadthDepthChart, breadthBinSize, BREADTH_BIN_CHOICES, MIN_DOCS, pickBinSize } from './BreadthDepthChart';
 import { ViewTileSlot } from '../ViewTileSlot';
@@ -150,6 +150,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [showDownloadMenu, setShowDownloadMenu] = useState<boolean>(false);
   const downloadMenuRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const pillMode = usePillMode();
   // The chart's width on screen, so phones can draw it at real size (see NARROW_CHART).
   const [boxWidth, setBoxWidth] = useState<number | null>(null);
   useEffect(() => {
@@ -1037,8 +1038,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     cumulative: t.metricCumulative,
   }[metric];
 
-  return (
-    <div className="panel-inner">
+  // The view's options: above the chart in the classic layout; in tile mode right under the
+  // key row, where the options button next to the view tile is.
+  const optionsPill = (
       <ToolPill
         id="trend-options"
         label={t.pillOptions}
@@ -1186,6 +1188,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         </div>
       </div>
       </ToolPill>
+  );
+
+  return (
+    <div className="panel-inner">
+      {!pillMode && optionsPill}
 
       {showStyleBox && computedSeries.length > 0 && (
         <div className="curve-style-toolbox" role="region" aria-label={t.moreOptionsBtn}>
@@ -1402,6 +1409,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 <span aria-hidden="true">ⓘ</span>
               </button>
             </div>
+            {pillMode && optionsPill}
 
             {isBreadth ? (
               <BreadthDepthChart
