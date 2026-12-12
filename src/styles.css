@@ -3931,8 +3931,7 @@ tbody th {
 [data-pills='on'] .nb-header .lang-select {
   inline-size: 3.6rem;
 }
-/* Narrow phones: the brand text gives way with an ellipsis, and the load shows as the dot alone
-   (the numbers are in its box). */
+/* The brand text gives way with an ellipsis rather than pushing the controls. */
 [data-pills='on'] .nb-brand-main {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3941,17 +3940,6 @@ tbody th {
   flex-shrink: 0;
 }
 @media (max-width: 420px) {
-  .nb-header .status-btn > span:not(.status-dot) {
-    display: none;
-  }
-  .nb-header .status-btn {
-    padding-inline: 0.55rem;
-  }
-}
-@media (max-width: 420px) {
-  [data-pills='on'] .nb-brand-main {
-    font-size: 0.98rem;
-  }
   [data-pills='on'] .nb-header .lang-globe-wrap {
     padding-inline: 0.3rem;
     gap: 0.2rem;
@@ -3961,5 +3949,12 @@ tbody th {
   }
   [data-pills='on'] .nb-header__wrapper {
     padding-inline: 0.75rem 0.5rem;
+  }
+}
+
+/* On phones the logo alone stands for the library; the name shows on wider screens. */
+@media (max-width: 640px) {
+  [data-pills='on'] .nb-header .nb-brand-main {
+    display: none;
   }
 }
