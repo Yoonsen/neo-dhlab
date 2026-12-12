@@ -50,6 +50,8 @@ type RowScale = 'row' | 'shared';
 
 /** Chart look the user chose last time (metric, smoothing, line style), kept per browser. */
 const TREND_STYLE_KEY = 'neo_dhlab_trend_style_v1';
+/** Above this many lines, overlapping fills turn muddy and read as stacked. */
+const FILL_AUTO_MAX = 4;
 
 interface TrendStyle {
   metric: MetricType;
@@ -57,6 +59,8 @@ interface TrendStyle {
   lineWidth: number;
   lineAlpha: number;
   fillArea: boolean;
+  /** Leave the fill out when more than FILL_AUTO_MAX lines are shown. */
+  fillAuto: boolean;
   view: ViewType;
   rowSort: RowSort;
   rowScale: RowScale;
@@ -77,6 +81,7 @@ const DEFAULT_TREND_STYLE: TrendStyle = {
   lineWidth: 4,
   lineAlpha: 0.75,
   fillArea: true,
+  fillAuto: true,
   view: 'lines',
   rowSort: 'input',
   rowScale: 'row',
@@ -100,6 +105,7 @@ function loadTrendStyle(): TrendStyle {
       lineWidth: num(raw.lineWidth, 0.1, 20, DEFAULT_TREND_STYLE.lineWidth),
       lineAlpha: num(raw.lineAlpha, 0, 1, DEFAULT_TREND_STYLE.lineAlpha),
       fillArea: typeof raw.fillArea === 'boolean' ? raw.fillArea : DEFAULT_TREND_STYLE.fillArea,
+      fillAuto: typeof raw.fillAuto === 'boolean' ? raw.fillAuto : DEFAULT_TREND_STYLE.fillAuto,
       view: VIEWS.includes(raw.view) ? raw.view : DEFAULT_TREND_STYLE.view,
       rowSort: ROW_SORTS.includes(raw.rowSort) ? raw.rowSort : DEFAULT_TREND_STYLE.rowSort,
       rowScale: raw.rowScale === 'shared' ? 'shared' : 'row',
@@ -183,6 +189,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [lineWidth, setLineWidth] = useState<number>(initialStyle.lineWidth);
   const [lineAlpha, setLineAlpha] = useState<number>(initialStyle.lineAlpha);
   const [fillArea, setFillArea] = useState<boolean>(initialStyle.fillArea);
+  const [fillAuto, setFillAuto] = useState<boolean>(initialStyle.fillAuto);
   const [view, setView] = useState<ViewType>(initialStyle.view);
   const [rowSort, setRowSort] = useState<RowSort>(initialStyle.rowSort);
   const [rowScale, setRowScale] = useState<RowScale>(initialStyle.rowScale);
@@ -205,6 +212,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         lineWidth,
         lineAlpha,
         fillArea,
+        fillAuto,
         view,
         rowSort,
         rowScale,
@@ -220,7 +228,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     } catch {
       // storage unavailable (private mode etc.): the chart still works with defaults
     }
-  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, view, rowSort, rowScale, showCentre, circleSize, breadthNorm, breadthBin, breadthLine, breadthPoint, breadthFont]);
+  }, [metric, smoothing, lineWidth, lineAlpha, fillArea, fillAuto, view, rowSort, rowScale, showCentre, circleSize, breadthNorm, breadthBin, breadthLine, breadthPoint, breadthFont]);
   const [hoverIndexRaw, setHoverIndex] = useState<number | null>(null);
 
   const dataBounds = useMemo(() => {
@@ -429,6 +437,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     () => computedSeries.filter((s) => !hiddenQueries.has(s.query)),
     [computedSeries, hiddenQueries]
   );
+  // Lines still on their way count too, so the fill is settled from the first line drawn.
+  const pendingLines = pendingQueries.filter((q) => !computedSeries.some((s) => s.query === q)).length;
+  const showFill = fillArea && !(fillAuto && visibleSeries.length + pendingLines > FILL_AUTO_MAX);
 
   const buildExportMatrix = (): (string | number)[][] => {
     const header: (string | number)[] = ['year', 'books', 'tokens'];
@@ -580,7 +591,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     // Kurver (og evt. flatefyll)
     for (const s of visibleSeries) {
       if (s.values.length === 0) continue;
-      if (fillArea) {
+      if (showFill) {
         ctx.save();
         ctx.globalAlpha = Math.min(0.4, lineAlpha * 0.22);
         ctx.fillStyle = s.color;
@@ -1181,6 +1192,17 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 <label htmlFor={`${strokeAlphaSliderId}-fill`}>{t.curveFillLabel}</label>
               </div>
 
+              <div className="checkbox-inline">
+                <input
+                  id={`${strokeAlphaSliderId}-fill-auto`}
+                  type="checkbox"
+                  checked={fillAuto}
+                  disabled={!fillArea}
+                  onChange={(e) => setFillAuto(e.target.checked)}
+                />
+                <label htmlFor={`${strokeAlphaSliderId}-fill-auto`}>{t.trendFillAuto(FILL_AUTO_MAX)}</label>
+              </div>
+
               <button
                 type="button"
                 className="btn-tiny"
@@ -1188,6 +1210,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   setLineWidth(DEFAULT_TREND_STYLE.lineWidth);
                   setLineAlpha(DEFAULT_TREND_STYLE.lineAlpha);
                   setFillArea(DEFAULT_TREND_STYLE.fillArea);
+                  setFillAuto(DEFAULT_TREND_STYLE.fillAuto);
                 }}
               >
                 {t.curveResetBtn}
@@ -1657,7 +1680,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       `${i === 0 ? 'M' : 'L'}${getX(i).toFixed(1)},${getY(v).toFixed(1)}`
                   )
                   .join(' ');
-                const areaPath = fillArea
+                const areaPath = showFill
                   ? `${linePath} L${getX(s.values.length - 1).toFixed(1)},${(
                       padTop + plotH
                     ).toFixed(1)} L${getX(0).toFixed(1)},${(
@@ -1666,7 +1689,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   : '';
                 return (
                   <g key={s.query}>
-                    {fillArea && (
+                    {showFill && (
                       <path
                         d={areaPath}
                         fill={s.color}

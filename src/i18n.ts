@@ -36,6 +36,10 @@ export interface UiStrings {
   serverLastMinuteLabel: string;
   serverStatusNote: string;
   langComing: string;
+  uploadCorpusBtn: string;
+  uploadingCorpus: string;
+  uploadNoIds: (file: string) => string;
+  trendFillAuto: (n: number) => string;
   startPrompt: string;
   viewSwitch: string;
   panelOptions: string;
@@ -402,6 +406,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     serverLastMinuteLabel: 'Kall siste minutt (alle)',
     serverStatusNote: 'Andre som bruker serveren samtidig, kan gjøre svarene tregere. Hvem de er, vises ikke. Prikken er grønn når alt går unna, gul når søk står i kø.',
     langComing: 'kommer',
+    uploadCorpusBtn: 'Last opp korpus (.xlsx, .csv, .txt eller lagret token)',
+    uploadingCorpus: 'Leser korpusfila …',
+    uploadNoIds: (file) => `Fant ingen gyldige dhlabid eller URN i «${file}».`,
+    trendFillAuto: (n) => `Uten fyll ved mer enn ${n} linjer`,
     startPrompt: 'Hvilke ord vil du se på?',
     viewSwitch: 'Bytt visning',
     panelOptions: 'Valg for visningen',
@@ -880,6 +888,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     serverLastMinuteLabel: 'Calls in the last minute (all)',
     serverStatusNote: 'Others using the server at the same time can slow down the answers. Who they are is not shown. The dot is green when all goes through, amber when searches are queued.',
     langComing: 'coming',
+    uploadCorpusBtn: 'Upload a corpus (.xlsx, .csv, .txt or a saved token)',
+    uploadingCorpus: 'Reading the corpus file …',
+    uploadNoIds: (file) => `No valid dhlabid or URN found in "${file}".`,
+    trendFillAuto: (n) => `No fill with more than ${n} lines`,
     startPrompt: 'Which words would you like to look at?',
     viewSwitch: 'Change view',
     panelOptions: 'Options for this view',

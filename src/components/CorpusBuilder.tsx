@@ -13,7 +13,7 @@ import {
   parseSearchQuery,
   splitTopLevelAnd,
 } from '../api';
-import { parseCorpusFile } from '../excelCorpusParser';
+import { CORPUS_FILE_ACCEPT, corpusFromFile } from '../corpusUpload';
 import { UiStrings } from '../i18n';
 import {
   DateRange,
@@ -241,39 +241,7 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
     setBuilding(true);
     setError(null);
     try {
-      if (!/\.xlsx$/i.test(file.name)) {
-        const token = extractCorpusToken(await file.text());
-        if (token) {
-          await applyImportedToken(
-            token,
-            file.name.replace(/(\.token)?\.(txt|json|token)$/i, '')
-          );
-          return;
-        }
-      }
-      const extracted = await parseCorpusFile(file);
-      if (extracted.dhlabids.length === 0 && extracted.urns.length === 0) {
-        throw new Error(
-          `Fant ingen gyldige dhlabid eller URN i «${file.name}».`
-        );
-      }
-
-      const req: { dhlabids?: number[]; urns?: string[] } = {};
-      if (extracted.dhlabids.length > 0) req.dhlabids = extracted.dhlabids;
-      if (extracted.urns.length > 0) req.urns = extracted.urns;
-
-      const { data, clientMs } = await buildCorpusRequest(baseUrl, req);
-      const byteSize = Math.round((data.corpusToken.length * 3) / 4);
-
-      onCorpusChange({
-        enabled: true,
-        label:
-          customName.trim() || file.name.replace(/\.(xlsx|csv|tsv|txt)$/i, ''),
-        corpusToken: data.corpusToken,
-        filterIds: [],
-        size: data.size,
-        sourceDescription: `Roaring (${byteSize} B · ${clientMs} ms)${unknownNote(data)}`,
-      });
+      onCorpusChange(await corpusFromFile(baseUrl, file, t, customName.trim() || undefined));
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -583,7 +551,7 @@ export const CorpusBuilder: React.FC<CorpusBuilderProps> = ({
             ref={fileInputRef}
             id={fileInputId}
             type="file"
-            accept=".xlsx,.csv,.tsv,.txt,.json,.token"
+            accept={CORPUS_FILE_ACCEPT}
             className="visually-hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];

@@ -2,6 +2,7 @@ import { trackResultsArea } from './holdHeight';
 import { ViewSwitcher } from './components/ViewSwitcher';
 import { DialogPanel } from './components/DialogPanel';
 import { ServerStatus } from './components/ServerStatus';
+import { CORPUS_FILE_ACCEPT, corpusFromFile } from './corpusUpload';
 import { ViewTileContext } from './ViewTileSlot';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -250,6 +251,10 @@ export const App: React.FC = () => {
   /** Tile mode: the top bar, tabs and pills hide after a search; the + in the search field brings them back. */
   /** Tile mode: the corpus line or the window options, opened from a chip in the search panel. */
   const [composerSheet, setComposerSheet] = useState<'corpus' | 'window' | null>(null);
+  /** The + in the search field: pick a corpus file and use it at once. */
+  const corpusFileRef = useRef<HTMLInputElement>(null);
+  const [corpusUploading, setCorpusUploading] = useState(false);
+  const [corpusUploadError, setCorpusUploadError] = useState<string | null>(null);
   const toggleComposerSheet = (sheet: 'corpus' | 'window') =>
     setComposerSheet((cur) => (cur === sheet ? null : sheet));
   /** Closing a sheet with × or Escape returns focus to the chip that opened it. */
@@ -1111,6 +1116,7 @@ export const App: React.FC = () => {
     }
     setCorpus(nextCorpus);
     setCorpusMenuOpen(false);
+    setCorpusUploadError(null);
     if (nextCorpus.enabled && nextCorpus.corpusToken && nextCorpus.size > 0) {
       saveCorpusEntry({
         label: nextCorpus.label,
@@ -1124,6 +1130,19 @@ export const App: React.FC = () => {
     setConcData(null);
     setCountItems([]);
     runForActiveTab(parsedList, activeTab, nextCorpus);
+  };
+
+  const handleCorpusFile = async (file: File) => {
+    setCorpusUploading(true);
+    setCorpusUploadError(null);
+    try {
+      handleCorpusUpdate(await corpusFromFile(baseUrl, file, t));
+    } catch (err) {
+      setCorpusUploadError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCorpusUploading(false);
+      if (corpusFileRef.current) corpusFileRef.current.value = '';
+    }
   };
 
   const runSingle = () => {
@@ -2032,6 +2051,46 @@ export const App: React.FC = () => {
                     <div className="composer-tools">
                       <button
                         type="button"
+                        className="composer-icon composer-upload"
+                        aria-label={corpusUploading ? t.uploadingCorpus : t.uploadCorpusBtn}
+                        title={corpusUploading ? t.uploadingCorpus : t.uploadCorpusBtn}
+                        aria-busy={corpusUploading}
+                        disabled={corpusUploading}
+                        onClick={() => corpusFileRef.current?.click()}
+                      >
+                        {corpusUploading ? (
+                          <span className="spinner-mini" aria-hidden="true" />
+                        ) : (
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 24 24"
+                            width="22"
+                            height="22"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            aria-hidden="true"
+                          >
+                            <line x1="12" y1="5" x2="12" y2="19" />
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                          </svg>
+                        )}
+                      </button>
+                      <input
+                        ref={corpusFileRef}
+                        type="file"
+                        accept={CORPUS_FILE_ACCEPT}
+                        className="visually-hidden"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void handleCorpusFile(f);
+                        }}
+                      />
+                      <button
+                        type="button"
                         className="composer-chip composer-chip-corpus"
                         aria-expanded={composerSheet === 'corpus'}
                         onClick={() => toggleComposerSheet('corpus')}
@@ -2111,6 +2170,16 @@ export const App: React.FC = () => {
                     </>
                   )}
                 </div>
+
+                {corpusUploadError && (
+                  <div
+                    role="alert"
+                    className="error-banner"
+                    style={{ marginBlockStart: '0.5rem', fontSize: '0.875rem' }}
+                  >
+                    {corpusUploadError}
+                  </div>
+                )}
 
                 {anyParseError && (
                   <div

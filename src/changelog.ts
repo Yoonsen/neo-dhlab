@@ -18,9 +18,24 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.12';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.13';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.13',
+    date: '2026-12-12',
+    title: { no: 'Last opp korpus fra søkefeltet', en: 'Upload a corpus from the search field' },
+    items: {
+      no: [
+        '+ i søkefeltet laster opp et korpus: en liste med dhlabid eller URN (.xlsx, .csv, .txt) eller et lagret token. Korpuset tas i bruk med en gang og lagres under «Mine korpus».',
+        'Trendene tegnes uten fyll når mer enn fire linjer vises, så flatene ikke blir grumsete. Valget står i valgboksen og kan slås av. Skjuler du linjer i forklaringen, kommer fyllet tilbake.',
+      ],
+      en: [
+        '+ in the search field uploads a corpus: a list of dhlabid or URN (.xlsx, .csv, .txt) or a saved token. The corpus is used at once and kept under "My corpora".',
+        'Trends are drawn without fill when more than four lines are shown, so the areas do not turn muddy. The option is in the options box and can be turned off. Hide lines in the key and the fill comes back.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.12',
     date: '2026-12-12',
