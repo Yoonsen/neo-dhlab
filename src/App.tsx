@@ -66,7 +66,7 @@ import { InspectCorpusView } from './components/InspectCorpusView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
-import { PanelOptionsContext, PillModeContext, ToolPill } from './PillMode';
+import { PanelOptionsContext, ToolPill } from './PillMode';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UI_LANG_PLANNED, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect';
@@ -229,9 +229,6 @@ export const App: React.FC = () => {
   };
 
   /** Experimental tile mode: panels fold into pills (see PillMode.tsx). */
-  // Tile mode is the only layout now: everything is reached from the view tile, the options button,
-  // the search field's chips and the top bar. The classic branches below are kept until cleaned up.
-  const pillMode = true;
 
   /** Tile mode: the top bar, tabs and pills hide after a search; the + in the search field brings them back. */
   /** Tile mode: the corpus line or the window options, opened from a chip in the search panel. */
@@ -254,16 +251,15 @@ export const App: React.FC = () => {
   const [hasSearched, setHasSearched] = useState<boolean>(false);
   const hideChromeAfterSearch = () => {
     setHasSearched(true);
-    if (!pillMode) return;
     setComposerSheet(null);
     (document.activeElement as HTMLElement | null)?.blur();
   };
 
-  // Tile mode keeps the search field above the on-screen keyboard (iOS moves fixed elements unpredictably).
+  // Keeps the search field above the on-screen keyboard (iOS moves fixed elements unpredictably).
   useEffect(() => {
     const vv = window.visualViewport;
     const root = document.documentElement;
-    if (!pillMode || !vv) {
+    if (!vv) {
       root.style.removeProperty('--kb-offset');
       return;
     }
@@ -279,7 +275,7 @@ export const App: React.FC = () => {
       vv.removeEventListener('scroll', update);
       root.style.removeProperty('--kb-offset');
     };
-  }, [pillMode]);
+  }, []);
 
   const handleThemeChange = (next: ThemeVolume) => {
     setThemeVolume(next);
@@ -1227,14 +1223,6 @@ export const App: React.FC = () => {
     }
   };
 
-  const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({
-    overview: null,
-    concordance: null,
-    collocations: null,
-    trends: null,
-    dispersion: null,
-    inspect: null,
-  });
 
   const tabs: { id: TabId; label: string; icon: string }[] = [
     { id: 'overview', label: t.tabCounts, icon: '∑' },
@@ -1324,7 +1312,7 @@ export const App: React.FC = () => {
         </svg>
       </button>
     ) : null;
-  const viewTile = pillMode ? (
+  const viewTile = (
     <ViewSwitcher
       views={tabs}
       active={activeTab}
@@ -1332,28 +1320,9 @@ export const App: React.FC = () => {
       label={t.viewSwitch}
       extra={panelOptionsButton}
     />
-  ) : null;
+  );
   const viewTileContext = { tile: viewTile, register: registerViewTileSlot };
-
-  const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
-    let nextIdx: number | null = null;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-      nextIdx = (idx + 1) % tabs.length;
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-      nextIdx = (idx - 1 + tabs.length) % tabs.length;
-    } else if (e.key === 'Home') {
-      nextIdx = 0;
-    } else if (e.key === 'End') {
-      nextIdx = tabs.length - 1;
-    }
-
-    if (nextIdx !== null) {
-      e.preventDefault();
-      const targetTab = tabs[nextIdx];
-      tabRefs.current[targetTab.id]?.focus();
-      handleTabSelect(targetTab.id);
-    }
-  };
+  const viewLabel = (id: TabId) => tabs.find((x) => x.id === id)?.label ?? id;
 
   const isBusy = countLoading || trendLoading || concLoading;
 
@@ -1755,10 +1724,9 @@ export const App: React.FC = () => {
   );
 
   return (
-    <PillModeContext.Provider value={pillMode}>
     <PanelOptionsContext.Provider value={panelOptionsContext}>
-    <div className="nb-page" data-volume={themeVolume} data-pills={pillMode ? 'on' : undefined}
-      data-start={pillMode && !hasSearched ? 'on' : undefined}
+    <div className="nb-page" data-volume={themeVolume} data-pills="on"
+      data-start={!hasSearched ? 'on' : undefined}
     >
       <header className="nb-header">
         <div className="nb-header__wrapper">
@@ -1956,7 +1924,6 @@ export const App: React.FC = () => {
       <div className="app-shell">
 
       {/* KORPUS-KONTEKST */}
-      {!pillMode && corpusCard}
 
       <CorpusBuilder
         open={corpusDialogOpen}
@@ -1991,10 +1958,10 @@ export const App: React.FC = () => {
           {/* Søkefelt øverst i arbeidsflaten */}
           <search className="inline-search-bar" aria-label="Søk i valgt modus">
             <form onSubmit={handleFormSubmit} className="command-form">
-              {pillMode && !hasSearched && (
+              {!hasSearched && (
                 <h1 className="composer-hello">{t.startPrompt}</h1>
               )}
-              {pillMode && composerSheet && (
+              {composerSheet && (
                 <DialogPanel
                   title={composerSheet === 'corpus' ? t.corpusBadge : t.windowLabel}
                   closeLabel={t.closeBtn}
@@ -2008,7 +1975,7 @@ export const App: React.FC = () => {
                 <label htmlFor={searchInputId} className="visually-hidden">
                   Søkeuttrykk
                 </label>
-                <div className={pillMode ? 'omnibox-container composer-box' : 'omnibox-container'}>
+                <div className="omnibox-container composer-box">
                   <input
                     id={searchInputId}
                     name="q"
@@ -2023,7 +1990,6 @@ export const App: React.FC = () => {
                     onChange={(e) => setQueryText(e.target.value)}
                   />
 
-                  {pillMode ? (
                     <div className="composer-tools">
                       <button
                         type="button"
@@ -2124,27 +2090,6 @@ export const App: React.FC = () => {
                         )}
                       </button>
                     </div>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="history-dropdown-btn"
-                        aria-label={t.recentSearches}
-                        aria-expanded={historyOpen}
-                        onClick={() => setHistoryOpen((v) => !v)}
-                      >
-                        {t.recentSearches}
-                      </button>
-
-                      <button
-                        type="submit"
-                        className="btn-submit-search"
-                        disabled={isBusy || parsedList.length === 0 || Boolean(anyParseError)}
-                      >
-                        {isBusy ? t.searchingBtn : t.searchBtn}
-                      </button>
-                    </>
-                  )}
                 </div>
 
                 {corpusUploadError && (
@@ -2194,51 +2139,15 @@ export const App: React.FC = () => {
                 )}
               </div>
 
-              {!pillMode && searchOptions}
             </form>
           </search>
 
-          {/* Arbeidsflate under søkefeltet: Vertikal venstremeny (rail) + aktivt panel */}
+          {/* The active panel; the view is changed from the tile in its own top row. */}
           <ViewTileContext.Provider value={viewTileContext}>
           <div className="workbench-body" ref={trackResultsArea}>
-            <div
-              role="tablist"
-              aria-orientation="vertical"
-              aria-label="Velg analysemodus"
-              className="tablist vertical-tablist"
-              {...({ focusgroup: 'tablist nomemory' } as Record<string, string>)}
-            >
-              {tabs.map((tabItem, idx) => {
-                const selected = activeTab === tabItem.id;
-                return (
-                  <button
-                    key={tabItem.id}
-                    ref={(el) => {
-                      tabRefs.current[tabItem.id] = el;
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`tab-${tabItem.id}`}
-                    aria-selected={selected}
-                    tabIndex={selected ? 0 : -1}
-                    {...(selected
-                      ? ({ focusgroupstart: '' } as Record<string, string>)
-                      : {})}
-                    onClick={() => handleTabSelect(tabItem.id)}
-                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  >
-                    <span className="tab-rail-icon" aria-hidden="true">
-                      {tabItem.icon}
-                    </span>
-                    <span className="tab-rail-label">{tabItem.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
             <div className="workbench-panel-area">
-              {pillMode && <div className="panel-options-host" ref={setPanelOptionsHost} />}
-              {pillMode && viewTileSlots === 0 && <div className="panel-head">{viewTile}</div>}
+              <div className="panel-options-host" ref={setPanelOptionsHost} />
+              {viewTileSlots === 0 && <div className="panel-head">{viewTile}</div>}
               {serverBusy && (
                 <div role="status" aria-live="polite" className="server-busy-banner">
                   <span className="spinner" aria-hidden="true" />
@@ -2247,7 +2156,7 @@ export const App: React.FC = () => {
               )}
               {/* Aktiv fane-resultat */}
               {activeTab === 'overview' && (
-                <div role="tabpanel" aria-labelledby="tab-overview">
+                <div role="region" aria-label={viewLabel('overview')}>
                   {compareActive ? (
                     <CompareView
                       t={t}
@@ -2282,7 +2191,7 @@ export const App: React.FC = () => {
               )}
 
               {activeTab === 'concordance' && (
-                <div role="tabpanel" aria-labelledby="tab-concordance">
+                <div role="region" aria-label={viewLabel('concordance')}>
                   <ConcordanceView
                     queryText={activeConcParsed.raw}
                     parsed={activeConcParsed}
@@ -2318,7 +2227,7 @@ export const App: React.FC = () => {
               )}
 
               {activeTab === 'collocations' && (
-                <div role="tabpanel" aria-labelledby="tab-collocations">
+                <div role="region" aria-label={viewLabel('collocations')}>
                   <CollocationsView
                     t={t}
                     baseUrl={baseUrl}
@@ -2354,7 +2263,7 @@ export const App: React.FC = () => {
               )}
 
               {activeTab === 'trends' && (
-                <div role="tabpanel" aria-labelledby="tab-trends">
+                <div role="region" aria-label={viewLabel('trends')}>
                   {trendError && (
                     <div className="panel-inner">
                       <div role="alert" className="error-banner">
@@ -2386,7 +2295,7 @@ export const App: React.FC = () => {
               )}
 
               {activeTab === 'dispersion' && (
-                <div role="tabpanel" aria-labelledby="tab-dispersion">
+                <div role="region" aria-label={viewLabel('dispersion')}>
                   <DispersionView
                     t={t}
                     baseUrl={baseUrl}
@@ -2406,7 +2315,7 @@ export const App: React.FC = () => {
               )}
 
               {activeTab === 'inspect' && (
-                <div role="tabpanel" aria-labelledby="tab-inspect">
+                <div role="region" aria-label={viewLabel('inspect')}>
                   <InspectCorpusView
                     t={t}
                     baseUrl={baseUrl}
@@ -2426,6 +2335,5 @@ export const App: React.FC = () => {
       </div>
     </div>
     </PanelOptionsContext.Provider>
-    </PillModeContext.Provider>
   );
 };

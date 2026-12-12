@@ -662,10 +662,6 @@ button {
   border-block-end: 1px solid var(--border-subtle);
 }
 
-.tabs-header-bar .tablist {
-  border-block-end: 0;
-  padding-inline: 0.25rem;
-}
 
 /* Modal dialog for Corpus */
 .corpus-modal {
@@ -1124,73 +1120,6 @@ button {
   min-block-size: 520px;
 }
 
-.tablist {
-  display: flex;
-  overflow-x: auto;
-  border-block-end: 1px solid var(--border-subtle);
-  padding-inline: 1rem;
-  gap: 0.5rem;
-}
-
-.vertical-tablist {
-  flex-direction: column;
-  overflow-x: visible;
-  border-block-end: 0;
-  border-inline-end: 1px solid var(--border-subtle);
-  background: var(--surface-subtle);
-  padding: 0.85rem 0.55rem;
-  gap: 0.3rem;
-}
-
-[role='tab'] {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  align-items: safe center;
-  gap: 0.6rem;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  padding-block: 0.68rem;
-  padding-inline: 0.85rem;
-  font-size: 0.96rem;
-  font-weight: 600;
-  text-align: start;
-  cursor: pointer;
-}
-
-.tab-rail-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 1.35rem;
-  font-size: 1rem;
-  opacity: 0.85;
-  flex: none;
-}
-
-.tab-rail-label {
-  white-space: nowrap;
-}
-
-[role='tab']:hover {
-  color: var(--text);
-  background: rgb(77 40 87 / 0.05);
-}
-
-[role='tab'][aria-selected='true'] {
-  color: var(--accent);
-  background: var(--surface);
-}
-
-[role='tab'][aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  inset: 0.35rem auto 0.35rem 0;
-  border-inline-start: 3px solid var(--accent);
-}
-
 .workbench-panel-area {
   min-inline-size: 0;
   background: var(--surface);
@@ -1200,20 +1129,6 @@ button {
   .workbench-body {
     grid-template-columns: minmax(0, 1fr);
     min-block-size: auto;
-  }
-
-  .vertical-tablist {
-    flex-direction: row;
-    overflow-x: auto;
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--border-subtle);
-    padding: 0.4rem 0.65rem;
-  }
-
-  [role='tab'][aria-selected='true']::after {
-    inset: auto 0.4rem 0 0.4rem;
-    border-inline-start: 0;
-    border-block-end: 3px solid var(--accent);
   }
 }
 
@@ -3578,11 +3493,8 @@ tbody th {
   box-shadow: 0 4px 16px rgb(31 15 36 / 0.12);
 }
 
-/* Tile mode: no tab rail. The panel takes the full width, and the view is changed from the
-   tile at its top left (ViewSwitcher). */
-[data-pills='on'] .vertical-tablist {
-  display: none;
-}
+/* No tab rail: the panel takes the full width, and the view is changed from the tile at its
+   top left (ViewSwitcher). */
 [data-pills='on'] .workbench-body {
   grid-template-columns: minmax(0, 1fr);
 }

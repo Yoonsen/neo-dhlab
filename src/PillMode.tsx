@@ -2,13 +2,6 @@ import { createContext, ReactNode, useContext, useLayoutEffect, useState } from 
 import { createPortal } from 'react-dom';
 import { DialogPanel } from './components/DialogPanel';
 
-/** Tile mode: panels fold into pills that open with one tap. */
-export const PillModeContext = createContext(false);
-
-export function usePillMode(): boolean {
-  return useContext(PillModeContext);
-}
-
 /**
  * In tile mode the options of the panel in view open from one button next to the view tile
  * (App), not from a pill in each panel. Panel pills register while mounted, so the button is
@@ -71,9 +64,8 @@ export function ToolPill({
   caret?: boolean;
   children: ReactNode;
 }) {
-  const on = usePillMode();
   const panelOptions = useContext(PanelOptionsContext);
-  const isPanel = on && scope === 'panel';
+  const isPanel = scope === 'panel';
   useLayoutEffect(() => (isPanel ? panelOptions.register() : undefined), [isPanel, panelOptions.register]);
   const [open, setOpenState] = useState(() => loadOpen(id));
   const setOpen = (update: (v: boolean) => boolean) => {
@@ -87,7 +79,6 @@ export function ToolPill({
       return next;
     });
   };
-  if (!on) return <>{children}</>;
   if (isPanel) {
     if (!panelOptions.open) return null;
     // A dialog over the results: the controls keep their state (a portal stays in this tree),

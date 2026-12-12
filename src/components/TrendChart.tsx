@@ -2,7 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatClientMs, YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
-import { ToolPill, usePillMode } from '../PillMode';
+import { ToolPill } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
 import { BreadthDepthChart, breadthBinSize, BREADTH_BIN_CHOICES, MIN_DOCS, pickBinSize } from './BreadthDepthChart';
 import { ViewTileSlot } from '../ViewTileSlot';
@@ -154,11 +154,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [zoom, setZoom] = useState<{ from: number; to: number } | null>(null);
   const [dragStartIdxRaw, setDragStartIdx] = useState<number | null>(null);
   const [showNumbers, setShowNumbers] = useState<boolean>(false);
-  const [showStyleBox, setShowStyleBox] = useState<boolean>(false);
   const [showDownloadMenu, setShowDownloadMenu] = useState<boolean>(false);
   const downloadMenuRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const pillMode = usePillMode();
   // The chart's width on screen, so phones can draw it at real size (see NARROW_CHART).
   const [boxWidth, setBoxWidth] = useState<number | null>(null);
   useEffect(() => {
@@ -1055,8 +1053,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   // The view's options: above the chart in the classic layout; in tile mode right under the
   // key row, where the options button next to the view tile is.
-  // Extra curve options: behind «Flere valg» in the classic layout, always shown in the tile
-  // mode's options dialog, where nothing competes for attention.
+  // Extra curve options, shown in the options dialog with the rest: nothing is folded away there.
   const styleBox =
     computedSeries.length > 0 ? (
         <div className="curve-style-toolbox" role="region" aria-label={t.moreOptionsBtn}>
@@ -1298,18 +1295,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         </div>
         )}
 
-        {!pillMode && (
-          <button
-            type="button"
-            className="btn-secondary"
-            aria-expanded={showStyleBox}
-            onClick={() => setShowStyleBox((v) => !v)}
-            disabled={computedSeries.length === 0}
-          >
-            ⚙ {t.moreOptionsBtn}
-            </button>
-        )}
-
         <div className="trend-menu-wrap" ref={downloadMenuRef}>
           <button
             type="button"
@@ -1369,15 +1354,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           )}
         </div>
       </div>
-        {pillMode && styleBox}
+        {styleBox}
       </ToolPill>
   );
 
   return (
     <div className="panel-inner">
-      {!pillMode && optionsPill}
-
-      {!pillMode && showStyleBox && styleBox}
 
 
       {loading && <PendingStatus label={t.trendLoadingStatus} />}
@@ -1445,7 +1427,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 <span aria-hidden="true">ⓘ</span>
               </button>
             </div>
-            {pillMode && optionsPill}
+            {optionsPill}
 
             {isBreadth ? (
               <BreadthDepthChart
